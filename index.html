@@ -2312,7 +2312,7 @@ else window.authShow();
 })();
 </script>
 <script>
-var APK_URL = 'https://github.com/almandoob-almithali-app/app/releases/download/tracker-v1/almandoob-tracker.apk';
+var APK_URL = 'https://github.com/almandoob-almithali-app/app/releases/download/tracker-v1.1/almandoob-tracker-1.1.apk';
 function lvAge(m){ return m == null ? '' : m < 1 ? 'الآن' : 'منذ ' + n(m) + ' د'; }
 function lvLoadLib(cb){
   if (window.L) return cb();
@@ -2377,7 +2377,7 @@ function lvCard(nm, code, lang){
   var en = lang === 'EN';
   var tips = en ? [
     '1) Download the app from the link I sent you and install it (allow installing from this source if the phone asks).',
-    '2) Open the app and enter your code: ' + code,
+    '2) Open the app and enter the code shown above.',
     '3) Read the explanation, tick the agreement box, then tap Start sharing.',
     '4) Allow Location and Notifications. You will see a notification while sharing is on.',
     '5) Set the battery as in the steps below so the phone does not close the app.',
@@ -2389,7 +2389,7 @@ function lvCard(nm, code, lang){
     'You can stop sharing at any time from the app or the notification. We collect only your last location, and only management sees it.'
   ] : [
     '١) نزّل التطبيق من الرابط اللي بعتهولك وثبّته (اسمح بالتثبيت من المصدر لو الجوال سأل).',
-    '٢) افتح التطبيق واكتب الكود بتاعك: ' + code,
+    '٢) افتح التطبيق واكتب الكود اللي فوق.',
     '٣) اقرأ الشرح ومعلّم على الموافقة، وبعدين اضغط «ابدأ المشاركة».',
     '٤) اسمح بالموقع والإشعارات. هيظهرلك إشعار طول ما المشاركة شغالة.',
     '٥) اضبط البطارية زي الخطوات تحت عشان الجوال ما يقفلش التطبيق.',
@@ -2400,7 +2400,7 @@ function lvCard(nm, code, lang){
     'فيفو: البطارية > استهلاك الطاقة في الخلفية > التطبيق > السماح. إنفينكس/تكنو: مدير الهاتف > التشغيل التلقائي.',
     'تقدر توقف المشاركة في أي وقت من التطبيق أو من الإشعار. بنحتفظ بآخر موقع بس، والإدارة وحدها اللي بتشوفه.'
   ];
-  return { ltr: en, name: nm, date: '', greet: en ? 'As-salamu alaykum wa rahmatullahi wa barakatuh' : 'السلام عليكم ورحمة الله وبركاته', head: en ? 'Location sharing app: how to set it up' : 'تطبيق مشاركة الموقع: طريقة التشغيل', lines: [], tips: tips, close: en ? 'Thank you for your cooperation' : 'شكراً لتعاونك' };
+  return { ltr: en, name: nm, date: '', greet: en ? 'As-salamu alaykum wa rahmatullahi wa barakatuh' : 'السلام عليكم ورحمة الله وبركاته', head: en ? 'Location sharing app: how to set it up' : 'تطبيق مشاركة الموقع: طريقة التشغيل', lines: [{ t: (en ? 'Your code: ' : 'الكود بتاعك: ') + code }], tips: tips, close: en ? 'Thank you for your cooperation' : 'شكراً لتعاونك' };
 }
 function lvImg(i, share){ var nm = S.lvNames[i], r = S.lvl.rows.filter(function(x){ return x.name === nm; })[0]; if (!r) return; mDraw(lvCard(nm, r.code, r.lang), function(bl){ xSaveMany([bl], 'تطبيق الموقع ' + nm, share); }); }
 </script>
