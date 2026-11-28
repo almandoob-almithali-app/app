@@ -1,0 +1,17 @@
+name: fix
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for f in [0-9]-*; do [ -e "$f" ] && git mv -f "$f" "${f#*-}"; done
+          git config user.name bot
+          git config user.email bot@example.com
+          git commit -m rename || true
+          git push || true
