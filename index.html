@@ -145,6 +145,28 @@ body.nav-open .side{visibility:visible;transition:transform .22s}
 .main .card,.main .gridw{overflow-x:auto}
 }
 </style>
+<style>
+/* جداول عريضة: رأس ثابت + عمود المندوب ثابت، تمرير داخل الجدول */
+.gridw{overflow:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);-webkit-overflow-scrolling:touch;position:relative;overscroll-behavior:contain}
+.gridw.pw{max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px)}
+.pgrid thead th,.pgrid tr:first-child>th{position:sticky;top:0;z-index:4}
+.pgrid td.sk,.pgrid th.sk{position:sticky;z-index:3;background:#fff;box-shadow:inset -1px 0 0 #b8c4c9,inset 1px 0 0 #d9e0e3}
+.pgrid th.sk{background:#e9f0f1;z-index:6}
+.pgrid tr.ft td.sk{background:#dff0ea}.pgrid tr.ft2 td.sk{background:#f3f5f6}
+@media(max-width:899px){
+ body{font-size:16px}
+ .pgrid{font-size:15px}.pgrid th,.pgrid td{padding:9px 11px}
+ .pgrid td.sk,.pgrid th.sk{min-width:112px;max-width:150px;white-space:normal;line-height:1.35;font-size:14px}
+ .btn,.filters button,.btn.primary{min-height:46px;font-size:15px}
+ .filters{gap:8px}
+ .burger{width:46px;height:46px}
+ .nitem{min-height:48px;font-size:16px}
+ input[type=date],input[type=number],input[type=text],select,textarea{min-height:44px;font-size:16px}
+ .tag{font-size:13px;padding:3px 10px}
+ .kpi span,.sub,.cid{font-size:13.5px}
+ .card .btn{margin:3px 0}
+}
+</style>
 </head>
 <body>
 <div id="lg"><div class="bx"><h2 id="lgT">مؤسسة المندوب المثالي</h2><div class="sub" id="lgS">جارٍ التحميل...</div><div id="lgF" style="display:none"></div><div class="m" id="lgM"></div></div></div>
@@ -2403,6 +2425,26 @@ function lvCard(nm, code, lang){
   return { ltr: en, name: nm, date: '', greet: en ? 'As-salamu alaykum wa rahmatullahi wa barakatuh' : 'السلام عليكم ورحمة الله وبركاته', head: en ? 'Location sharing app: how to set it up' : 'تطبيق مشاركة الموقع: طريقة التشغيل', lines: [{ t: (en ? 'Your code: ' : 'الكود بتاعك: ') + code }], tips: tips, close: en ? 'Thank you for your cooperation' : 'شكراً لتعاونك' };
 }
 function lvImg(i, share){ var nm = S.lvNames[i], r = S.lvl.rows.filter(function(x){ return x.name === nm; })[0]; if (!r) return; mDraw(lvCard(nm, r.code, r.lang), function(bl){ xSaveMany([bl], 'تطبيق الموقع ' + nm, share); }); }
+</script>
+<script>
+(function(){
+function stick(t){
+  if (t.dataset.sk === '1') return; var r0 = t.rows[0]; if (!r0) return;
+  var ths = [].slice.call(r0.cells), k = 0;
+  for (var i = 0; i < ths.length; i++) { var x = (ths[i].textContent || '').trim(); if (/^(المندوب|اللوحة|الفترة|اليوم|الأسبوع|التاريخ|الصنف|البند|المستند)/.test(x)) { k = i; break; } }
+  if (ths.length < 4) return;
+  t.dataset.sk = '1'; var off = 0;
+  for (var c = k; c <= k; c++) {
+    var w = ths[c].offsetWidth; for (var r = 0; r < t.rows.length; r++) { var cell = t.rows[r].cells[c]; if (!cell || t.rows[r].cells.length < ths.length) continue; cell.classList.add('sk'); cell.style.right = off + 'px'; }
+    off += w;
+  }
+}
+var tm = null;
+function run(){ [].forEach.call(document.querySelectorAll('.gridw table.pgrid'), function(t){ try { stick(t); } catch (e) {} }); }
+function arm(){ clearTimeout(tm); tm = setTimeout(run, 120); }
+try { new MutationObserver(arm).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+window.addEventListener('resize', function(){ [].forEach.call(document.querySelectorAll('.pgrid[data-sk]'), function(t){ t.removeAttribute('data-sk'); [].forEach.call(t.querySelectorAll('.sk'), function(c){ c.classList.remove('sk'); c.style.right = ''; }); }); arm(); });
+})();
 </script>
 </body>
 </html>
