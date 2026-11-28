@@ -23,7 +23,6 @@ if('serviceWorker' in navigator)window.addEventListener('load',function(){naviga
 </script>
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f3f5f6;font-family:Cairo,Tahoma,Arial,sans-serif;color:#1d2a30;font-size:15px;line-height:1.55}
@@ -131,6 +130,20 @@ input[type=date],input[type=number],input[type=text],select,textarea{border-colo
 #um .bx{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:520px}
 #um .u{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #eef1f2;padding:8px 0;flex-wrap:wrap}
 .abar{display:flex;gap:6px;margin-inline-start:6px}.abar button{border:1px solid #ccc;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
+</style>
+<style>
+html,body{max-width:100%;overflow-x:hidden}
+.main,.topbar,.card,.tile,.kpis{min-width:0;max-width:100%}
+@media(max-width:899px){
+.topbar{flex-wrap:wrap;gap:8px;row-gap:6px}
+.topbar>div{min-width:0}
+.topbar button,.topbar .btn{max-width:100%}
+.side{right:0;left:auto;max-width:86vw;visibility:hidden;transition:transform .22s,visibility 0s .22s}
+body.nav-open .side{visibility:visible;transition:transform .22s}
+.abar{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}.abar button{flex:1 1 auto}
+.main img,.main table{max-width:100%}
+.main .card,.main .gridw{overflow-x:auto}
+}
 </style>
 </head>
 <body>
@@ -719,7 +732,10 @@ function rTrack(){
   $('sub').textContent = 'مواقع المناديب على خرائط Google';
   $('view').innerHTML = '<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:17px;font-weight:800;margin-bottom:6px">تتبع المناديب</div>' +
     '<div class="sub" style="margin-bottom:16px">بيفتح خرائط Google على شاشة مشاركة الموقع، وبتشوف فيها كل مندوب بيشارك موقعه مع إيميل الشركة.</div>' +
-    '<a class="btn primary" style="display:inline-block;text-decoration:none;font-size:18px;padding:14px 34px" href="' + TRACK_URL + '" target="_blank" rel="noopener">افتح الخريطة</a></div>' +
+    '<a class="btn primary" style="display:inline-block;text-decoration:none;font-size:18px;padding:14px 34px" href="' + TRACK_URL + '" target="_blank" rel="noopener">افتح الخريطة</a>' +
+    '<div class="sub" style="margin:16px 0 8px">لو الخريطة فاضية: المناديب بيشاركوا موقعهم مع حساب الشركة (almandoobalmithali@gmail.com) بس. لازم تفتح الخريطة وإنت داخل بالحساب ده، مش بحساب تاني.</div>' +
+    '<a class="btn" style="display:inline-block;text-decoration:none;padding:10px 22px" href="https://www.google.com/maps/@24.7136,46.6753,11z/data=!4m2!7m1!2e1?authuser=almandoobalmithali%40gmail.com" target="_blank" rel="noopener">افتح بحساب الشركة</a>' +
+    '<div class="sub" style="margin-top:8px">أو من تطبيق خرائط Google: اضغط صورة الحساب فوق وبدّل لحساب الشركة، وبعدين «مشاركة الموقع».</div></div>' +
     '';
 }
 function loadPerf(){ pgNeed(rPerf); }
