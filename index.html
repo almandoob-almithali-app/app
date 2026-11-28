@@ -181,7 +181,7 @@ function dtag(key){ return '<span class="tag ' + (key === 'alert' ? 'alert-t' : 
 function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' + n(-d.days) + ' يوم' : 'باقي ' + n(d.days) + ' يوم'; }
 
 var NAV = [['',[['dash','الرئيسية']]],
-  ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['talerts','تنبيهات اليوم'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
+  ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
   ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['month','قفل الشهر']]],
   ['',[['docs','المستندات']]]];
@@ -219,6 +219,7 @@ function show(){
   if (S.tab === 'msgs') return loadMsgs();
   if (S.tab === 'abs') return pgNeed(rAbs);
   if (S.tab === 'track') return rTrack();
+  if (S.tab === 'live') return rLive();
   if (S.tab === 'couriers') return S.cour ? rCour() : loadCour();
   if (S.tab === 'fleet') return S.fleet ? rFleet() : (loading(), srv('getFleet', [], function(d){ S.fleet = d; rFleet(); }));
   if (S.tab === 'stmt') return rStmt();
@@ -2309,6 +2310,99 @@ function draw(list){
 if (AUTHTOK) call('authMe', [AUTHTOK], function(u){ ME = u; g('lg').style.display = 'none'; bar(); try { loadIds(); } catch (e) {} }, function(){ window.authShow(); });
 else window.authShow();
 })();
+</script>
+<script>
+var APK_URL = 'https://github.com/almandoob-almithali-app/app/releases/download/tracker-v1/almandoob-tracker.apk';
+function lvAge(m){ return m == null ? '' : m < 1 ? 'الآن' : 'منذ ' + n(m) + ' د'; }
+function lvLoadLib(cb){
+  if (window.L) return cb();
+  var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(c);
+  var s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; s.onload = cb; s.onerror = function(){ cb(); }; document.head.appendChild(s);
+}
+function rLive(){
+  $('sub').textContent = 'تتبع المناديب (مباشر) · بموافقة المندوب';
+  $('view').innerHTML = '<div class="card"><div id="lvmap" style="height:52vh;min-height:280px;border-radius:12px;background:#e9eef0"></div><div class="sub" id="lvinfo" style="margin-top:8px">جاري التحميل...</div></div><div id="lvlist"></div><div id="lvlinks"></div>';
+  lvRefresh(true);
+  if (S.liveT) clearInterval(S.liveT);
+  S.liveT = setInterval(function(){ if (S.tab !== 'live') { clearInterval(S.liveT); S.liveT = null; return; } lvRefresh(false); }, 30000);
+}
+function lvRefresh(first){
+  srv('locMap', [], function(d){ S.lv = d; lvDraw(first); }, function(e){ $('view').innerHTML = err(e); });
+  srv('locList', [], function(d){ S.lvl = d; lvLinks(); }, function(){});
+}
+function lvDraw(first){
+  var d = S.lv, act = d.pts.filter(function(p){ return p.active; });
+  $('lvinfo').textContent = act.length ? 'شغال دلوقتي: ' + n(act.length) + ' من ' + n(d.total) + ' مندوب عنده رابط' : 'مفيش مندوب بيشارك موقعه دلوقتي (' + n(d.total) + ' مندوب عنده رابط).';
+  lvLoadLib(function(){
+    var el = $('lvmap'); if (!el) return;
+    if (!window.L) { el.innerHTML = '<div class="empty">تعذر تحميل الخريطة. تأكد من الإنترنت.</div>'; return; }
+    if (!S.lmap || S.lmapEl !== el) { if (S.lmap) { try { S.lmap.remove(); } catch (e) {} } S.lmap = L.map(el).setView([24.7136, 46.6753], 11); S.lmapEl = el; L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(S.lmap); S.lmark = L.layerGroup().addTo(S.lmap); first = true; }
+    S.lmark.clearLayers(); var b = [];
+    d.pts.forEach(function(p){
+      var c = p.active ? '#f78610' : '#8a979c';
+      L.circleMarker([p.lat, p.lon], { radius: 9, color: '#fff', weight: 2, fillColor: c, fillOpacity: 1 }).bindTooltip(p.name + ' · ' + lvAge(p.age), { permanent: true, direction: 'top', offset: [0, -8] }).addTo(S.lmark); b.push([p.lat, p.lon]);
+    });
+    if (first && b.length) S.lmap.fitBounds(b, { padding: [40, 40], maxZoom: 15 });
+    setTimeout(function(){ S.lmap.invalidateSize(); }, 200);
+  });
+}
+function lvLangOf(nm){ var r = S.ta && S.ta.rows ? S.ta.rows.filter(function(x){ return fullNm(x.name) === fullNm(nm); })[0] : null; return r && r.lang === 'EN' ? 'EN' : 'AR'; }
+function lvLinks(){
+  var el = $('lvlinks'); if (!el) return; var d = S.lvl;
+  if (!S.cour) { srv('getCouriers', [], function(c){ S.cour = c; lvLinks(); }, function(){}); return; }
+  var by = {}; d.rows.forEach(function(r){ by[r.name] = r; });
+  var names = S.cour.couriers.map(function(c){ return c.name; }).filter(function(x){ return x; });
+  var h = '<div class="card"><div style="font-weight:800;margin-bottom:6px">أكواد المناديب لتطبيق التتبع</div><div class="sub">كل مندوب له كود خاص (٨ حروف). تقدر تلغيه في أي وقت. الأكواد بتتبعت يدوي من سعيد. الرسالة صورة، والكود بيتبعت نص معاها.</div>' +
+    '<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn primary" onclick="lvAll()">إنشاء أكواد للكل</button><a class="btn link" href="' + APK_URL + '" target="_blank" rel="noopener">رابط تنزيل التطبيق</a><button class="btn" onclick="lvCopy(APK_URL)">نسخ رابط التطبيق</button></div>' +
+    '<div style="overflow:auto"><table><tr><th>المندوب</th><th>اللغة</th><th>الكود</th><th>الحالة</th><th></th></tr>';
+  names.forEach(function(nm, i){
+    var r = by[nm], lang = r ? r.lang : lvLangOf(nm);
+    h += '<tr><td>' + esc(nm) + '</td><td>' + (r ? '<select onchange="lvLang(' + i + ',this.value)"><option value="AR"' + (lang === 'AR' ? ' selected' : '') + '>عربي</option><option value="EN"' + (lang === 'EN' ? ' selected' : '') + '>English</option></select>' : (lang === 'EN' ? 'English' : 'عربي')) + '</td>' +
+      '<td dir="ltr" style="font-weight:800">' + (r ? esc(r.code) : '-') + '</td><td>' + (!r ? 'مفيش كود' : r.active ? '<span class="tag ok">شغال</span>' : r.last != null ? '<span class="tag mid">آخر ظهور ' + lvAge(r.last) + '</span>' : '<span class="tag excluded">لسه ما بدأش</span>') + '</td>' +
+      '<td class="noprint" style="white-space:nowrap">' + (r ? '<button class="btn" onclick="lvImg(' + i + ',false)">صورة</button> <button class="btn" onclick="lvImg(' + i + ',true)">مشاركة</button> <button class="btn" onclick="lvCopy(\'' + esc(r.code) + '\')">نسخ الكود</button> <button class="btn" onclick="lvRev(' + i + ')">إلغاء</button>' : '<button class="btn" onclick="lvOne(' + i + ')">إنشاء كود</button>') + '</td></tr>';
+  });
+  h += '</table></div></div>';
+  if (window.ME && ME.role === 'owner') h += '<div class="card"><div style="font-weight:800;margin-bottom:6px">مين يشوف خريطة التتبع</div><div class="sub">المالك يشوفها دايماً. المدير والمشرف مقفولين افتراضياً.</div>' +
+    '<label style="display:block;margin:6px 0"><input type="checkbox" id="lvrm"' + (d.roles.manager ? ' checked' : '') + ' onchange="lvRoles()"> المدير يشوف الخريطة</label><label style="display:block;margin:6px 0"><input type="checkbox" id="lvrs"' + (d.roles.supervisor ? ' checked' : '') + ' onchange="lvRoles()"> المشرف يشوف الخريطة</label></div>';
+  el.innerHTML = h; S.lvNames = names;
+}
+function lvCopy(t){ try { navigator.clipboard.writeText(t).then(function(){ alert('تم النسخ'); }, function(){ prompt('انسخ:', t); }); } catch (e) { prompt('انسخ:', t); } }
+function lvSet(d){ S.lvl = d; lvLinks(); }
+function lvAll(){ var it = S.lvNames.map(function(nm){ return { name: nm, lang: (S.lvl.rows.filter(function(r){ return r.name === nm; })[0] || {}).lang || lvLangOf(nm) }; }); if (!confirm('إنشاء أكواد لـ ' + n(it.length) + ' مندوب؟')) return; srv('locEnsure', [it], lvSet, function(e){ alert(e.message || e); }); }
+function lvOne(i){ var nm = S.lvNames[i]; srv('locEnsure', [[{ name: nm, lang: lvLangOf(nm) }]], lvSet, function(e){ alert(e.message || e); }); }
+function lvLang(i, v){ srv('locEnsure', [[{ name: S.lvNames[i], lang: v }]], lvSet, function(e){ alert(e.message || e); }); }
+function lvRev(i){ if (!confirm('إلغاء كود ' + S.lvNames[i] + '؟ التتبع هيقف وموقعه هيتمسح.')) return; srv('locRevoke', [S.lvNames[i]], lvSet, function(e){ alert(e.message || e); }); }
+function lvRoles(){ srv('locSetRoles', [{ manager: $('lvrm').checked, supervisor: $('lvrs').checked }], function(r){ S.lvl.roles = r; }, function(e){ alert(e.message || e); }); }
+function lvCard(nm, code, lang){
+  var en = lang === 'EN';
+  var tips = en ? [
+    '1) Download the app from the link I sent you and install it (allow installing from this source if the phone asks).',
+    '2) Open the app and enter your code: ' + code,
+    '3) Read the explanation, tick the agreement box, then tap Start sharing.',
+    '4) Allow Location and Notifications. You will see a notification while sharing is on.',
+    '5) Set the battery as in the steps below so the phone does not close the app.',
+    'Samsung: Settings > Apps > the app > Battery > Unrestricted.',
+    'Xiaomi/Redmi/Poco: Apps > Manage apps > the app > Autostart ON, Battery saver: No restrictions.',
+    'Huawei/Honor: Battery > App launch > the app > Manage manually (all three ON).',
+    'Oppo/Realme/OnePlus: Battery > the app > Allow background activity + Auto-launch.',
+    'Vivo: Battery > Background power consumption > the app > Allow. Infinix/Tecno: Phone Master > Autostart ON.',
+    'You can stop sharing at any time from the app or the notification. We collect only your last location, and only management sees it.'
+  ] : [
+    '١) نزّل التطبيق من الرابط اللي بعتهولك وثبّته (اسمح بالتثبيت من المصدر لو الجوال سأل).',
+    '٢) افتح التطبيق واكتب الكود بتاعك: ' + code,
+    '٣) اقرأ الشرح ومعلّم على الموافقة، وبعدين اضغط «ابدأ المشاركة».',
+    '٤) اسمح بالموقع والإشعارات. هيظهرلك إشعار طول ما المشاركة شغالة.',
+    '٥) اضبط البطارية زي الخطوات تحت عشان الجوال ما يقفلش التطبيق.',
+    'سامسونج: الإعدادات > التطبيقات > التطبيق > البطارية > غير مقيّد.',
+    'شاومي/ريدمي/بوكو: التطبيقات > إدارة التطبيقات > التطبيق > التشغيل التلقائي شغّله، وتوفير البطارية: بدون قيود.',
+    'هواوي/هونر: البطارية > تشغيل التطبيقات > التطبيق > إدارة يدوية (فعّل الثلاثة).',
+    'أوبو/ريلمي/ون بلس: البطارية > التطبيق > السماح بالنشاط في الخلفية + التشغيل التلقائي.',
+    'فيفو: البطارية > استهلاك الطاقة في الخلفية > التطبيق > السماح. إنفينكس/تكنو: مدير الهاتف > التشغيل التلقائي.',
+    'تقدر توقف المشاركة في أي وقت من التطبيق أو من الإشعار. بنحتفظ بآخر موقع بس، والإدارة وحدها اللي بتشوفه.'
+  ];
+  return { ltr: en, name: nm, date: '', greet: en ? 'As-salamu alaykum wa rahmatullahi wa barakatuh' : 'السلام عليكم ورحمة الله وبركاته', head: en ? 'Location sharing app: how to set it up' : 'تطبيق مشاركة الموقع: طريقة التشغيل', lines: [], tips: tips, close: en ? 'Thank you for your cooperation' : 'شكراً لتعاونك' };
+}
+function lvImg(i, share){ var nm = S.lvNames[i], r = S.lvl.rows.filter(function(x){ return x.name === nm; })[0]; if (!r) return; mDraw(lvCard(nm, r.code, r.lang), function(bl){ xSaveMany([bl], 'تطبيق الموقع ' + nm, share); }); }
 </script>
 </body>
 </html>
