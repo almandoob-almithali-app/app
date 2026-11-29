@@ -566,7 +566,7 @@ function rInvPaper(){
     '<div style="margin-top:50px">يرجى التحويل على البنك ' + M(s.bank) + '<br><span style="direction:ltr;unicode-bidi:embed">' + M(s.iban) + '</span></div>' +
     '<div class="stampbox">' + (S.istamp ? '<img src="' + S.istamp + '" style="max-height:110px;max-width:200px">' : '') + '</div></div>';
 }
-function maskId(i){ i = String(i || ''); return i ? '••' + i.slice(-4) : ''; }
+function maskId(i){ return String(i || ''); }
 function dayAr(iso){ if (!/^\d{4}-\d\d-\d\d$/.test(String(iso))) return iso; return WD_AR[new Date(iso + 'T00:00:00Z').getUTCDay()] + ' ' + dmy(iso); }
 function noPlat(t){ return String(t == null ? '' : t).replace(/هنقر ?ستيشن|هنقرستيشن|هنقر|Hungerstation|HungerStation|Hunger/g, 'المنصة'); }
 function pc(x){ return x == null ? 'ناقص' : (x * 100).toFixed(1) + '٪'; }
@@ -1372,7 +1372,7 @@ function stSec(g){
   g.cs.forEach(function(c){ if (!gOK(c) || !c.s) return; var a = [], b = []; g.dates.forEach(function(d, j){ var s = c.s[j]; if (!s || d.iso.slice(0, 7) !== ym) return; if (s.t === 'إيقاف') a.push(dayAr(d.iso)); else if (s.t === 'إجازة') b.push(dayAr(d.iso)); }); if (a.length || b.length) rows.push('<tr><td style="text-align:right"><b>' + esc(fullNm(c.name)) + '</b></td><td>' + n(a.length) + '</td><td>' + n(b.length) + '</td><td style="white-space:normal;text-align:right">' + esc(a.concat(b).join('، ')) + '</td></tr>'); });
   return rows.length ? '<div class="sec">الإيقاف والإجازة في الشهر</div>' + gTbl(['المندوب', 'إيقاف', 'إجازة', 'الأيام'], rows) : '';
 }
-function mid4(nm){ var id = S.ids && (S.ids[nm] || S.ids[fullNm(nm)]); return id ? '<span class="cid">••••' + esc(String(id).slice(-4)) + '</span>' : '<span class="cid"><span class="miss2">ناقص</span></span>'; }
+function mid4(nm){ var id = S.ids && (S.ids[nm] || S.ids[fullNm(nm)]); return id ? '<span class="cid">رقم ' + esc(String(id)) + '</span>' : '<span class="cid"><span class="miss2">ناقص</span></span>'; }
 function gOK(c){ return !/^محمود السيد عطيه/.test(String(c.name).trim()); }
 function gFirst(c){ for (var k = 0; k < c.o.length; k++) { if ((c.o[k] || 0) > 0 || (c.h[k] || 0) > 0) return k; } return -1; }
 function gTbl(head, rows){ return '<div class="gridw"><table class="pgrid"><thead><tr>' + head.map(function(h){ return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'; }
@@ -2901,7 +2901,7 @@ function avPanel(){
   };
   srv('autoViolInfo', [], draw, function(e){ box.innerHTML = '<div class="warn">' + esc(e.message || e) + '</div>'; });
 }
-function maskId(s){ s = String(s || ''); return s.length > 4 ? '***' + s.slice(-3) : s; }
+function maskId(s){ return String(s || ''); }
 </script>
 <script>
 (function(){
