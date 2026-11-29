@@ -204,7 +204,7 @@ function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' 
 
 var NAV = [['',[['dash','الرئيسية']]],
   ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
-  ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)']]],
+  ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['month','قفل الشهر']]],
   ['',[['docs','المستندات']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
@@ -245,6 +245,7 @@ function show(){
   if (S.tab === 'couriers') return S.cour ? rCour() : loadCour();
   if (S.tab === 'fleet') return S.fleet ? rFleet() : (loading(), srv('getFleet', [], function(d){ S.fleet = d; rFleet(); }));
   if (S.tab === 'stmt') return rStmt();
+  if (S.tab === 'recon') return rRecon();
   if (S.tab === 'sups') return S.sups ? rSups() : (loading(), srv('getSupervisors', [], function(d){ S.sups = d; rSups(); }));
   if (S.tab === 'talerts') return pgNeed(function(){ if (S.ta) return rTA(); srv('getTodayAlerts', [], function(d){ S.ta = d; rTA(); }); });
   if (S.tab === 'alerts') return loadAlerts();
@@ -2446,6 +2447,62 @@ function arm(){ clearTimeout(tm); tm = setTimeout(run, 120); }
 try { new MutationObserver(arm).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
 window.addEventListener('resize', function(){ [].forEach.call(document.querySelectorAll('.pgrid[data-sk]'), function(t){ t.removeAttribute('data-sk'); [].forEach.call(t.querySelectorAll('.sk'), function(c){ c.classList.remove('sk'); c.style.right = ''; }); }); arm(); });
 })();
+</script>
+<script>
+/* تسوية ملف المنصة (CSV) مقابل الشيت لنفس اليوم. قراءة بس: مفيش كتابة في الشيت. */
+function rcYesterday(){ var d = new Date(Date.now() + 3*3600000 - 86400000); return d.toISOString().slice(0,10); }
+function rRecon(){
+  var q = S.recon = S.recon || { date: rcYesterday() };
+  $('sub').textContent = 'تسوية ملف المنصة مع الشيت (قراءة بس، مفيش كتابة)';
+  var h = '<div class="warn">ارفع ملف «أداء المناديب» اليومي (CSV) واختار اليوم. التطبيق يقارن الطلبات المكتملة والساعات لكل مندوب بالمسجّل في الشيت ويبرز الفروق. لو يوم لسه ما اتحدّثش في المنصة ممكن تظهر فروق مؤقتة.</div>' +
+    '<div class="card"><label>تاريخ الملف</label><input type="date" id="rc_d" value="' + esc(q.date) + '" onchange="S.recon.date=this.value;rcRun()">' +
+    '<label>ملف CSV</label><input type="file" id="rc_f" accept=".csv,text/csv" onchange="rcPick(this.files)"></div><div id="rc_out">' + rcBody(q) + '</div>';
+  $('view').innerHTML = h;
+}
+function rcPick(fl){
+  var f = fl && fl[0]; if (!f) return; var q = S.recon, rd = new FileReader();
+  rd.onload = function(){ var t = String(rd.result || '').replace(/^\uFEFF/, ''); var r = readReport(f.name, t); if (r.type !== 'ops') { q.err = r.msg || 'الملف مش تقرير تشغيل يومي'; q.file = null; } else { q.err = ''; q.file = r; } rcRun(); };
+  rd.readAsText(f);
+}
+function rcRun(){
+  var q = S.recon; if (!q.file) { $('rc_out').innerHTML = rcBody(q); return; }
+  q.busy = true; $('rc_out').innerHTML = '<div class="empty">جاري المقارنة...</div>';
+  var ids = q.file.data.map(function(d){ return d.id; });
+  srv('getDailyReport', [q.date], function(d){ q.sheet = d;
+    srv('matchRiders', [ids], function(m){ q.map = m; q.busy = false; $('rc_out').innerHTML = rcBody(q); }, function(e){ q.busy = false; $('rc_out').innerHTML = '<div class="warn">' + esc(e.message || e) + '</div>'; });
+  }, function(e){ q.busy = false; $('rc_out').innerHTML = '<div class="warn">' + esc(e.message || e) + '</div>'; });
+}
+function rcBody(q){
+  if (q.err) return '<div class="warn">' + esc(q.err) + '</div>';
+  if (!q.file) return '<div class="empty">لسه ما اخترتش ملف</div>';
+  if (!q.sheet || !q.map) return '<div class="empty">جاري المقارنة...</div>';
+  var sd = q.sheet, former = (q.map.__former || {});
+  if (!sd.found || sd.date !== q.date) return '<div class="warn">مفيش بيانات في الشيت ليوم ' + esc(q.date) + ' (أقرب يوم متاح: ' + esc(sd.date || '-') + '). غيّر التاريخ أو ادخل اليوم الأول.</div>';
+  var sh = {}; sd.rows.forEach(function(r){ sh[normN(r.name)] = r; });
+  var used = {}, rows = [], unk = 0;
+  q.file.data.forEach(function(p){
+    var nm = q.map[p.id] || former[p.id] || ''; if (!nm) unk++;
+    var k = normN(nm), s = nm && sh[k] ? sh[k] : null; if (s) used[k] = 1;
+    var po = Number(p.orders), ph = Number(p.hours), so = s ? s.orders : null, shh = s ? s.hours : null;
+    var dO = s ? po - so : null, dH = s ? Math.round((ph - shh) * 100) / 100 : null;
+    rows.push({ name: nm || 'مندوب غير معروف', po: po, ph: ph, so: so, sh: shh, dO: dO, dH: dH, st: !nm ? 'unk' : !s ? 'nosheet' : (dO !== 0 || Math.abs(dH) > 0.05) ? 'diff' : 'ok' });
+  });
+  var onlySheet = sd.rows.filter(function(r){ return !used[normN(r.name)]; });
+  var cnt = function(k){ return rows.filter(function(r){ return r.st === k; }).length; };
+  var tp = rows.reduce(function(a, r){ return a + r.po; }, 0), ts = sd.rows.reduce(function(a, r){ return a + r.orders; }, 0);
+  var tag = function(r){ return r.st === 'ok' ? '<span class="tag ok">مطابق</span>' : r.st === 'diff' ? '<span class="tag bad">فرق</span>' : r.st === 'nosheet' ? '<span class="tag mid">مش في الشيت</span>' : '<span class="tag mid">معرّف غير معروف</span>'; };
+  rows.sort(function(a, b){ var o = { diff: 0, nosheet: 1, unk: 2, ok: 3 }; return o[a.st] - o[b.st] || b.po - a.po; });
+  var f2 = function(v){ return v == null ? '<span class="miss2">ناقص</span>' : n(v, 2); };
+  var ds = function(v){ return v == null ? '-' : (v > 0 ? '+' : '') + n(v, 2); };
+  var h = '<div class="meta"><span><b>' + esc(sd.label || q.date) + '</b></span><span>مطابق: ' + n(cnt('ok')) + '</span><span>فروق: ' + n(cnt('diff')) + '</span><span>مش في الشيت: ' + n(cnt('nosheet') + cnt('unk')) + '</span><span>في الشيت وناقص في المنصة: ' + n(onlySheet.length) + '</span></div>' +
+    '<div class="' + (tp === ts ? 'good' : 'warn') + '" style="margin:8px 0">إجمالي الطلبات: المنصة ' + n(tp) + ' · الشيت ' + n(ts) + (tp === ts ? ' (متطابق)' : ' (الفرق ' + ds(tp - ts) + ')') + '</div>' +
+    '<div class="gridw pw"><table class="pgrid"><thead><tr><th class="sk0">المندوب</th><th>طلبات المنصة</th><th>طلبات الشيت</th><th>فرق</th><th>ساعات المنصة</th><th>ساعات الشيت</th><th>فرق</th><th>الحالة</th></tr></thead><tbody>' +
+    rows.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td>' + n(r.po) + '</td><td>' + f2(r.so) + '</td><td' + (r.dO ? ' class="hl"' : '') + '>' + ds(r.dO) + '</td><td>' + n(r.ph, 2) + '</td><td>' + f2(r.sh) + '</td><td' + (r.dH && Math.abs(r.dH) > 0.05 ? ' class="hl"' : '') + '>' + ds(r.dH) + '</td><td>' + tag(r) + '</td></tr>'; }).join('') +
+    onlySheet.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td><span class="miss2">ناقص</span></td><td>' + n(r.orders) + '</td><td>-</td><td><span class="miss2">ناقص</span></td><td>' + n(r.hours, 2) + '</td><td>-</td><td><span class="tag mid">مش في ملف المنصة</span></td></tr>'; }).join('') +
+    '</tbody></table></div><div class="sub">المقارنة على الطلبات المكتملة والساعات الفعلية. فرق الساعات الأقل من 0.05 بيتعتبر مطابق. مفيش أي تعديل بيتكتب من هنا.</div>';
+  return h;
+}
+function normN(s){ return String(fullNm(s) || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
 </script>
 </body>
 </html>
