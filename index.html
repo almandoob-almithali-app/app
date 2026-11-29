@@ -2344,6 +2344,28 @@ else window.authShow();
 </script>
 <script>
 var WEB_T = 'https://almandoob-almithali-app.github.io/app/t.html?c=';
+var trkLast = [];
+function trkJ(k){ try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } }
+function trkAdd(k, v){ var a = trkJ(k); if (a.indexOf(v) < 0) { a.push(v); if (a.length > 80) a.shift(); try { localStorage.setItem(k, JSON.stringify(a)); } catch (e) {} } }
+function trkBeep(){ try { var C = window.AudioContext || window.webkitAudioContext, c = new C(), t = c.currentTime; [[880, 0], [1175, 0.22], [880, 0.5]].forEach(function(f){ var o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f[0]; g.gain.setValueAtTime(0.0001, t + f[1]); g.gain.exponentialRampToValueAtTime(0.35, t + f[1] + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + f[1] + 0.4); o.connect(g); g.connect(c.destination); o.start(t + f[1]); o.stop(t + f[1] + 0.45); }); } catch (e) {} }
+function trkDraw(){
+  var el = document.getElementById('trkbar');
+  if (!el) { el = document.createElement('div'); el.id = 'trkbar'; el.style.cssText = 'position:sticky;top:0;z-index:50;padding:0 8px'; document.body.insertBefore(el, document.body.firstChild); }
+  var dis = trkJ('trkd'), shown = trkLast.filter(function(x){ return dis.indexOf(x.id) < 0; });
+  el.innerHTML = shown.map(function(x){ return '<div style="margin:6px 0;padding:10px 12px;border-radius:12px;background:#fff1ef;border:2px solid #c4251a;display:flex;gap:8px;align-items:center;font-weight:700"><span style="flex:1">⚠ ' + (x.test ? '(تجريبي) ' : '') + esc(x.nick || x.name) + ' · ' + (x.kind === 'stopped' ? 'أوقف مشاركة الموقع' : 'انقطعت إشارة الموقع') + ' منذ ' + n(x.mins) + ' د</span><button class="btn" data-t="' + esc(x.id) + '">تمام</button></div>'; }).join('');
+  Array.prototype.forEach.call(el.querySelectorAll('button[data-t]'), function(b){ b.onclick = function(){ trkAdd('trkd', b.getAttribute('data-t')); trkDraw(); }; });
+  var an = trkJ('trkn'), fresh = shown.filter(function(x){ return an.indexOf(x.id) < 0; });
+  fresh.forEach(function(x){ trkAdd('trkn', x.id); try { if (window.Notification && Notification.permission === 'granted') new Notification('تتبع المناديب', { body: (x.nick || x.name) + (x.kind === 'stopped' ? ' أوقف مشاركة الموقع' : ' انقطعت إشارة الموقع') }); } catch (e) {} });
+  if (fresh.length) trkBeep();
+}
+function trkPoll(){ if (!window.ME || !AUTHTOK) return; srv('trkAlerts', [], function(d){ trkLast = d.items || []; trkDraw(); }, function(){}); }
+setTimeout(trkPoll, 6000); setInterval(trkPoll, 60000);
+document.addEventListener('click', function once(){ document.removeEventListener('click', once); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} });
+function alCfgDraw(){
+  var el = document.getElementById('lvalert'); if (!el || !window.ME || ME.role !== 'owner') return;
+  srv('alertCfgGet', [], function(c){ el.innerHTML = '<div class="card"><div style="font-weight:800;margin-bottom:6px">رسائل المناديب التلقائية</div><div class="sub">لما يوصل يوم فيه المندوب تحت الحد الأدنى (أقل من 11 ساعة أو 18 طلب)، بتظهر له رسالة في تطبيقه مع صوت إشعار. الحالة: <b>' + (c.on ? 'شغالة' : 'موقوفة (لحد ما تأكد النصوص)') + '</b></div><div class="noprint" style="margin-top:8px"><button class="btn ' + (c.on ? '' : 'primary') + '" id="alTg">' + (c.on ? 'إيقاف الرسائل' : 'تشغيل الرسائل') + '</button></div></div>'; document.getElementById('alTg').onclick = function(){ srv('alertCfgSet', [!c.on], function(){ alCfgDraw(); }, function(e){ alert(e); }); }; }, function(){});
+}
+
 var APK_URL = 'https://almandoob-almithali-app.github.io/app/d.html';
 function lvAv(nm, sz){ var p = (S.phc || {})[nm], r = (S.lv && S.lv.pts || []).concat(S.lvl && S.lvl.rows || []).filter(function(x){ return x.name === nm; })[0] || {}, t = r.nick || nm; sz = sz || 34;
   return p && p.ph ? '<img src="' + esc(p.ph) + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;object-fit:cover;border:2px solid #f78610;vertical-align:middle">' : '<span style="display:inline-flex;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:#2a7183;color:#fff;align-items:center;justify-content:center;font-weight:800;vertical-align:middle">' + esc(String(t).trim().charAt(0)) + '</span>'; }
@@ -2357,8 +2379,8 @@ function lvLoadLib(cb){
 }
 function rLive(){
   $('sub').textContent = 'تتبع المناديب (مباشر) · بموافقة المندوب';
-  $('view').innerHTML = '<div class="card"><div id="lvmap" style="height:52vh;min-height:280px;border-radius:12px;background:#e9eef0"></div><div class="sub" id="lvinfo" style="margin-top:8px">جاري التحميل...</div></div><div id="lvlist"></div><div id="lvlinks"></div>';
-  lvRefresh(true);
+  $('view').innerHTML = '<div class="card"><div id="lvmap" style="height:52vh;min-height:280px;border-radius:12px;background:#e9eef0"></div><div class="sub" id="lvinfo" style="margin-top:8px">جاري التحميل...</div></div><div id="lvlist"></div><div id="lvalert"></div><div id="lvlinks"></div>';
+  alCfgDraw(); lvRefresh(true);
   if (S.liveT) clearInterval(S.liveT);
   S.liveT = setInterval(function(){ if (S.tab !== 'live') { clearInterval(S.liveT); S.liveT = null; return; } lvRefresh(false); }, 30000);
 }
