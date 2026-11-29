@@ -122,7 +122,7 @@ input[type=date],input[type=number],input[type=text],select,textarea{border-colo
 .sect{margin:10px 0}.sect>summary{cursor:pointer;font-weight:700;padding:10px 12px;background:#e9f1f3;border-radius:10px;color:#173f4a}.cfr{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #eef1f2}.cfr:first-child{border-top:0}
 </style>
 <style>
-#lg{position:fixed;inset:0;background:#f3f5f6;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
+#lvmap{height:52vh;min-height:280px;border-radius:12px;background:#e9eef0}#lvbar{display:none}#lvOpen{margin-top:8px}.lvfs#lvcard{position:fixed;inset:0;z-index:9000;margin:0;border-radius:0;padding:0;background:#fff;display:flex;flex-direction:column;border:0}.lvfs #lvmap{flex:1;height:auto;min-height:0;border-radius:0}.lvfs #lvbar{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #dde3e5;flex-wrap:wrap}.lvfs #lvbar .sub{margin:0;flex:1;min-width:140px}.lvfs #lvOpen{display:none}#lvbar select{width:auto;padding:6px;border-radius:8px;border:1px solid #ccc}#lg{position:fixed;inset:0;background:#f3f5f6;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
 #lg .bx{background:#fff;border-radius:14px;padding:20px;width:100%;max-width:360px;box-shadow:0 4px 24px rgba(0,0,0,.12)}
 #lg h2{margin:0 0 4px;font-size:19px}#lg .m{color:#a23b2f;font-size:13px;min-height:18px;margin-top:8px;font-weight:700}
 #lg input,#um input,#um select{width:100%;margin:4px 0 8px;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px;direction:ltr;text-align:left}
@@ -2407,11 +2407,14 @@ function lvLoadLib(cb){
 }
 function rLive(){
   $('sub').textContent = 'تتبع المناديب (مباشر) · بموافقة المندوب';
-  $('view').innerHTML = '<div class="card"><div id="lvmap" style="height:52vh;min-height:280px;border-radius:12px;background:#e9eef0"></div><div class="sub" id="lvinfo" style="margin-top:8px">جاري التحميل...</div></div><div id="lvlist"></div><div id="lvalert"></div><div id="lvlinks"></div>';
+  $('view').innerHTML = '<div class="card lvfs" id="lvcard"><div id="lvbar"><button class="btn" id="lvBack" onclick="lvFs(false)">✕ رجوع</button><button class="btn" id="lvFit" onclick="lvFit()">كل المناديب</button><select id="lvFlt" onchange="S.lvFlt=this.value;lvDraw(true)"><option value="all">الكل</option><option value="act">الشغالين بس</option></select><span class="sub" id="lvinfo">جاري التحميل...</span></div><div id="lvmap"></div><button class="btn" id="lvOpen" onclick="lvFs(true)">ملء الشاشة</button></div><div id="lvlist"></div><div id="lvalert"></div><div id="lvlinks"></div>';
+  S.lvFlt = 'all'; S.lvFS = true; if (!window.lvKey) { window.lvKey = 1; document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && S.lvFS && S.tab === 'live') lvFs(false); }); }
   alCfgDraw(); lvRefresh(true);
   if (S.liveT) clearInterval(S.liveT);
   S.liveT = setInterval(function(){ if (S.tab !== 'live') { clearInterval(S.liveT); S.liveT = null; return; } lvRefresh(false); }, 30000);
 }
+function lvFs(on){ S.lvFS = on; var c = $('lvcard'); if (!c) return; c.classList.toggle('lvfs', on); setTimeout(function(){ if (S.lmap) { S.lmap.invalidateSize(); lvFit(); } }, 150); }
+function lvFit(){ var d = S.lv; if (!d || !S.lmap) return; var b = d.pts.filter(function(p){ return S.lvFlt !== 'act' || p.active; }).map(function(p){ return [p.lat, p.lon]; }); if (b.length) S.lmap.fitBounds(b, { padding: [80, 80], maxZoom: 15 }); }
 function lvRefresh(first){
   srv('locMap', [], function(d){ S.lv = d; lvPhotos(d.pts, function(){ lvDraw(first); }); }, function(e){ $('view').innerHTML = err(e); });
   srv('locList', [], function(d){ S.lvl = d; lvPhotos(d.rows, function(){ lvLinks(); }); }, function(){});
@@ -2424,11 +2427,11 @@ function lvDraw(first){
     if (!window.L) { el.innerHTML = '<div class="empty">تعذر تحميل الخريطة. تأكد من الإنترنت.</div>'; return; }
     if (!S.lmap || S.lmapEl !== el) { if (S.lmap) { try { S.lmap.remove(); } catch (e) {} } S.lmap = L.map(el).setView([24.7136, 46.6753], 11); S.lmapEl = el; L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(S.lmap); S.lmark = L.layerGroup().addTo(S.lmap); first = true; }
     S.lmark.clearLayers(); var b = [];
-    d.pts.forEach(function(p){
+    d.pts.filter(function(p){ return S.lvFlt !== 'act' || p.active; }).forEach(function(p){
       var c = p.active ? '#f78610' : '#8a979c';
       L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', iconSize: [44, 44], iconAnchor: [22, 22], html: '<div style="width:44px;height:44px;border-radius:50%;border:3px solid ' + c + ';background:#fff;overflow:hidden;box-shadow:0 1px 4px #0006">' + lvAv(p.name, 38).replace('border:2px solid #f78610;', '') + '</div>' }) }).bindTooltip((p.test ? '(تجريبي) ' : '') + (p.nick || p.name) + ' · ' + lvAge(p.age), { permanent: true, direction: 'top', offset: [0, -22] }).addTo(S.lmark); b.push([p.lat, p.lon]);
     });
-    if (first && b.length) S.lmap.fitBounds(b, { padding: [40, 40], maxZoom: 15 });
+    if (first && b.length) S.lmap.fitBounds(b, { padding: [80, 80], maxZoom: 15 });
     setTimeout(function(){ S.lmap.invalidateSize(); }, 200);
   });
 }
