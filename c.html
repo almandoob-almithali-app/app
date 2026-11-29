@@ -39,7 +39,7 @@ label{display:block;font-size:14px;color:#5d6e75;margin:10px 0 4px;font-weight:7
 </style>
 </head>
 <body>
-<div class="hd"><img src="icon-192.png" alt=""><b>مؤسسة المندوب المثالي</b><button id="lo" style="display:none"></button></div>
+<div class="hd"><img src="icon-192.png" alt=""><b>مؤسسة المندوب المثالي</b><button id="lgt" type="button" aria-label="Language / اللغة">EN</button><button id="lo" style="display:none"></button></div>
 <div class="w" id="app"><div class="card">...</div></div>
 <script>
 (function(){
@@ -64,7 +64,11 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function nf(x,d){return x==null?L.miss:Number(x).toLocaleString(lang==='en'?'en-US':'ar-EG',{maximumFractionDigits:d||0})}
 function call(fn,args,ok,bad){fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json()}).then(function(j){if(j.ok){ok&&ok(j.v)}else{if(j.m==='AUTH_REQUIRED'){out();return}bad&&bad(j.m)}}).catch(function(){bad&&bad(L.err)})}
 function dl(iso){var d=new Date(Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10)));return WD[lang][d.getUTCDay()]+' '+iso.slice(8,10)+'/'+iso.slice(5,7)}
-function setLang(l){lang=l==='EN'?'en':'ar';L=T[lang];document.documentElement.lang=lang;document.documentElement.dir=L.dir}
+function lgPref(){try{return localStorage.getItem('lg')||''}catch(e){return ''}}
+function lgBtn(){var b=$('lgt');if(b)b.textContent=lang==='en'?'عربي':'EN'}
+function natLang(){try{if(window.Android&&typeof Android.setLang==='function')Android.setLang(lang==='en'?'EN':'AR')}catch(e){}}
+function setLang(l){var o=lgPref();if(o==='EN'||o==='AR')l=o;lang=l==='EN'?'en':'ar';L=T[lang];document.documentElement.lang=lang;document.documentElement.dir=L.dir;lgBtn();natLang()}
+function toggleLang(){var n=lang==='en'?'AR':'EN';try{localStorage.setItem('lg',n)}catch(e){}setLang(n);if(D&&tok){draw();alPoll()}else login()}
 function bi(ar,en){return ar+' <span class="m">/ '+en+'</span>'}
 function login(mode){
  mode=mode||'in';var reg=mode==='reg';
@@ -135,7 +139,7 @@ function alDraw(items){var el=$('alb');if(!el)return;var dis=jget('ad'),shown=it
  var an=jget('an'),fresh=shown.filter(function(x){return an.indexOf(x.id)<0});
  fresh.forEach(function(x){jadd('an',x.id);try{if(window.Android&&typeof Android.notify==='function')Android.notify(x.id,x.title,x.body);else if(window.Notification&&Notification.permission==='granted')new Notification(x.title,{body:x.body})}catch(e){}});
  if(fresh.length)beep()}
-function alPoll(demo){if(!tok)return;call('cAlerts',demo?[tok,demo]:[tok],function(v){alLast=v.items||[];alDraw(alLast)},function(){})}
+function alPoll(demo){if(!tok)return;call('cAlerts',[tok,demo||'',lang==='en'?'EN':'AR'],function(v){alLast=v.items||[];alDraw(alLast)},function(){})}
 function alWire(){var el=$('app');var ab=document.createElement('div');ab.id='alb';el.insertBefore(ab,el.firstChild);
  if(D&&D.test){var c=document.createElement('div');c.className='card';c.innerHTML='<h2>'+L.alTest+'</h2><div style="display:flex;gap:8px"><button data-d="A">'+L.alA+'</button><button data-d="B">'+L.alB+'</button><button data-d="C">'+L.alC+'</button></div>';el.insertBefore(c,ab.nextSibling);Array.prototype.forEach.call(c.querySelectorAll('button[data-d]'),function(b){b.onclick=function(){try{if(window.Notification&&Notification.permission==='default'&&!window.Android)Notification.requestPermission()}catch(e){}alPoll(b.getAttribute('data-d'))}})}
  alPoll();clearInterval(alT);alT=setInterval(function(){alPoll()},120000)}
@@ -160,6 +164,7 @@ function draw(){
  $('sd').onclick=function(){var a=$('am').value;$('sd').disabled=true;call('cAdvance',[tok,a,$('nt').value],function(){$('am2').innerHTML='<div class="ok">'+L.sent+'</div>';setTimeout(load,600)},function(m){$('sd').disabled=false;$('am2').innerHTML='<div class="er">'+esc(m)+'</div>'})};
 }
 try{tok=STO.getItem('ct')||''}catch(e){}
+var _o=lgPref();if(_o)setLang(_o);else lgBtn();$('lgt').onclick=toggleLang;
 natTok();
 if(tok)load();else login();
 })();
