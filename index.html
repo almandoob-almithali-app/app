@@ -210,7 +210,7 @@ function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' 
 
 var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساعد']]],
   ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
-  ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت']]],
+  ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا (جاهزية)']]],
   ['إدخال البيانات (نسخة التطبيق · تشغيل موازي)',[['nday','تسجيل اليوم (كل المناديب)'],['ndaily','سجل الأداء اليومي'],['nadv','السلف'],['nded','الخصومات'],['nvio','المخالفات'],['ninc','الحوافز'],['nphone','خصم الجوال'],['ncmp','مقارنة بالشيت']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر']]],
   ['تقارير هنقرستيشن',[['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
@@ -264,6 +264,7 @@ function show(){
   if (S.tab === 'fleet') return S.fleet ? rFleet() : (loading(), srv('getFleet', [], function(d){ S.fleet = d; rFleet(); }));
   if (S.tab === 'stmt') return rStmt();
   if (S.tab === 'recon') return rRecon();
+  if (S.tab === 'keeta') return rKeeta();
   if (S.tab === 'asst') return rAsst();
   if (ERP[S.tab]) return rErp(S.tab);
   if (S.tab === 'perms') return rPerms();
@@ -2983,6 +2984,53 @@ function advSetS(id, st){ var r = st === 'no' ? (prompt('سبب الرفض (اخ
 function courAddS(){ var m = $('xmsg'); srv('courExtAdd', [$('xnm').value, $('xph').value, $('xl4').value, $('xts').checked], function(){ rCacc(); }, function(e){ m.innerHTML = '<div class="warn">' + esc(String((e && e.message) || e)) + '</div>'; }); }
 function courDelS(nm){ if (!confirm('هتتمسح الإضافة وحساب ' + nm + ' (لو موجود). متأكد؟')) return; srv('courExtDel', [nm], function(){ rCacc(); }, function(e){ alert(String((e && e.message) || e)); }); }
 function courResetS(nm){ if (!confirm('هتتمسح كلمة سر ' + nm + ' وهو يعمل واحدة جديدة. متأكد؟')) return; srv('courReset', [nm], function(){ alert('تم. المندوب يقدر يعمل كلمة سر جديدة.'); rCacc(); }, function(e){ alert(String((e && e.message) || e)); }); }
+var KT_DEF = { weak: 0.97, good: 1, maxAbs: 4, minOrd: 350, slow: 38, acc: 0.98, mandReq: 6, mandAbs: 1, decl: 3, vlate: 0.02, late: 0.05, ach: 0.95, hideMin: 20, dayOrd: 3, mandOrd: 6, dayShift: 3, valid: 'deliv', mand: [['',''],['',''],['',''],['',''],['',''],['','']] };
+var KT_LAB = [['weak','الأداء ضعيف لو في الوقت أقل من (0.95 = 95%)'],['good','الأداء كويس لو في الوقت يساوي أو أكتر من'],['maxAbs','الحد الأقصى لأيام (الغياب + الورديات غير الصالحة) في الشهر'],['minOrd','الحد الأدنى للطلبات'],['slow','متابعة: مدة التوصيل أكتر من (د)'],['acc','متابعة: القبول أقل من'],['mandReq','عدد الأيام الإلزامية المطلوبة'],['mandAbs','الحد الأقصى لغياب الأيام الإلزامية'],['decl','متابعة: التراجع عدد الأيام المتتالية'],['vlate','متابعة: متأخرة جدًا أكتر من'],['late','متابعة: المتأخرة أكتر من'],['ach','متابعة: الإنجاز أقل من'],['hideMin','رسائل المتابعة: سطر الحد الأدنى للطلبات ما يظهرش قبل يوم (من الشهر)'],['dayOrd','أقل عدد طلبات في اليوم العادي عشان اليوم يبقى صالح'],['mandOrd','أقل عدد طلبات في اليوم الإلزامي عشان يبقى صالح (الورديات ما بتفرقش)'],['dayShift','أقل عدد ورديات في اليوم عشان اليوم يبقى صالح']];
+function ktGet(){ var o = {}; try { o = JSON.parse(localStorage.getItem('ktCfg') || '{}'); } catch (e) {} var r = JSON.parse(JSON.stringify(KT_DEF)); for (var k in o) r[k] = o[k]; return r; }
+function ktSet(k, v, i, j){ var c = ktGet(); if (k === 'mand') c.mand[i][j] = v; else if (k === 'valid') c.valid = v; else { var n = parseFloat(v); if (!isNaN(n)) c[k] = n; } try { localStorage.setItem('ktCfg', JSON.stringify(c)); } catch (e) {} if (S.kt) S.kt.saved = 1; ktRender(); }
+function ktReset(){ try { localStorage.removeItem('ktCfg'); } catch (e) {} ktRender(); }
+var KT_COLS = { id: /(rider|courier|driver).*(id|code)|^id$|كود|معرف/i, name: /rider.?name|courier.?name|driver.?name|name|الاسم|اسم/i, date: /date|day|تاريخ|يوم/i, acc: /accepted|مقبول|مقبولة|assigned|مسندة|المسند/i, del: /deliver|completed|تسليم|مكتمل/i, rej: /reject|refus|مرفوض|رفض/i, late: /(late|delay)(?!.*very)|متأخر(?!ة جد)/i, vlate: /very.?late|متأخرة جد|severe/i, dur: /(delivery|avg|average).*(time|min)|مدة|متوسط/i, shifts: /shift|ورد/i };
+function ktMap(h){ var m = {}, used = {}; ['vlate','acc','del','rej','late','dur','shifts','date','id','name'].forEach(function(k){ for (var i = 0; i < h.length; i++) if (!used[i] && KT_COLS[k].test(h[i])) { m[k] = i; used[i] = 1; return; } }); return m; }
+function ktNum(v){ var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
+function ktLoad(files){
+  var q = S.kt = S.kt || {}; q.rows = []; q.err = ''; q.map = null; var left = files.length; if (!left) return;
+  Array.prototype.forEach.call(files, function(f){ var rd = new FileReader(); rd.onload = function(){ var rows = parseCSV(String(rd.result || '').replace(/^\uFEFF/, '')); if (rows.length > 1) { var m = ktMap(rows[0]); if (m.acc == null && m.del == null) q.err = 'الملف ' + f.name + ': ما لقيتش أعمدة مهام مقبولة أو تسليمات.'; else { q.map = m; q.head = rows[0]; rows.slice(1).forEach(function(r){ q.rows.push({ id: m.id != null ? r[m.id] : '', name: m.name != null ? r[m.name] : '', date: m.date != null ? r[m.date] : '', acc: ktNum(r[m.acc]), del: ktNum(r[m.del]), rej: ktNum(r[m.rej]), late: ktNum(r[m.late]), vlate: ktNum(r[m.vlate]), dur: ktNum(r[m.dur]), shifts: ktNum(r[m.shifts]) }); }); } } else q.err = 'الملف فاضي'; if (--left === 0) ktRender(); }; rd.readAsText(f); });
+}
+function ktSum(q, c){
+  var R = q.rows || [], t = { acc: 0, del: 0, rej: 0, late: 0, vlate: 0, dsum: 0, dn: 0 }, by = {};
+  R.forEach(function(r){ t.acc += r.acc; t.del += r.del; t.rej += r.rej; t.late += r.late; t.vlate += r.vlate; if (r.dur) { t.dsum += r.dur * (r.del || 1); t.dn += (r.del || 1); }
+    var k = r.name || r.id || '—'; var b = by[k] = by[k] || { name: k, acc: 0, del: 0, late: 0, vlate: 0, dsum: 0, dn: 0, days: {} }; b.acc += r.acc; b.del += r.del; b.late += r.late; b.vlate += r.vlate; if (r.dur) { b.dsum += r.dur * (r.del || 1); b.dn += (r.del || 1); } });
+  var riders = Object.keys(by).map(function(k){ var b = by[k]; b.avg = b.dn ? b.dsum / b.dn : 0; b.accRate = b.acc ? b.del / b.acc : 0; b.flags = []; if (b.del < c.minOrd) b.flags.push('ناقص طلبات'); if (b.avg && b.avg > c.slow) b.flags.push('مدة التوصيل'); if (b.del && b.vlate / b.del > c.vlate) b.flags.push('متأخرة جدًا'); else if (b.del && b.late / b.del > c.late) b.flags.push('متأخرة'); if (b.acc && b.accRate < c.acc) b.flags.push('الإنجاز'); return b; });
+  return { t: t, riders: riders, avg: t.dn ? t.dsum / t.dn : 0, ontime: t.del ? 1 - (t.late + t.vlate) / t.del : 0, done: t.acc ? t.del / t.acc : 0 };
+}
+function ktCard(l, v, sub){ return '<div class="kpi"><span>' + l + '</span><b>' + v + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>'; }
+function ktSummary(){
+  var q = S.kt = S.kt || {}, c = ktGet();
+  var h = '<div class="card"><label>ارفع ملفات تقارير كيتا (CSV)</label><input type="file" accept=".csv,text/csv" multiple onchange="ktLoad(this.files)"></div>';
+  if (q.err) h += '<div class="warn">' + esc(q.err) + '</div>';
+  if (!q.rows || !q.rows.length) return h + '<div class="empty">لسه ما اخترتش ملف. كيتا مش مفعّلة حاليًا، والصفحة جاهزة للاستخدام لو بدأ التعاقد.</div>';
+  var s = ktSum(q, c), t = s.t, P = function(x){ return (x * 100).toFixed(1) + '%'; };
+  h += '<div class="kpis">' + ktCard('المهام المقبولة', t.acc) + ktCard('التسليمات', t.del) + ktCard('لم يتم التسليم', Math.max(0, t.acc - t.del)) + ktCard('طلبات متأخرة', t.late) + ktCard('متأخرة جدًا', t.vlate) + ktCard('مهام مرفوضة', t.rej) + ktCard('معدل الإنجاز', P(s.done)) + ktCard('في الوقت المحدد', P(s.ontime)) + ktCard('متوسط مدة التوصيل (د)', s.avg ? s.avg.toFixed(1) : '—') + ktCard('عدد المناديب', s.riders.length) + '</div>';
+  h += '<div class="card"><b>المناديب اللي محتاجة متابعة</b>';
+  var fl = s.riders.filter(function(r){ return r.flags.length; }).sort(function(a, b){ return b.flags.length - a.flags.length; });
+  h += fl.length ? fl.map(function(r){ return '<div style="padding:6px 0;border-bottom:1px solid #eee">' + esc(r.name) + ' <small>· تسليمات ' + r.del + ' · ' + esc(r.flags.join('، ')) + '</small></div>'; }).join('') : '<div class="empty">مفيش مناديب تحت الحدود.</div>';
+  h += '</div>';
+  var cols = Object.keys(q.map || {}).map(function(k){ return k + ': ' + esc(q.head[q.map[k]]); }).join(' · ');
+  return h + '<div class="warn" style="font-size:12px">الأعمدة اللي اتعرّفت تلقائيًا: ' + cols + '. اتأكد إنها مظبوطة قبل ما تعتمد على الأرقام.</div>';
+}
+function ktSettings(){
+  var c = ktGet(), h = '<div class="warn">أي تغيير هنا بيتحسب على كل الصفحات وبيتحفظ على الجهاز.</div><div class="card">';
+  KT_LAB.forEach(function(p){ h += '<label>' + p[1] + '</label><input type="number" step="any" value="' + esc(c[p[0]]) + '" onchange="ktSet(\'' + p[0] + '\',this.value)">'; });
+  h += '<label>الطلبات المحسوبة للصلاحية</label><select onchange="ktSet(\'valid\',this.value)"><option value="deliv"' + (c.valid === 'deliv' ? ' selected' : '') + '>تسليمات</option><option value="acc"' + (c.valid === 'acc' ? ' selected' : '') + '>مهام مقبولة</option></select></div>';
+  h += '<div class="card"><b>الأيام الإلزامية (من يوم - إلى يوم)</b><div class="sub">اكتب أيام الشهر اللي كيتا حددتها. لو يوم واحد سيب «إلى» فاضية.</div>';
+  c.mand.forEach(function(m, i){ h += '<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span>فترة ' + (i + 1) + '</span><input type="number" value="' + esc(m[0]) + '" onchange="ktSet(\'mand\',this.value,' + i + ',0)"><span>إلى</span><input type="number" value="' + esc(m[1]) + '" onchange="ktSet(\'mand\',this.value,' + i + ',1)"></div>'; });
+  return h + '</div><button class="btn" onclick="ktReset()">رجّع الإعدادات الافتراضية</button>';
+}
+function ktRender(){ var q = S.kt = S.kt || {}; var tab = q.tab || 'sum';
+  $('sub').textContent = 'كيتا: جاهزية فقط (غير مفعّلة حاليًا)، قراءة بس';
+  $('view').innerHTML = '<div class="filters"><button class="' + (tab === 'sum' ? 'on' : '') + '" onclick="S.kt.tab=\'sum\';ktRender()">الملخص</button><button class="' + (tab === 'set' ? 'on' : '') + '" onclick="S.kt.tab=\'set\';ktRender()">الإعدادات</button></div>' + (tab === 'set' ? ktSettings() : ktSummary());
+}
+function rKeeta(){ S.kt = S.kt || {}; ktRender(); }
 function rRecon(){
   var q = S.recon = S.recon || { date: rcYesterday() };
   $('sub').textContent = 'تسوية ملف المنصة مع الشيت (قراءة بس، مفيش كتابة)';
