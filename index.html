@@ -232,7 +232,7 @@ function tabs(){ setTimeout(function(){ if (window.bellUpd) bellUpd(); }, 400);
   }).join('') + '<div style="padding:10px 8px"><button class="btn" style="width:100%" onclick="S.navEdit=!S.navEdit;tabs()">' + (ed ? 'تم' : 'تعديل القايمة (إخفاء/إظهار)' + (nh ? ' · مخفي ' + nh : '')) + '</button></div>';
   $('ttl').textContent = lab || 'مؤسسة المندوب المثالي';
 }
-function go(t){ if (t === 'track') openTrack(); S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
+function go(t){ if (t === 'track') t = 'live'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
 function show(){
   if (S.tab === 'dash') return S.dash ? rDash() : loadDash();
   if (S.tab === 'cperf') return S.pg ? rPerf() : loadPerf();
@@ -243,7 +243,7 @@ function show(){
   if (S.tab === 'hs') return loadHs();
   if (S.tab === 'msgs') return loadMsgs();
   if (S.tab === 'abs') return pgNeed(rAbs);
-  if (S.tab === 'track') return rTrack();
+  if (S.tab === 'track') return rLive();
   if (S.tab === 'live') return rLive();
   if (S.tab === 'couriers') return S.cour ? rCour() : loadCour();
   if (S.tab === 'fleet') return S.fleet ? rFleet() : (loading(), srv('getFleet', [], function(d){ S.fleet = d; rFleet(); }));
@@ -751,7 +751,7 @@ function rDash(){
   $('view').innerHTML = '<button class="btn" onclick="refresh()">تحديث</button>' + fresh(d.last) + '<div class="big">' +
     tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>', n(d.total), 'إجمالي الطلبات') + tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>', n(d.fleetPct) + '٪', 'إنجاز الأسطول من التارجت') + tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="18" cy="9" r="2.4"/><path d="M16 20c0-2.5 1.5-4.4 3.8-4.8"/></svg>', n(R.length), 'عدد المناديب النشطين') +
     tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>', n(tgt), 'التارجت الشهري للأسطول') + '</div>' +
-    '<div class="big">' + '<a class="tile map" href="' + TRACK_URL + '" target="_blank" rel="noopener"><div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div><b>خريطة المناديب</b><span>افتح المواقع على خرائط Google</span></a>' + '</div>' +
+    '<div class="big">' + '<a class="tile map" href="#" onclick="go(\'live\');return false"><div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div><b>خريطة المناديب</b><span>شوف المناديب على الخريطة جوه التطبيق</span></a>' + '</div>' +
     '<div class="big"><div class="tile wide"><div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></div><span style="font-size:17px;color:#173f4a">حالة المناديب من التارجت</span><div style="display:flex;height:18px;border-radius:99px;overflow:hidden;margin:10px 0;background:#eee">' +
     '<div style="width:' + pc(ok) + '%;background:#2a7183"></div><div style="width:' + pc(mid) + '%;background:#d9a21b"></div><div style="width:' + pc(bad) + '%;background:#c9574a"></div></div>' +
     '<div class="meta" style="font-size:16px"><span><b style="font-size:16px;color:#2a7183">●</b> على المسار ' + n(ok) + '</span><span><b style="font-size:16px;color:#d9a21b">●</b> قريب ' + n(mid) + '</span><span><b style="font-size:16px;color:#c9574a">●</b> متأخر ' + n(bad) + '</span></div></div>' +
@@ -865,7 +865,7 @@ function card(r, target, click, extra){
 /* ---------- المناديب ---------- */
 var CF = [['all','الكل'],['docs','مستندات تحتاج متابعة']];
 function loadCour(){ loading(); srv('getCouriers', [], function(d){ S.cour = d; rCour(); }); }
-function mapsBtn(){ return S.cour && S.cour.mapsUrl ? '<a class="btn link" href="' + esc(S.cour.mapsUrl) + '" target="_blank" rel="noopener">📍 خريطة المناديب (مشاركة الموقع)</a>' : ''; }
+function mapsBtn(){ return '<a class="btn link" href="#" onclick="go(\'live\');return false">📍 خريطة المناديب (مباشر)</a>'; }
 function fcard(c){
   return '<div class="card click" onclick="openC(' + c._i + ')"><div class="top"><span class="name">' + esc(c.name) + '</span>' + (c.docKey !== 'unknown' ? dtag(c.docKey) : '<span class="tag">بدون مستندات</span>') + '</div>' +
     '<div class="meta"><span>الفئة ' + esc(c.cat || '-') + '</span><span>مستندات ' + n(c.docs.length) + '</span></div></div>';
