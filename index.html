@@ -214,7 +214,7 @@ var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساع�
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر']]],
   ['تقارير هنقرستيشن',[['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الموارد والمحاسبة',[['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند'],['perms','صلاحيات الأقسام']]],
-  ['السيارات والموارد البشرية',[['cars','السيارات المؤجرة'],['carasg','تكليف السيارات'],['rent','إيجار السيارات الشهري'],['hrrec','سجلات الموارد البشرية'],['subs','المندوب البديل والعمولة'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة']]],
+  ['السيارات والموارد البشرية',[['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['hrrec','سجلات الموارد البشرية'],['subs','المندوب البديل والعمولة'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة']]],
   ['تطبيق المندوب',[['cacc','حسابات المناديب والسلف']]],
   ['',[['docs','المستندات']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
@@ -2721,11 +2721,11 @@ ERP.invarc = { t: 'أرشيف الفواتير الصادرة', f: [['no', 'رق
   title: function(o){ return 'فاتورة ' + (o.no || '') + ' · ' + (o.name || o.company || ''); },
   card: function(o){ var dq = ''; try { dq = tlvDec(o.qr).map(function(x){ return esc(x[1]); }).join(' | '); } catch (e) { } return '<div class="meta"><span>' + dstr(o.date) + '</span><span>' + esc(o.mon || '') + '</span></div><div class="sub">' + n(nz(o.qty)) + ' طلب · قبل الضريبة ' + n(nz(o.excl), 2) + ' · الضريبة ' + n(nz(o.vatAmt), 2) + ' · <b>الإجمالي ' + n(nz(o.total), 2) + '</b> · المستحق ' + n(nz(o.due), 2) + ' ر.س</div><div class="sub" style="direction:ltr;word-break:break-all">QR: ' + dq + '</div>'; },
   sum: function(L){ var t = 0; L.forEach(function(o){ t += nz(o.total); }); return [['ok', n(L.length) + ' فاتورة · إجمالي ' + n(t, 2) + ' ر.س'], ['mid', 'الأرشيف جوه التطبيق وبيتحفظ من شاشة الفاتورة بعد ما تتأكد منها.']]; }, month: 'date' };
-ERP.cars = { t: 'السيارات المؤجرة', f: [['plate', 'رقم اللوحة', 'text'], ['model', 'الموديل (سوزوكي...)', 'text'], ['basis', 'حساب الإيجار', 'sel', ['شهري', 'يومي']], ['rate', 'قيمة الإيجار (ر.س)', 'num'], ['split', 'لو أكتر من مندوب على السيارة', 'sel', ['مقسوم بالتساوي', 'كل واحد كامل']], ['from', 'تاريخ بداية الإيجار', 'date'], ['lessor', 'مؤجّرة من (للعرض الداخلي)', 'text'], ['note', 'ملاحظات', 'text']],
+ERP.cars = { t: 'السيارات المؤجرة', f: [['plate', 'رقم اللوحة', 'text'], ['regto', 'مسجّلة باسم (شخص أو شركة)', 'text'], ['model', 'الموديل (سوزوكي...)', 'text'], ['basis', 'حساب الإيجار', 'sel', ['شهري', 'يومي']], ['rate', 'قيمة الإيجار (ر.س)', 'num'], ['split', 'لو أكتر من مندوب على السيارة', 'sel', ['مقسوم بالتساوي', 'كل واحد كامل']], ['from', 'تاريخ بداية الإيجار', 'date'], ['lessor', 'مؤجّرة من (للعرض الداخلي)', 'text'], ['note', 'ملاحظات', 'text']],
   title: function(o){ return (o.plate || 'بدون لوحة') + (o.model ? ' · ' + o.model : ''); },
-  card: function(o){ return '<div class="meta"><span class="tag ' + (nz(o.rate) ? 'ok' : 'mid') + '">' + (nz(o.rate) ? n(nz(o.rate), 2) + ' ر.س ' + esc(o.basis || 'شهري') : 'الإيجار ناقص') + '</span><span>' + esc(o.split || 'مقسوم بالتساوي') + '</span>' + (o.from ? '<span>' + dstr(o.from) + '</span>' : '') + '</div>' + (o.note ? '<div class="sub">' + esc(o.note) + '</div>' : ''); },
+  card: function(o){ return '<div class="meta"><span class="tag ' + (o.regto ? 'ok' : 'mid') + '">' + (o.regto ? 'مسجّلة باسم: ' + esc(o.regto) : 'مسجّلة باسم: ناقص') + '</span></div><div class="meta"><span class="tag ' + (nz(o.rate) ? 'ok' : 'mid') + '">' + (nz(o.rate) ? n(nz(o.rate), 2) + ' ر.س ' + esc(o.basis || 'شهري') : 'الإيجار ناقص') + '</span><span>' + esc(o.split || 'مقسوم بالتساوي') + '</span>' + (o.from ? '<span>' + dstr(o.from) + '</span>' : '') + '</div>' + (o.note ? '<div class="sub">' + esc(o.note) + '</div>' : ''); },
   sum: function(L){ var nr = L.filter(function(o){ return !nz(o.rate); }).length; return [[nr ? 'amb' : 'ok', n(L.length) + ' سيارة' + (nr ? ' · ' + n(nr) + ' بدون إيجار' : '')], ['mid', 'الأرقام معلومات داخل التطبيق ومش مربوطة بالراتب. شوف «إيجار السيارات الشهري» للحساب لكل مندوب.']]; } };
-ERP.carasg = { t: 'تكليف السيارات للمناديب', f: [['plate', 'رقم اللوحة', 'text'], ['courier', 'المندوب (اسم كامل)', 'cour'], ['from', 'من تاريخ', 'date'], ['to', 'إلى تاريخ (فاضي = لسه معاه)', 'date'], ['note', 'ملاحظات', 'text']],
+ERP.carasg = { t: 'المندوب الشغال على السيارة', f: [['plate', 'رقم اللوحة', 'text'], ['courier', 'المندوب الشغال عليها (اسم كامل)', 'cour'], ['from', 'من تاريخ', 'date'], ['to', 'إلى تاريخ (فاضي = لسه معاه)', 'date'], ['note', 'ملاحظات', 'text']],
   title: function(o){ return (o.courier || 'بدون مندوب') + ' ← ' + (o.plate || ''); },
   card: function(o){ return '<div class="meta"><span>من ' + (o.from ? dstr(o.from) : 'ناقص') + '</span><span>' + (o.to ? 'إلى ' + dstr(o.to) : 'لسه معاه') + '</span></div>' + (o.note ? '<div class="sub">' + esc(o.note) + '</div>' : ''); },
   sum: function(L){ var by = {}; L.forEach(function(o){ if (!o.to) by[o.plate] = (by[o.plate] || 0) + 1; }); var over = Object.keys(by).filter(function(k){ return by[k] > 3; }); return [[over.length ? 'amb' : 'ok', n(L.length) + ' تكليف' + (over.length ? ' · تنبيه: ' + over.map(esc).join('، ') + ' عليها أكتر من ٣ مناديب' : '')]]; } };
@@ -2772,7 +2772,20 @@ function erpSaveF(c, id){
   var cfg = ERP[c], it = {}; cfg.f.forEach(function(f, i){ var v = $('ef' + i).value; it[f[0]] = f[2] === 'num' && v !== '' ? parseFloat(v) : v; }); if (id) it.id = id; if (coCur()) it.co = coCur();
   if (!String(it[cfg.f[0][0]] || it.date || '').trim() && !it.vehicle) { $('efM').textContent = 'اكتب البيانات الأساسية'; return; }
   $('efS').disabled = true;
+  if (c === 'carasg') { return carasgCheck(it, function(){ srv('erpSave', [c, it], function(){ rErp(c); }, function(e){ $('efS').disabled = false; $('efM').textContent = String((e && e.message) || e); }); }); }
   srv('erpSave', [c, it], function(){ rErp(c); }, function(e){ $('efS').disabled = false; $('efM').textContent = String((e && e.message) || e); });
+}
+function carasgCheck(it, ok){
+  var bad = function(m){ $('efS').disabled = false; $('efM').innerHTML = '<span class="err">' + esc(m) + '</span>'; };
+  if (!String(it.plate || '').trim() || !String(it.courier || '').trim()) return bad('اكتب رقم اللوحة واسم المندوب.');
+  var lo = function(x){ return x || '0000-00-00'; }, hi = function(x){ return x || '9999-99-99'; }, ov = function(a){ return lo(a.from) <= hi(it.to) && lo(it.from) <= hi(a.to); };
+  srv('erpList', ['carasg'], function(d){
+    var L = d.items || [], same = L.filter(function(a){ return a.id !== it.id && String(a.courier || '').trim() === String(it.courier).trim() && ov(a); });
+    if (same.length) return bad('المندوب ده شغال على سيارة تانية في نفس الفترة (' + (same[0].plate || '') + '). كل مندوب على سيارة واحدة. اقفل التكليف القديم بتاريخ «إلى» الأول.');
+    var onCar = L.filter(function(a){ return a.id !== it.id && String(a.plate || '').trim() === String(it.plate).trim() && ov(a); }).length + 1;
+    if (onCar > 3) return bad('السيارة دي عليها ' + onCar + ' مناديب. الحد الأقصى 3 مناديب للسيارة في المنصة.');
+    ok();
+  }, function(e){ bad(String((e && e.message) || e)); });
 }
 function erpDelete(c, id){ if (!confirm('تأكيد الحذف؟')) return; srv('erpDel', [c, id], function(){ rErp(c); }, function(e){ alert(String((e && e.message) || e)); }); }
 function rPerms(){
