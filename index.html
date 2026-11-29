@@ -2759,7 +2759,7 @@ function hsPaint(page, cfg, d){
         var v = o[c[0]]; if (c[0] === 'rider id' || c[0] === 'rider_id') { var nm = map[String(v)] || fm[String(v)] || ''; return '<td class="lk0"><b>' + esc(nm || 'مندوب غير معروف') + '</b><div class="cid">' + esc(cfg.noMask ? String(v) : maskId(String(v))) + '</div></td>'; }
         if (v == null || v === 'null' || v === '') return '<td><span class="miss2">ناقص</span></td>';
         return '<td>' + (typeof v === 'number' ? n(v, 2) : esc(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
-    $('view').innerHTML = head + sums + '<div class="gridw pw"><table class="pgrid"><thead><tr>' + th + '</tr></thead><tbody>' + (tr || '<tr><td colspan="9">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس. الأسماء من «بينات المندوب»، وأرقام المنصة بتظهر مقنّعة على الشاشة بس.</div>'; if (page === 'quality') hsOldBtn(); if (page === 'photos' || page === 'actions') hsExtraRun(page);
+    $('view').innerHTML = head + sums + '<div class="gridw pw"><table class="pgrid"><thead><tr>' + th + '</tr></thead><tbody>' + (tr || '<tr><td colspan="9">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس. الأسماء من «بينات المندوب»، وأرقام المنصة بتظهر مقنّعة على الشاشة بس.</div>'; if (page === 'quality') hsOldBtn(); if (page === 'photos' || page === 'actions') hsExtraRun(page); if (page === 'actions') avPanel();
   };
   if (rid && ids.length) srv('matchRiders', [ids], go2, function(){ go2({}); }); else go2({});
 }
@@ -2878,7 +2878,7 @@ function hsExtraRun(page){
         var pk = ''; try { pk = b.parentNode.querySelector('.phc').getAttribute('data-pk') || ''; } catch (e) {}
         if (!confirm('تبعت المخالفة دي لـ ' + (nm || 'المندوب') + ' جوه تطبيقه (مع إشعار)؟' + (pk ? '\nمعاها الصورة.' : '\nمن غير صورة. لو في صور كتير اختار واحدة الأول.'))) return;
         b.disabled = true; b.textContent = 'جاري الإرسال...';
-        srv('cNoticeSend', [b.getAttribute('data-rid'), b.getAttribute('data-ar'), b.getAttribute('data-en'), b.getAttribute('data-aar'), b.getAttribute('data-aen'), pk], function(){
+        srv('cNoticeSend', [b.getAttribute('data-rid'), b.getAttribute('data-ar'), b.getAttribute('data-en'), b.getAttribute('data-aar'), b.getAttribute('data-aen'), pk, b.getAttribute('data-d')], function(){
           sent.push(sk); try { localStorage.setItem('ph_sent', JSON.stringify(sent)); } catch (e) {} b.textContent = 'اتبعت للمندوب';
         }, function(e){ b.disabled = false; b.textContent = 'ابعت للمندوب في تطبيقه'; alert('ما اتبعتش: ' + (e.message || e)); });
       };
@@ -2886,6 +2886,20 @@ function hsExtraRun(page){
   };
   if (PH_.idx) return go();
   srv('hsPhotoIdx', [], function(d){ PH_.idx = {}; (d.items || []).forEach(function(i){ PH_.idx[i.k] = i.k; }); go(); }, function(){ PH_.idx = {}; go(); });
+}
+
+function avPanel(){
+  if (!window.ME || ME.role !== 'owner') return;
+  var v = $('view'), box = document.createElement('div'); box.className = 'card'; box.id = 'avbox'; v.insertBefore(box, v.firstChild);
+  box.innerHTML = '<div class="sub">جاري التحميل...</div>';
+  var draw = function(d){
+    var fmt = function(t){ try { return new Date(t).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+    box.innerHTML = '<div class="sec">الإرسال التلقائي للمناديب</div><div class="sub">أي مخالفة جديدة تظهر من المنصة بتتبعت للمندوب جوه تطبيقه لوحدها (نص المنصة + صور نفس اليوم لحد ٣). مرة واحدة بس لكل مندوب ومخالفة. الإشعار بيطلع من ٩ص لـ ١٠م. المخالفات اللي كانت موجودة قبل التشغيل متبعتتش.</div>' +
+      '<div class="row"><label><input type="checkbox" id="avon"' + (d.on ? ' checked' : '') + '> الإرسال التلقائي شغال</label>' + (d.pending ? ' <span class="tag mid">' + n(d.pending) + ' مستني صورة</span>' : '') + '</div>' +
+      (d.log.length ? '<div style="overflow:auto"><table><tr><th>الوقت</th><th>المندوب</th><th>المخالفة</th><th>صور</th><th>الحالة</th></tr>' + d.log.map(function(l){ return '<tr><td>' + esc(fmt(l.t)) + '</td><td>' + esc(l.name || '') + '</td><td>' + esc(l.issue || '') + '</td><td>' + n(l.photos || 0) + '</td><td>' + esc(l.res || '') + '</td></tr>'; }).join('') + '</table></div>' : '<div class="sub">لسه مفيش إرسال تلقائي.</div>');
+    g('avon').onchange = function(){ var on = this.checked; srv('autoViolSet', [on], function(){ d.on = on; }, function(e){ alert('ما اتحفظش: ' + (e.message || e)); g('avon').checked = !on; }); };
+  };
+  srv('autoViolInfo', [], draw, function(e){ box.innerHTML = '<div class="warn">' + esc(e.message || e) + '</div>'; });
 }
 function maskId(s){ s = String(s || ''); return s.length > 4 ? '***' + s.slice(-3) : s; }
 </script>
