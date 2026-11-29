@@ -2344,7 +2344,7 @@ else window.authShow();
 </script>
 <script>
 var WEB_T = 'https://almandoob-almithali-app.github.io/app/t.html?c=';
-var APK_URL = 'https://github.com/almandoob-almithali-app/app/releases/download/tracker-v2.1/almandoob-tracker-2.1.apk';
+var APK_URL = 'https://almandoob-almithali-app.github.io/app/d.html';
 function lvAv(nm, sz){ var p = (S.phc || {})[nm], r = (S.lv && S.lv.pts || []).concat(S.lvl && S.lvl.rows || []).filter(function(x){ return x.name === nm; })[0] || {}, t = r.nick || nm; sz = sz || 34;
   return p && p.ph ? '<img src="' + esc(p.ph) + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;object-fit:cover;border:2px solid #f78610;vertical-align:middle">' : '<span style="display:inline-flex;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:#2a7183;color:#fff;align-items:center;justify-content:center;font-weight:800;vertical-align:middle">' + esc(String(t).trim().charAt(0)) + '</span>'; }
 function lvPhotos(rows, cb){ S.phc = S.phc || {}; var need = []; rows.forEach(function(r){ if (r.pt && (!S.phc[r.name] || S.phc[r.name].pt !== r.pt)) need.push(r.name); });
