@@ -214,7 +214,7 @@ var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساع�
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر']]],
   ['تقارير هنقرستيشن',[['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الموارد والمحاسبة',[['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند'],['perms','صلاحيات الأقسام']]],
-  ['السيارات والموارد البشرية',[['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['hrrec','سجلات الموارد البشرية'],['subs','المندوب البديل والعمولة'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة'],['cocour','مناديب الشركات']]],
+  ['السيارات والموارد البشرية',[['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['hrrec','سجلات الموارد البشرية'],['subs','المندوب البديل والعمولة'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة'],['cocour','مناديب الشركات']]],
   ['تطبيق المندوب',[['cacc','حسابات المناديب والسلف']]],
   ['',[['docs','المستندات']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
@@ -242,6 +242,7 @@ function tabs(){ setTimeout(function(){ if (window.bellUpd) bellUpd(); }, 400);
 function go(t){ if (t === 'track') t = 'live'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
 function show(){
   if (coBlocked()) return;
+  if (S.tab === 'vault') return rVault();
   if (S.tab === 'rent') return rRent();
   if (S.tab === 'cocour') return rCoCour();
   if (S.tab === 'ximp') return rXimp();
@@ -2652,7 +2653,7 @@ function coSync(){
   if (!s.options.length) s.innerHTML = COS.map(function(c){ return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('');
   s.value = coCur();
 }
-var CO_OK = { invarc: 1, cars: 1, carasg: 1, rent: 1, hrrec: 1, subs: 1, ximp: 1, xord: 1, perms: 1, empcost: 1, vexp: 1, costctr: 1, assets: 1, sand: 1, asst: 1, docs: 1 };
+var CO_OK = { invarc: 1, cars: 1, carasg: 1, rent: 1, hrrec: 1, vault: 1, subs: 1, ximp: 1, xord: 1, perms: 1, empcost: 1, vexp: 1, costctr: 1, assets: 1, sand: 1, asst: 1, docs: 1 };
 function coBlocked(){
   coSync(); var c = coCur(); if (!c || CO_OK[S.tab]) { var b0 = document.getElementById('cobar'); if (b0) b0.remove(); if (c && CO_OK[S.tab]) coBar(c); return false; }
   $('sub').textContent = coName(c);
@@ -2740,6 +2741,74 @@ function xiSave(){
     if (i >= items.length) { $('xiR').innerHTML = '<div class="good">اتحفظ ' + n(done) + ' صف. تلاقيهم في «بيانات المنصات المستوردة».</div>'; return; }
     srv('erpBulk', ['xord', items.slice(i, i + B)], function(d){ done += d.added || 0; run(i + B); }, function(e){ $('xiS').disabled = false; $('xiR').innerHTML = err(e); }); };
   run(0);
+}
+
+var VT = ['هوية / إقامة','رخصة قيادة','عقد مندوب','كارت تشغيل','كارت سائق','استمارة سيارة','تأمين','سجل تجاري','شهادة ضريبية','عقد إيجار','أخرى'];
+function rVault(){
+  S.erp = S.erp || {}; $('sub').textContent = 'خزنة المستندات'; loading();
+  if (!S.cocour && !S.cocBusy) { S.cocBusy = 1; return cocLoad(function(){ S.cocBusy = 0; rVault(); }); }
+  srv('erpList', ['vdoc'], function(d){ S.erp.vdoc = d.items; S.erpLv = d.level; vtPaint(); }, function(e){ $('view').innerHTML = err(e); });
+}
+function vtPaint(){
+  var wr = S.erpLv === 'write', all = (S.erp.vdoc || []).filter(coMatch), q = (S.vq || '').trim(), k = S.vk || '', t = S.vt || '';
+  var L = all.filter(function(o){ return (!q || (o.who + ' ' + o.dtype + ' ' + (o.note || '')).indexOf(q) >= 0) && (!k || o.kind === k) && (!t || o.dtype === t); });
+  L.sort(function(a, b){ return String(a.expiry || '9999').localeCompare(String(b.expiry || '9999')); });
+  var exp = all.filter(function(o){ return o.expiry && dDiff(tIso(), o.expiry) < 0; }), soon = all.filter(function(o){ var x = o.expiry ? dDiff(tIso(), o.expiry) : 999; return x >= 0 && x <= 30; });
+  var h = '<div class="warn">المستندات دي حساسة. بتتخزن في درايف الخاص بحساب المالك (مش مفتوحة برابط)، ومش بتظهر غير للي له صلاحية قسم «خزنة المستندات». مفيش أرقام هوية بتتطبع ولا بتتبعت من التطبيق. الحد الأقصى لكل ملف 3 ميجا (الصور بتتصغّر تلقائي).</div>' +
+    (exp.length ? '<div class="err">' + n(exp.length) + ' مستند منتهي: ' + exp.slice(0, 8).map(function(o){ return esc(o.who + ' (' + o.dtype + ')'); }).join('، ') + '</div>' : '') +
+    (soon.length ? '<div class="warn">' + n(soon.length) + ' مستند بيخلص خلال 30 يوم: ' + soon.slice(0, 8).map(function(o){ return esc(o.who + ' (' + o.dtype + ')'); }).join('، ') + '</div>' : '') +
+    (!exp.length && !soon.length && all.length ? '<div class="good">مفيش مستندات منتهية ولا قربت تنتهي.</div>' : '') +
+    '<div class="row">' + (wr ? '<button class="btn primary" onclick="vtForm()">+ رفع مستند</button>' : '') + '</div>' +
+    '<label>بحث</label><input type="text" value="' + esc(q) + '" onchange="S.vq=this.value;vtPaint()">' +
+    '<label>الصنف</label><select onchange="S.vk=this.value;vtPaint()"><option value="">الكل</option><option value="courier"' + (k === 'courier' ? ' selected' : '') + '>مناديب</option><option value="company"' + (k === 'company' ? ' selected' : '') + '>الشركة</option></select>' +
+    '<label>النوع</label><select onchange="S.vt=this.value;vtPaint()"><option value="">الكل</option>' + VT.map(function(x){ return '<option' + (x === t ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+    '<div id="vtF"></div><div class="sub">' + n(L.length) + ' مستند</div>' +
+    L.map(function(o){ return '<div class="card"><div class="top"><span class="name">' + esc(o.who) + ' · ' + esc(o.dtype) + '</span><span><button class="btn" onclick="vtView(\'' + o.id + '\')">عرض</button>' + (wr ? '<button class="btn" onclick="vtForm(\'' + o.id + '\')">تعديل</button><button class="btn" onclick="vtDel(\'' + o.id + '\')">حذف</button>' : '') + '</span></div><div class="meta">' + dTag(o.expiry, 'ينتهي') + '<span>' + (o.kind === 'company' ? 'الشركة' : 'مندوب') + '</span><span>' + n(Math.round((o.size || 0) / 1024)) + ' ك.ب</span></div>' + (o.note ? '<div class="sub">' + esc(o.note) + '</div>' : '') + '</div>'; }).join('');
+  $('view').innerHTML = h;
+}
+function vtForm(id){
+  var o = id ? (S.erp.vdoc || []).filter(function(x){ return x.id === id; })[0] || {} : {}, co = coCur();
+  var ws = courNames(), whoOpts = '<datalist id="vwl">' + ws.map(function(x){ return '<option value="' + esc(x) + '">'; }).join('') + '<option value="' + esc(coName(co)) + '"></datalist>';
+  $('vtF').innerHTML = '<div class="card"><div class="name">' + (id ? 'تعديل بيانات المستند' : 'رفع مستند') + '</div>' + whoOpts +
+    (id ? '' : '<label>لمين؟</label><select id="vk"><option value="courier">مندوب</option><option value="company">الشركة (' + esc(coName(co)) + ')</option></select>') +
+    '<label>الاسم (مندوب: اسم كامل · شركة: اسمها)</label><input id="vw" type="text" list="vwl" value="' + esc(o.who || '') + '">' +
+    '<label>نوع المستند</label><select id="vd">' + VT.map(function(x){ return '<option' + (x === o.dtype ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+    '<label>تاريخ الانتهاء (لو فيه)</label><input id="vx" type="date" value="' + esc(o.expiry || '') + '">' +
+    '<label>ملاحظة</label><input id="vn" type="text" value="' + esc(o.note || '') + '">' +
+    (id ? '' : '<label>الملف (صورة أو PDF حتى 3 ميجا)</label><input id="vf" type="file" accept="image/*,application/pdf">') +
+    '<div id="vM" class="sub"></div><div class="row"><button class="btn primary" id="vS" onclick="vtSave(\'' + (id || '') + '\')">حفظ</button><button class="btn" onclick="vtPaint()">إلغاء</button></div></div>';
+  $('vtF').scrollIntoView();
+}
+function vtB64(f, cb, bad){
+  if (f.type === 'application/pdf') { if (f.size > 3000000) return bad('الـ PDF أكبر من 3 ميجا.'); var r = new FileReader(); r.onload = function(){ cb('application/pdf', String(r.result).split(',')[1]); }; return r.readAsDataURL(f); }
+  if (!/^image\//.test(f.type)) return bad('النوع مش مدعوم. صورة أو PDF بس.');
+  var u = URL.createObjectURL(f), im = new Image(); im.onload = function(){
+    var s = Math.min(1, 1800 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    var q = 0.8, d = c.toDataURL('image/jpeg', q); while (d.length > 3900000 && q > 0.3) { q -= 0.15; d = c.toDataURL('image/jpeg', q); }
+    if (d.length > 4100000) return bad('الصورة كبيرة حتى بعد التصغير.'); cb('image/jpeg', d.split(',')[1]); };
+  im.onerror = function(){ bad('مقدرتش أقرأ الصورة.'); }; im.src = u;
+}
+function vtSave(id){
+  var M = $('vM'), bad = function(m){ $('vS').disabled = false; M.innerHTML = '<span class="err">' + esc(m) + '</span>'; };
+  var who = $('vw').value.trim(), dt = $('vd').value; if (!who) return bad('اكتب الاسم');
+  $('vS').disabled = true;
+  if (id) { var cur = (S.erp.vdoc || []).filter(function(x){ return x.id === id; })[0] || {}; return srv('erpSave', ['vdoc', { id: id, who: who, dtype: dt, expiry: $('vx').value, note: $('vn').value, co: cur.co || coCur() }], function(){ rVault(); }, function(e){ bad(String((e && e.message) || e)); }); }
+  var f = $('vf').files[0]; if (!f) return bad('اختار الملف');
+  M.textContent = 'جاري تجهيز الملف ورفعه...';
+  vtB64(f, function(mime, b64){ srv('erpVaultSave', [{ kind: $('vk').value, who: who, dtype: dt, expiry: $('vx').value, note: $('vn').value, mime: mime, fname: f.name, co: coCur() }, b64], function(){ rVault(); }, function(e){ bad(String((e && e.message) || e)); }); }, bad);
+}
+function vtDel(id){ if (!confirm('تأكيد حذف المستند والملف نهائياً؟')) return; srv('erpDel', ['vdoc', id], function(){ rVault(); }, function(e){ alert(String((e && e.message) || e)); }); }
+function vtView(id){
+  var ov = document.createElement('div'); ov.id = 'vov'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px';
+  ov.innerHTML = '<div style="color:#fff;margin:6px">جاري فتح المستند...</div>'; document.body.appendChild(ov);
+  var close = function(){ var u = ov.getAttribute('data-u'); if (u) URL.revokeObjectURL(u); ov.remove(); };
+  srv('erpVaultGet', [id], function(d){
+    var bin = atob(d.b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    var u = URL.createObjectURL(new Blob([a], { type: d.mime })); ov.setAttribute('data-u', u);
+    ov.innerHTML = '<button class="btn primary" id="vcl" style="margin:6px">إغلاق</button>' + (d.mime === 'application/pdf' ? '<iframe src="' + u + '" style="flex:1;width:100%;max-width:900px;background:#fff;border:0"></iframe>' : '<img src="' + u + '" style="max-width:100%;max-height:85vh;object-fit:contain;background:#fff">');
+    $('vcl').onclick = close;
+  }, function(e){ ov.innerHTML = '<div class="err">' + esc(String((e && e.message) || e)) + '</div><button class="btn" id="vcl">إغلاق</button>'; $('vcl').onclick = close; });
 }
 ERP.invarc = { t: 'أرشيف الفواتير الصادرة', f: [['no', 'رقم الفاتورة', 'text'], ['company', 'الشركة (رمز)', 'text'], ['date', 'التاريخ', 'date'], ['total', 'الإجمالي بعد الضريبة', 'num']],
   title: function(o){ return 'فاتورة ' + (o.no || '') + ' · ' + (o.name || o.company || ''); },
