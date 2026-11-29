@@ -2775,7 +2775,7 @@ function vtForm(id){
     '<label>نوع المستند</label><select id="vd">' + VT.map(function(x){ return '<option' + (x === o.dtype ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
     '<label>تاريخ الانتهاء (لو فيه)</label><input id="vx" type="date" value="' + esc(o.expiry || '') + '">' +
     '<label>ملاحظة</label><input id="vn" type="text" value="' + esc(o.note || '') + '">' +
-    (id ? '' : '<label>الملف (صورة أو PDF حتى 3 ميجا)</label><input id="vf" type="file" accept="image/*,application/pdf">') +
+    (id ? '' : '<label>الملفات (تقدر تختار أكتر من ملف · صورة أو PDF حتى 3 ميجا لكل ملف)</label><input id="vf" type="file" multiple accept="image/*,application/pdf" onchange="vtFiles()"><div id="vfl"></div>') +
     '<div id="vM" class="sub"></div><div class="row"><button class="btn primary" id="vS" onclick="vtSave(\'' + (id || '') + '\')">حفظ</button><button class="btn" onclick="vtPaint()">إلغاء</button></div></div>';
   $('vtF').scrollIntoView();
 }
@@ -2794,9 +2794,19 @@ function vtSave(id){
   var who = $('vw').value.trim(), dt = $('vd').value; if (!who) return bad('اكتب الاسم');
   $('vS').disabled = true;
   if (id) { var cur = (S.erp.vdoc || []).filter(function(x){ return x.id === id; })[0] || {}; return srv('erpSave', ['vdoc', { id: id, who: who, dtype: dt, expiry: $('vx').value, note: $('vn').value, co: cur.co || coCur() }], function(){ rVault(); }, function(e){ bad(String((e && e.message) || e)); }); }
-  var f = $('vf').files[0]; if (!f) return bad('اختار الملف');
-  M.textContent = 'جاري تجهيز الملف ورفعه...';
-  vtB64(f, function(mime, b64){ srv('erpVaultSave', [{ kind: $('vk').value, who: who, dtype: dt, expiry: $('vx').value, note: $('vn').value, mime: mime, fname: f.name, co: coCur() }, b64], function(){ rVault(); }, function(e){ bad(String((e && e.message) || e)); }); }, bad);
+  var fl = [].slice.call($('vf').files); if (!fl.length) return bad('اختار الملف');
+  if (fl.length > 20) return bad('أقصى عدد 20 ملف في المرة.');
+  var ok = 0, fails = [], run = function(i){
+    if (i >= fl.length) { if (!fails.length) return rVault(); $('vS').disabled = false; M.innerHTML = '<div class="good">اترفع ' + n(ok) + ' ملف.</div><div class="err">فشل: ' + fails.map(esc).join('، ') + '</div><div class="sub">الملفات اللي اترفعت متسجلة. ارفع اللي فشل تاني.</div>'; return; }
+    var f = fl[i], dt1 = ($('vd' + i) || $('vd')).value, ex1 = ($('vx' + i) || $('vx')).value; M.textContent = 'جاري رفع ' + (i + 1) + ' من ' + fl.length + '...';
+    vtB64(f, function(mime, b64){ srv('erpVaultSave', [{ kind: $('vk').value, who: who, dtype: dt1, expiry: ex1, note: $('vn').value, mime: mime, fname: f.name, co: coCur() }, b64], function(){ ok++; run(i + 1); }, function(e){ fails.push(f.name + ' (' + String((e && e.message) || e) + ')'); run(i + 1); }); }, function(m){ fails.push(f.name + ' (' + m + ')'); run(i + 1); });
+  };
+  run(0);
+}
+function vtFiles(){
+  var fl = [].slice.call($('vf').files), h = '';
+  if (fl.length > 1) h = '<div class="sub">النوع والانتهاء فوق هو الافتراضي. تقدر تغيّر لكل ملف:</div>' + fl.map(function(f, i){ return '<div class="card"><div class="sub">' + esc(f.name) + '</div><select id="vd' + i + '">' + VT.map(function(x){ return '<option' + (x === $('vd').value ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select><input id="vx' + i + '" type="date" value="' + esc($('vx').value) + '"></div>'; }).join('');
+  $('vfl').innerHTML = h;
 }
 function vtDel(id){ if (!confirm('تأكيد حذف المستند والملف نهائياً؟')) return; srv('erpDel', ['vdoc', id], function(){ rVault(); }, function(e){ alert(String((e && e.message) || e)); }); }
 function vtView(id){
