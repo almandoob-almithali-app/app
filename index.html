@@ -202,10 +202,11 @@ var DKEY = { expired: 'منتهي', alert: 'وقت التنبيه', soon: 'قر�
 function dtag(key){ return '<span class="tag ' + (key === 'alert' ? 'alert-t' : key) + '">' + DKEY[key] + '</span>'; }
 function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' + n(-d.days) + ' يوم' : 'باقي ' + n(d.days) + ' يوم'; }
 
-var NAV = [['',[['dash','الرئيسية']]],
+var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساعد']]],
   ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
   ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['month','قفل الشهر']]],
+  ['تقارير هنقرستيشن',[['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق']]],
   ['',[['docs','المستندات']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
 function nav(o){ if (document.body && document.body.classList) document.body.classList[o ? 'add' : 'remove']('nav-open'); }
@@ -221,7 +222,7 @@ function tabs(){ setTimeout(function(){ if (window.bellUpd) bellUpd(); }, 400);
   function itm(t, g){ if (t[0] === cur) lab = t[1]; var hid = H[t[0]] && t[0] !== cur; if (hid && !ed) return '';
     var can = t[0] !== 'dash' && t[0] !== cur;
     return '<div style="display:flex;align-items:center;gap:4px' + (hid ? ';opacity:.5' : '') + '"><button class="nitem' + (t[0] === cur ? ' on' : '') + '" style="flex:1' + (g ? ';padding-right:26px;font-size:.93em' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</button>' + (ed && can ? '<button class="btn" style="padding:4px 8px;min-width:58px" onclick="hidTog(\'' + t[0] + '\')">' + (hid ? 'إظهار' : 'إخفاء') + '</button>' : '') + '</div>'; }
-  $('side').innerHTML = '<div class="brandlg"><img src="' + LOGO + '" alt=""><div><div class="brand" style="padding:0;font-size:16px">مؤسسة المندوب المثالي</div></div></div><div class="brand-s">إدارة التشغيل · متابعة المناديب والمرتبات</div>' + NAV.map(function(g){
+  $('side').innerHTML = '<div class="brandlg"><img src="' + LOGO + '" alt=""><div><div class="brand" style="padding:0;font-size:16px">مؤسسة المندوب المثالي</div></div></div><div class="brand-s">إدارة التشغيل · متابعة المناديب والمرتبات</div>' + NAV.filter(function(g){ return g[0] !== 'تقارير هنقرستيشن' || (window.ME && ME.role === 'owner'); }).map(function(g){
     if (!g[0]) return g[1].map(function(t){ return itm(t, false); }).join('');
     var items = g[1].map(function(t){ return itm(t, true); }).join(''); if (!items) return '';
     var open = ed || S.navOpen[g[0]] || g[0] === curG;
@@ -246,6 +247,8 @@ function show(){
   if (S.tab === 'fleet') return S.fleet ? rFleet() : (loading(), srv('getFleet', [], function(d){ S.fleet = d; rFleet(); }));
   if (S.tab === 'stmt') return rStmt();
   if (S.tab === 'recon') return rRecon();
+  if (S.tab === 'asst') return rAsst();
+  if (S.tab.indexOf('hs_') === 0) return rHsr(S.tab.slice(3));
   if (S.tab === 'sups') return S.sups ? rSups() : (loading(), srv('getSupervisors', [], function(d){ S.sups = d; rSups(); }));
   if (S.tab === 'talerts') return pgNeed(function(){ if (S.ta) return rTA(); srv('getTodayAlerts', [], function(d){ S.ta = d; rTA(); }); });
   if (S.tab === 'alerts') return loadAlerts();
@@ -2281,13 +2284,13 @@ setTimeout(loadIds, 600);
 
 <script>
 (function(){
-var ROLES = { owner: 'مالك', manager: 'مدير', supervisor: 'مشرف' }, ME = null;
+var ROLES = { owner: 'مالك', manager: 'مدير', supervisor: 'مشرف', ingest: 'سحب بيانات (آلي)' }, ME = null;
 function g(i){ return document.getElementById(i); }
 function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function call(fn, args, ok, bad){ var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){ bad(String((e && e.message) || e).replace(/^Error:\s*/, '')); }); r[fn].apply(r, args); }
 function setTok(t){ AUTHTOK = t; try { localStorage.setItem('mtk', t); } catch (e) {} }
 function msg(t){ g('lgM').textContent = t || ''; }
-function done(r){ setTok(r.token); ME = r.user; g('lg').style.display = 'none'; bar(); try { S.dash = null; S.docs = null; show(); loadIds(); } catch (e) {} }
+function done(r){ setTok(r.token); window.ME = ME = r.user; try { tabs(); } catch (e) {} g('lg').style.display = 'none'; bar(); try { S.dash = null; S.docs = null; show(); loadIds(); } catch (e) {} }
 function form(setup){
   g('lgS').textContent = setup ? 'أول دخول: سجّل بيانات المالك' : 'سجّل دخولك';
   var f = g('lgF'); f.style.display = 'block';
@@ -2300,7 +2303,7 @@ function form(setup){
   };
   g('lgP').onkeydown = function(e){ if (e.key === 'Enter') g('lgB').click(); };
 }
-window.authShow = function(){ setTok(''); ME = null; g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup); }, msg); };
+window.authShow = function(){ setTok(''); window.ME = ME = null; g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup); }, msg); };
 function bar(){
   var t = document.querySelector('.topbar'); if (!t || document.querySelector('.abar')) return;
   var d = document.createElement('div'); d.className = 'abar';
@@ -2323,14 +2326,14 @@ function users(){
 function draw(list){
   var h = '<h2>المستخدمون</h2>';
   list.forEach(function(u){ h += '<div class="u"><span><b>' + E(u.name) + '</b><br><small dir="ltr">' + E(u.email) + '</small></span><span>' + ROLES[u.role] + '</span><span><button data-e="' + E(u.email) + '" data-n="' + E(u.name) + '" data-r="' + u.role + '" class="ed">تعديل</button> <button data-d="' + E(u.email) + '" class="dl">حذف</button></span></div>'; });
-  h += '<h3 id="uT">إضافة مستخدم</h3><label>الاسم</label><input id="uN" style="direction:rtl;text-align:right"><label>الإيميل (للدخول)</label><input id="uE" type="email"><label>الدور</label><select id="uR"><option value="supervisor">مشرف</option><option value="manager">مدير</option><option value="owner">مالك</option></select><label>كلمة السر (8 أحرف على الأقل). عند التعديل اتركها فاضية لو مش هتغيّرها</label><input id="uP" type="text" autocomplete="off"><div id="uM" style="color:#a23b2f;font-weight:700;min-height:18px"></div><button class="p" id="uS">حفظ</button><button style="margin-top:8px;width:100%" id="uC">إغلاق</button>';
+  h += '<h3 id="uT">إضافة مستخدم</h3><label>الاسم</label><input id="uN" style="direction:rtl;text-align:right"><label>الإيميل (للدخول)</label><input id="uE" type="email"><label>الدور</label><select id="uR"><option value="supervisor">مشرف</option><option value="manager">مدير</option><option value="owner">مالك</option><option value="ingest">سحب بيانات (آلي، إرسال فقط)</option></select><label>كلمة السر (8 أحرف على الأقل). عند التعديل اتركها فاضية لو مش هتغيّرها</label><input id="uP" type="text" autocomplete="off"><div id="uM" style="color:#a23b2f;font-weight:700;min-height:18px"></div><button class="p" id="uS">حفظ</button><button style="margin-top:8px;width:100%" id="uC">إغلاق</button>';
   g('umB').innerHTML = h;
   g('uC').onclick = close;
   Array.prototype.forEach.call(document.querySelectorAll('#um .ed'), function(b){ b.onclick = function(){ g('uN').value = b.dataset.n; g('uE').value = b.dataset.e; g('uR').value = b.dataset.r; g('uP').value = ''; g('uT').textContent = 'تعديل مستخدم'; }; });
   Array.prototype.forEach.call(document.querySelectorAll('#um .dl'), function(b){ b.onclick = function(){ if (!confirm('حذف ' + b.dataset.d + '؟')) return; call('authRemove', [AUTHTOK, b.dataset.d], draw, function(m){ g('uM').textContent = m; }); }; });
   g('uS').onclick = function(){ call('authUpsert', [AUTHTOK, { name: g('uN').value, email: g('uE').value, role: g('uR').value, password: g('uP').value }], draw, function(m){ g('uM').textContent = m; }); };
 }
-if (AUTHTOK) call('authMe', [AUTHTOK], function(u){ ME = u; g('lg').style.display = 'none'; bar(); try { loadIds(); } catch (e) {} }, function(){ window.authShow(); });
+if (AUTHTOK) call('authMe', [AUTHTOK], function(u){ window.ME = ME = u; g('lg').style.display = 'none'; bar(); try { tabs(); } catch (e) {} try { loadIds(); } catch (e) {} }, function(){ window.authShow(); });
 else window.authShow();
 })();
 </script>
@@ -2451,6 +2454,20 @@ window.addEventListener('resize', function(){ [].forEach.call(document.querySele
 <script>
 /* تسوية ملف المنصة (CSV) مقابل الشيت لنفس اليوم. قراءة بس: مفيش كتابة في الشيت. */
 function rcYesterday(){ var d = new Date(Date.now() + 3*3600000 - 86400000); return d.toISOString().slice(0,10); }
+function rAsst(){
+  $('sub').textContent = 'اكتب طلبك والمساعد هيستلمه ويرد عليك هنا';
+  var ST = { new: ['استلمنا الطلب، في الانتظار', 'mid'], seen: ['المساعد شافه وبيشتغل عليه', 'mid'], done: ['اتنفذ', 'ok'], need: ['محتاج منك رد', 'bad'] };
+  $('view').innerHTML = '<div class="card"><div class="name">طلب جديد للمساعد</div><div class="sub">اكتب اللي عاوزه بالعربي. مفيش حاجة بتتغير في الشيت أو المرتبات من غير موافقتك.</div><textarea id="asTx" rows="5" maxlength="1500" style="width:100%;margin-top:8px;padding:10px;border:1px solid #cfd6de;border-radius:10px;font:inherit;font-weight:700" placeholder="اكتب طلبك هنا"></textarea><div class="row"><button class="btn primary" id="asBtn" onclick="asSend()">إرسال للمساعد</button></div><div id="asMsg" class="sub"></div></div><div class="sec">طلباتي</div><div id="asList"><div class="empty">بيحمّل...</div></div>';
+  srv('asstList', [], function(d){
+    var L = d.items || [];
+    $('asList').innerHTML = L.length ? L.map(function(x){ var st = ST[x.status] || ST.new; return '<div class="card"><div class="top"><span class="name">' + esc(new Date(x.at).toLocaleString('ar-EG')) + '</span><span class="tag ' + st[1] + '">' + st[0] + '</span></div><div class="sub" style="white-space:pre-wrap">' + esc(x.text) + '</div>' + (x.note ? '<div class="sol" style="white-space:pre-wrap">رد المساعد: ' + esc(x.note) + '</div>' : '') + '</div>'; }).join('') : '<div class="empty">مفيش طلبات لسه</div>';
+  }, function(e){ $('asList').innerHTML = err(e); });
+}
+function asSend(){
+  var t = ($('asTx').value || '').trim(); if (t.length < 3) { $('asMsg').textContent = 'اكتب الطلب الأول'; return; }
+  $('asBtn').disabled = true;
+  srv('asstAsk', [t], function(){ $('asMsg').textContent = 'اتبعت. هيظهر الرد تحت.'; rAsst(); }, function(e){ $('asBtn').disabled = false; $('asMsg').textContent = String((e && e.message) || e); });
+}
 function rRecon(){
   var q = S.recon = S.recon || { date: rcYesterday() };
   $('sub').textContent = 'تسوية ملف المنصة مع الشيت (قراءة بس، مفيش كتابة)';
@@ -2503,6 +2520,81 @@ function rcBody(q){
   return h;
 }
 function normN(s){ return String(fullNm(s) || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
+</script>
+<script>
+/* تقارير هنقرستيشن: بيانات بتتدفع من سحب Looker وتتخزن في الخادم. بتتحدث عند كل سحب، مش لحظي. للمالك بس. */
+var HSR = {
+  wallet: { t: 'محفظة المناديب', cols: [['rider id', 'المندوب'], ['current wallet', 'رصيد المحفظة (ريال)']], num: ['current wallet'],
+    lv: function(o){ return o['current wallet'] < 0 ? 'red' : ''; }, sort: function(a, b){ return a['current wallet'] - b['current wallet']; },
+    sum: function(r){ var neg = r.filter(function(o){ return o['current wallet'] < 0; }), t = r.reduce(function(a, o){ return a + (o['current wallet'] || 0); }, 0); return [neg.length ? ['red', n(neg.length) + ' مندوب رصيدهم بالسالب من ' + n(r.length) + '، الإجمالي ' + n(t, 2) + ' ريال'] : ['ok', 'مفيش أرصدة سالبة']]; } },
+  quality: { t: 'جودة التوصيل (تراكمي الشهر)', cols: [['rider_id', 'المندوب'], ['gross_orders', 'إجمالي الطلبات'], ['completed_orders', 'المكتملة'], ['completed_orders_in_time', 'في الوقت'], ['on_time_delivery_score', 'الالتزام بالوقت'], ['verification_success_rate', 'نجاح التحقق'], ['final_delivery_quality_score', 'درجة الجودة'], ['segment', 'الفئة']], num: ['on_time_delivery_score', 'final_delivery_quality_score'],
+    lv: function(o){ return o.segment === 'E' ? 'red' : o.segment === 'D' ? 'amb' : ''; }, sort: function(a, b){ return String(b.segment).localeCompare(String(a.segment)) || a.on_time_delivery_score - b.on_time_delivery_score; },
+    sum: function(r){ var c = {}; r.forEach(function(o){ c[o.segment] = (c[o.segment] || 0) + 1; }); var k = Object.keys(c).sort(); return [[c.E ? 'red' : 'ok', 'توزيع الفئات: ' + k.map(function(x){ return x + ' = ' + n(c[x]); }).join(' · ') + (c.A || c.B ? '' : ' (مفيش A أو B)')]]; } },
+  actions: { t: 'الإجراءات المطلوبة', cols: [['activity date', 'التاريخ'], ['rider id', 'المندوب'], ['issue ar', 'المشكلة'], ['required action ar', 'الإجراء المطلوب']], lv: function(){ return 'red'; },
+    sum: function(r){ return [[r.length ? 'red' : 'ok', r.length ? n(r.length) + ' إجراء مطلوب' : 'مفيش إجراءات مطلوبة']]; } },
+  distance: { t: 'مسافة المناديب', cols: [['rider id', 'المندوب'], ['total km', 'إجمالي كم'], ['payable km', 'كم المدفوع'], ['avg km', 'متوسط كم'], ['completed deliveries', 'الطلبات المكتملة']], num: ['total km', 'payable km', 'avg km', 'completed deliveries'],
+    lv: function(o){ return o['total km'] === 0 && o['completed deliveries'] > 0 ? 'red' : o['total km'] === 0 ? 'amb' : ''; }, sort: function(a, b){ return a['total km'] - b['total km']; },
+    sum: function(r){ var z = r.filter(function(o){ return o['total km'] === 0 && o['completed deliveries'] > 0; }), tk = r.reduce(function(a, o){ return a + (o['total km'] || 0); }, 0), pk = r.reduce(function(a, o){ return a + (o['payable km'] || 0); }, 0); var z0 = r.filter(function(o){ return o['total km'] === 0; }); return [[z.length ? 'red' : z0.length ? 'amb' : 'ok', z.length ? n(z.length) + ' مندوب كم = 0 رغم وجود طلبات (غالباً التتبع مش شغال عندهم)' : z0.length ? n(z0.length) + ' مندوب كم = 0 (غالباً التتبع مش شغال على جهازهم). قارن مع طلباتهم في الأداء اليومي.' : 'مفيش مندوب بصفر كم'], ['ok', 'إجمالي ' + n(tk, 2) + ' كم، المدفوع ' + n(pk, 2) + ' كم']]; } },
+  absence: { t: 'الحضور والغياب (جدول الورديات الفعلي)', cols: [['rider id', 'المندوب'], ['create date', 'التاريخ'], ['planned working hours', 'ساعات مخططة'], ['actual working hours', 'ساعات فعلية'], ['attendance rate %', 'الحضور'], ['absence day', 'يوم غياب']], num: ['absence day'],
+    lv: function(o){ return o['absence day'] > 0 ? 'red' : ''; }, sum: function(r){ var a = r.filter(function(o){ return o['absence day'] > 0; }); return [[a.length ? 'red' : 'ok', a.length ? n(a.length) + ' يوم غياب مسجّل' : 'مفيش غياب مسجّل في الصفوف']]; } },
+  newriders: { t: 'مناديب جدد', cols: [['application date', 'تاريخ التقديم'], ['rider id', 'المندوب'], ['current stage', 'المرحلة'], ['approval date', 'تاريخ القبول'], ['delivered first order', 'سلّم أول طلب']],
+    lv: function(o){ return String(o['delivered first order']).toLowerCase() === 'no' ? 'amb' : ''; }, sum: function(r){ var no = r.filter(function(o){ return String(o['delivered first order']).toLowerCase() === 'no'; }).length; return [[no ? 'amb' : 'ok', n(r.length) + ' متقدّم، ' + n(r.length - no) + ' سلّموا أول طلب، ' + n(no) + ' لسه']]; } },
+  blockers: { t: 'عوائق التفعيل', cols: [['rider id', 'المندوب'], ['account creation date', 'تاريخ الحساب'], ['main activation blocker arabic', 'العائق'], ['blocker details arabic', 'التفاصيل'], ['recommended action arabic', 'الإجراء المقترح']], lv: function(){ return 'red'; },
+    sum: function(r){ return [[r.length ? 'red' : 'ok', r.length ? n(r.length) + ' مندوب واقف على عائق تفعيل' : 'مفيش عوائق']]; } },
+  equipment: { t: 'معدات المناديب', cols: [['rider id', 'المندوب'], ['days joined', 'أيام منذ الانضمام'], ['is fully compliant', 'مطابق بالكامل'], ['overall branding status', 'حالة الهوية'], ['shirt status', 'القميص'], ['shirt expiry date', 'انتهاء القميص'], ['bag status', 'الشنطة'], ['bag expiry date', 'انتهاء الشنطة']],
+    lv: function(o){ return String(o['is fully compliant']).toLowerCase() === 'true' ? '' : 'red'; }, sum: function(r){ var b = r.filter(function(o){ return String(o['is fully compliant']).toLowerCase() !== 'true'; }).length; return [[b ? 'red' : 'ok', b ? n(b) + ' مندوب غير مطابق في المعدات' : 'كل المناديب مطابقين في المعدات (' + n(r.length) + ')']]; } },
+  invoices: { t: 'فواتير هنقرستيشن', cols: [['invoice month', 'شهر الفاتورة'], ['invoice status', 'الحالة'], ['rejection reason', 'سبب الرفض'], ['submission time', 'وقت التقديم']],
+    lv: function(o){ return /رفض|reject/i.test(o['invoice status']) ? 'red' : /موافقة|approved/i.test(o['invoice status']) ? '' : 'amb'; }, noMask: 1, sum: function(r){ return [['ok', n(r.length) + ' فاتورة مسجّلة. فاتورة الشهر الحالي بتتقدّم بعد قفل الشهر.']]; } },
+  daily: { t: 'الأداء اليومي (الإجمالي)', cols: [['created date', 'التاريخ'], ['# riders', 'المناديب'], ['shifts done', 'الورديات'], ['planned hours', 'ساعات مخططة'], ['actual working hours', 'ساعات فعلية'], ['break hours', 'استراحة'], ['completed deliveries', 'المكتملة'], ['stacked deliveries', 'المكدسة'], ['cancelled deliveries', 'الملغية'], ['no shows', 'عدم حضور'], ['contact rate', 'معدل الاتصال']], noMask: 1, lv: function(){ return ''; }, sum: function(){ return []; } },
+  photos: { t: 'صور التحقق (قائمة)', cols: [['created at', 'وقت التقاط الصورة'], ['rider id', 'المندوب']], noMask: 1, lv: function(){ return ''; },
+    sum: function(r){ var ids = {}; r.forEach(function(o){ ids[o['rider id']] = 1; }); return [['ok', n(r.length) + ' صورة لعدد ' + n(Object.keys(ids).length) + ' مندوب. الصور نفسها بتتشاف من تقرير هنقرستيشن، مش بتتخزن هنا.']]; } }
+};
+function hsNorm(h){ return String(h || '').toLowerCase().replace(/[▼▲]/g, '').replace(/\d+\s*$/, '').trim(); }
+function hsAgo(h){ if (h == null) return 'لسه ما اتسحبش'; if (h < 1) return 'من أقل من ساعة'; if (h < 48) return 'من ' + n(Math.round(h)) + ' ساعة'; return 'من ' + n(Math.round(h / 24)) + ' يوم'; }
+function hsBadge(st){ return st === 'final' ? '<span class="tag ok">نهائي</span>' : '<span class="tag mid">مؤقت</span>'; }
+function rHsr(page){
+  S.hsr = S.hsr || {};
+  if (!window.ME || ME.role !== 'owner') { $('sub').textContent = ''; $('view').innerHTML = '<div class="warn">تقارير هنقرستيشن للمالك فقط.</div>'; return; }
+  if (page === 'all') {
+    $('sub').textContent = 'تقارير هنقرستيشن: بتتحدث عند كل سحب من التقرير، مش لحظي';
+    loading(); return srv('hsList', [], function(d){
+      var lab = { wallet: 'المحفظة', quality: 'جودة التوصيل', actions: 'الإجراءات المطلوبة', distance: 'المسافة', absence: 'الحضور والغياب', newriders: 'مناديب جدد', blockers: 'عوائق التفعيل', equipment: 'المعدات', invoices: 'الفواتير', daily: 'الأداء اليومي', photos: 'صور التحقق' };
+      $('view').innerHTML = '<div class="warn">البيانات هنا بتتحدث كل ما يتسحب التقرير من هنقرستيشن (مفيش ربط لحظي). لو عدّى أكتر من 24 ساعة من غير سحب بيظهر تحذير. أرقام اليوم الحالي ممكن تكون مؤقتة لحد ما هنقرستيشن تحدّث بياناتها.</div><div style="overflow:auto"><table><tr><th>التقرير</th><th>تاريخ البيانات</th><th>الحالة</th><th>آخر سحب</th><th>الصفوف</th></tr>' +
+        d.pages.map(function(p){ return '<tr><td><a href="#" onclick="go(\'hs_' + p.page + '\');return false">' + lab[p.page] + '</a></td><td>' + (p.has ? esc(p.dataDate) + (p.dateTo ? ' → ' + esc(p.dateTo) : '') : '-') + '</td><td>' + (p.has ? hsBadge(p.status) : '-') + '</td><td>' + (p.has ? (p.ageH > 24 ? '<span class="tag bad">' + hsAgo(p.ageH) + '</span>' : hsAgo(p.ageH)) : '<span class="miss2">ناقص</span>') + '</td><td>' + (p.has ? n(p.rows) : '-') + '</td></tr>'; }).join('') + '</table></div>';
+    }, function(e){ $('view').innerHTML = '<div class="warn">' + esc(e.message || e) + '</div>'; });
+  }
+  var cfg = HSR[page]; if (!cfg) { $('view').innerHTML = '<div class="warn">تقرير غير معروف</div>'; return; }
+  $('sub').textContent = cfg.t;
+  loading();
+  srv('hsGet', [page, S.hsr[page + '_d'] || ''], function(d){ hsPaint(page, cfg, d); }, function(e){ $('view').innerHTML = '<div class="warn">' + esc(e.message || e) + '</div>'; });
+}
+function hsPaint(page, cfg, d){
+  var sn = d.snap;
+  if (!sn) { $('view').innerHTML = '<div class="empty">لسه مفيش بيانات للتقرير ده. بتظهر بعد أول سحب.</div>'; return; }
+  var idx = {}; sn.columns.forEach(function(c, i){ if (idx[hsNorm(c)] === undefined) idx[hsNorm(c)] = i; });
+  var rows = sn.rows.map(function(r){ var o = {}; Object.keys(idx).forEach(function(k){ var v = r[idx[k]]; o[k] = (cfg.num && cfg.num.indexOf(k) >= 0) ? (v === '' || v === 'null' ? null : parseFloat(String(v).replace(/[%,]/g, ''))) : v; }); return o; });
+  rows = rows.filter(function(o){ return Object.keys(o).some(function(k){ return o[k] !== '' && o[k] != null; }); });
+  var rid = cfg.cols.some(function(c){ return c[0] === 'rider id' || c[0] === 'rider_id'; });
+  var ids = []; rows.forEach(function(o){ var v = o['rider id'] || o['rider_id']; if (v && ids.indexOf(String(v)) < 0) ids.push(String(v)); });
+  var go2 = function(map){
+    map = map || {}; var fm = map.__former || {};
+    if (cfg.sort) rows.sort(cfg.sort);
+    var ageH = (d.now - sn.receivedAt) / 3600000, stale = ageH > 24;
+    var sums = (cfg.sum ? cfg.sum(rows) : []).map(function(x){ return '<div class="' + (x[0] === 'red' ? 'warn' : x[0] === 'amb' ? 'warn' : 'good') + '" style="margin:6px 0">' + esc(x[1]) + '</div>'; }).join('');
+    var dsel = d.dates.length > 1 ? '<label>نسخة سابقة</label><select onchange="S.hsr[\'' + page + '_d\']=this.value;rHsr(\'' + page + '\')">' + d.dates.map(function(x){ return '<option value="' + esc(x.d) + '"' + (x.d === sn.dataDate ? ' selected' : '') + '>' + esc(x.d) + (x.to ? ' → ' + esc(x.to) : '') + ' · ' + (x.st === 'final' ? 'نهائي' : 'مؤقت') + '</option>'; }).join('') + '</select>' : '';
+    var head = '<div class="meta"><span><b>تاريخ البيانات: ' + esc(sn.dataDate) + (sn.dateTo ? ' → ' + esc(sn.dateTo) : '') + '</b></span><span>' + hsBadge(sn.status) + '</span><span>آخر سحب ' + hsAgo(ageH) + '</span></div>' + (stale ? '<div class="warn">آخر سحب عدّى عليه أكتر من 24 ساعة. الأرقام ممكن تكون قديمة.</div>' : '') + (sn.note ? '<div class="sub">' + esc(sn.note) + '</div>' : '') + dsel;
+    var th = cfg.cols.map(function(c, i){ return '<th>' + esc(c[1]) + '</th>'; }).join('');
+    var tr = rows.map(function(o){
+      var lv = cfg.lv ? cfg.lv(o) : '';
+      return '<tr' + (lv === 'red' ? ' style="background:#fbe4e1"' : lv === 'amb' ? ' style="background:#fff1d6"' : '') + '>' + cfg.cols.map(function(c){
+        var v = o[c[0]]; if (c[0] === 'rider id' || c[0] === 'rider_id') { var nm = map[String(v)] || fm[String(v)] || ''; return '<td class="lk0"><b>' + esc(nm || 'مندوب غير معروف') + '</b><div class="cid">' + esc(cfg.noMask ? String(v) : maskId(String(v))) + '</div></td>'; }
+        if (v == null || v === 'null' || v === '') return '<td><span class="miss2">ناقص</span></td>';
+        return '<td>' + (typeof v === 'number' ? n(v, 2) : esc(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
+    $('view').innerHTML = head + sums + '<div class="gridw pw"><table class="pgrid"><thead><tr>' + th + '</tr></thead><tbody>' + (tr || '<tr><td colspan="9">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس. الأسماء من «بينات المندوب»، وأرقام المنصة بتظهر مقنّعة على الشاشة بس.</div>';
+  };
+  if (rid && ids.length) srv('matchRiders', [ids], go2, function(){ go2({}); }); else go2({});
+}
+function maskId(s){ s = String(s || ''); return s.length > 4 ? '***' + s.slice(-3) : s; }
 </script>
 </body>
 </html>
