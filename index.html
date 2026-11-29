@@ -2376,7 +2376,7 @@ function lvDraw(first){
     S.lmark.clearLayers(); var b = [];
     d.pts.forEach(function(p){
       var c = p.active ? '#f78610' : '#8a979c';
-      L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', iconSize: [44, 44], iconAnchor: [22, 22], html: '<div style="width:44px;height:44px;border-radius:50%;border:3px solid ' + c + ';background:#fff;overflow:hidden;box-shadow:0 1px 4px #0006">' + lvAv(p.name, 38).replace('border:2px solid #f78610;', '') + '</div>' }) }).bindTooltip((p.nick || p.name) + ' · ' + lvAge(p.age), { permanent: true, direction: 'top', offset: [0, -22] }).addTo(S.lmark); b.push([p.lat, p.lon]);
+      L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', iconSize: [44, 44], iconAnchor: [22, 22], html: '<div style="width:44px;height:44px;border-radius:50%;border:3px solid ' + c + ';background:#fff;overflow:hidden;box-shadow:0 1px 4px #0006">' + lvAv(p.name, 38).replace('border:2px solid #f78610;', '') + '</div>' }) }).bindTooltip((p.test ? '(تجريبي) ' : '') + (p.nick || p.name) + ' · ' + lvAge(p.age), { permanent: true, direction: 'top', offset: [0, -22] }).addTo(S.lmark); b.push([p.lat, p.lon]);
     });
     if (first && b.length) S.lmap.fitBounds(b, { padding: [40, 40], maxZoom: 15 });
     setTimeout(function(){ S.lmap.invalidateSize(); }, 200);
@@ -2568,13 +2568,21 @@ function rCacc(){
       return '<div class="card"><div class="top"><span class="name">' + esc(x.name) + '</span><span class="tag ' + st[1] + '">' + st[0] + '</span></div><div class="meta"><span>' + dstr(new Date(x.at).toISOString().slice(0, 10)) + '</span></div><div class="sub"><b>' + n(x.amount) + ' ر.س</b>' + (x.note ? ' · ' + esc(x.note) : '') + (x.reply ? ' · رد: ' + esc(x.reply) : '') + '</div>' +
         (own ? '<div class="row"><button class="btn" onclick="advSetS(\'' + x.id + '\',\'ok\')">موافقة مبدئية</button><button class="btn" onclick="advSetS(\'' + x.id + '\',\'no\')">رفض</button><button class="btn" onclick="advSetS(\'' + x.id + '\',\'paid\')">تم الصرف</button></div>' : '') + '</div>'; }).join('') : '<div class="empty">مفيش طلبات</div>');
     h += '<div class="sec">حسابات المناديب</div><div class="sub">المندوب بيدخل برقم جواله ويعمل كلمة سر بنفسه (ويأكد بآخر 4 أرقام من الإقامة). «إعادة تعيين» بتمسح كلمة السر وهو بيعمل واحدة جديدة. التطبيق مش بيبعت حاجة.</div>';
-    h += ac.rows.map(function(r){ return '<div class="card"><div class="top"><span class="name">' + esc(r.name) + '</span><span class="tag ' + (r.has ? 'ok' : 'mid') + '">' + (r.has ? 'عنده حساب' : 'لسه') + '</span></div><div class="meta"><span style="direction:ltr">' + esc(r.phone || 'ما فيش رقم') + '</span></div>' + (r.has ? '<div class="row"><button class="btn" onclick="courResetS(this.dataset.n)" data-n="' + esc(r.name) + '">إعادة تعيين كلمة السر</button></div>' : '') + '</div>'; }).join('');
+    if (adv) {
+      var nop = ac.rows.filter(function(r){ return !r.hasPhone; }).map(function(r){ return '<option value="' + esc(r.name) + '">'; }).join('');
+      h += '<div class="card"><div style="font-weight:800;margin-bottom:6px">إضافة رقم مندوب (من غير تعديل الشيت)</div><div class="sub">الشيت هو المصدر الأساسي لقايمة المناديب. لو المندوب في الشيت وله رقم جوال، بيسجل مباشرة ومش محتاج إضافة. الإضافة هنا للي رقمه ناقص في الشيت أو مش مسجل فيه، وبتتخزن جوه التطبيق بس. لو الرقم اتكتب في الشيت بعدين، الشيت هو اللي بيمشي ومفيش تكرار. الاسم الموجود في الشيت بدون رقم بيتربط بمستحقاته وأدائه. غير كده بيبقى حساب بدون بيانات أداء لحد ما يتضاف في الشيت.</div>' +
+        '<datalist id="nopl">' + nop + '</datalist><label>الاسم الكامل</label><input id="xnm" list="nopl" maxlength="80"><label>رقم الجوال (10 أرقام)</label><input id="xph" inputmode="numeric" dir="ltr" maxlength="14" placeholder="05xxxxxxxx"><label>آخر 4 أرقام من الإقامة</label><input id="xl4" inputmode="numeric" dir="ltr" maxlength="4"><label style="display:block;margin:8px 0"><input type="checkbox" id="xts"> حساب تجريبي (يتستبعد من التقارير والمستحقات وإحصائيات التتبع)</label><div id="xmsg"></div><button class="btn primary" onclick="courAddS()">إضافة</button></div>';
+    }
+    h += ac.rows.map(function(r){ var tg = r.test ? '<span class="tag mid">تجريبي</span> ' : ''; var srcT = r.src === 'app' ? '<span class="tag">مضاف في التطبيق</span>' : '<span class="tag">من الشيت</span>';
+      return '<div class="card"><div class="top"><span class="name">' + esc(r.name) + '</span><span class="tag ' + (r.has ? 'ok' : 'mid') + '">' + (r.has ? 'عنده حساب' : (r.hasPhone ? 'لسه' : 'مفيش رقم')) + '</span></div><div class="meta"><span style="direction:ltr">' + esc(r.phone || 'ما فيش رقم') + '</span> ' + tg + srcT + '</div>' + '<div class="row">' + (r.has ? '<button class="btn" onclick="courResetS(this.dataset.n)" data-n="' + esc(r.name) + '">إعادة تعيين كلمة السر</button>' : '') + (adv && r.src === 'app' ? '<button class="btn" onclick="courDelS(this.dataset.n)" data-n="' + esc(r.name) + '">حذف الإضافة</button>' : '') + '</div></div>'; }).join('');
     $('view').innerHTML = h;
   };
   var step = function(a){ srv('courAccts', [], function(ac){ go(a, ac); }, function(e){ $('view').innerHTML = err(e); }); };
   if (adv) srv('advList', [], step, function(e){ $('view').innerHTML = err(e); }); else step(null);
 }
 function advSetS(id, st){ var r = st === 'no' ? (prompt('سبب الرفض (اختياري)') || '') : ''; srv('advSet', [id, st, r], function(){ rCacc(); }, function(e){ alert(String((e && e.message) || e)); }); }
+function courAddS(){ var m = $('xmsg'); srv('courExtAdd', [$('xnm').value, $('xph').value, $('xl4').value, $('xts').checked], function(){ rCacc(); }, function(e){ m.innerHTML = '<div class="warn">' + esc(String((e && e.message) || e)) + '</div>'; }); }
+function courDelS(nm){ if (!confirm('هتتمسح الإضافة وحساب ' + nm + ' (لو موجود). متأكد؟')) return; srv('courExtDel', [nm], function(){ rCacc(); }, function(e){ alert(String((e && e.message) || e)); }); }
 function courResetS(nm){ if (!confirm('هتتمسح كلمة سر ' + nm + ' وهو يعمل واحدة جديدة. متأكد؟')) return; srv('courReset', [nm], function(){ alert('تم. المندوب يقدر يعمل كلمة سر جديدة.'); rCacc(); }, function(e){ alert(String((e && e.message) || e)); }); }
 function rRecon(){
   var q = S.recon = S.recon || { date: rcYesterday() };
