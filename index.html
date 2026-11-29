@@ -1458,6 +1458,7 @@ function pxSet(i, k, v){ pxGet(i)[k] = v; rSlip(); }
 function slipCalc(r, d, x){
   var rate = d.set.rate || 0, diff = r.diff || 0, f = function(v){ return Number(v) || 0; };
   var excess = diff > 0 ? diff * rate : 0, short = diff < 0 ? -diff * rate : 0;
+  if (r.after != null && r.base != null) { var eff = r.after - r.base; excess = eff > 0 ? eff : 0; short = eff < 0 ? -eff : 0; }
   var gross = (r.base || 0) + excess + (r.inc || 0);
   var ded = short + f(x.rej) + f(x.wallet) + f(x.inc_days) + (r.adv || 0) + (r.vio || 0) + f(x.cat) * (r.orders || 0) + (r.phone || 0) + (r.ded || 0);
   return { excess: excess, short: short, gross: gross, ded: ded, net: gross - ded };
