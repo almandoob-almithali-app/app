@@ -195,6 +195,7 @@ var AUTHTOK = (function(){ try { return localStorage.getItem('mtk') || ''; } cat
 function srv(fn, args, ok, bad){
   var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){
     if (e && e.message && String(e.message).indexOf('AUTH_REQUIRED') >= 0) { if (window.authShow) authShow(); return; }
+    if (e && e.message && String(e.message).indexOf('PENDING') >= 0) { if (window.pendRecheck) pendRecheck(); return; }
     (bad || function(e2){ $('view').innerHTML = err(e2); })(e);
   });
   r.api(AUTHTOK, fn, args || []);
@@ -2291,35 +2292,54 @@ setTimeout(loadIds, 600);
 
 <script>
 (function(){
-var ROLES = { owner: 'مالك', manager: 'مدير', supervisor: 'مشرف', ingest: 'سحب بيانات (آلي)' }, ME = null;
+var ROLES = { owner: 'مالك', manager: 'مدير', supervisor: 'مشرف', ingest: 'سحب بيانات (آلي)', pending: 'في انتظار الموافقة', rejected: 'مرفوض' }, ME = null;
 function g(i){ return document.getElementById(i); }
 function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function call(fn, args, ok, bad){ var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){ bad(String((e && e.message) || e).replace(/^Error:\s*/, '')); }); r[fn].apply(r, args); }
 function setTok(t){ AUTHTOK = t; try { localStorage.setItem('mtk', t); } catch (e) {} }
 function msg(t){ g('lgM').textContent = t || ''; }
-function done(r){ setTok(r.token); window.ME = ME = r.user; try { tabs(); } catch (e) {} g('lg').style.display = 'none'; bar(); try { S.dash = null; S.docs = null; show(); loadIds(); } catch (e) {} }
-function form(setup){
-  g('lgS').textContent = setup ? 'أول دخول: سجّل بيانات المالك' : 'سجّل دخولك';
+function pendScreen(u){ window.ME = ME = u; var b = document.querySelector('.abar'); if (b) b.remove(); g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = ''; var rj = u.role === 'rejected'; g('lgM').innerHTML = ''; var f = g('lgF'); f.style.display = 'block'; f.innerHTML = '<div style="font-size:16px;font-weight:800;margin:8px 0">' + E(u.name) + '</div><div style="font-size:15px;line-height:1.8;margin-bottom:10px">' + (rj ? 'تم رفض طلبك. تواصل مع الإدارة لو محتاج مراجعة.' : 'تم استلام طلبك. مفيش وصول للنظام لحد ما المالك يوافق ويحدد صلاحيتك. افتح التطبيق تاني بعد الموافقة.') + '</div><button class="p" id="pgR">تحديث الحالة</button><button id="pgO" style="margin-top:8px;width:100%;padding:10px">خروج</button>'; g('pgO').onclick = function(){ window.authShow(); }; g('pgR').onclick = function(){ call('authMe', [AUTHTOK], function(x){ if (x.role === 'pending' || x.role === 'rejected') { pendScreen(x); g('lgM').style.color = '#0e6b5c'; g('lgM').textContent = 'لسه ' + (x.role === 'rejected' ? 'مرفوض' : 'في الانتظار'); } else { done({ token: AUTHTOK, user: x }); } }, function(){ window.authShow(); }); }; }
+function done(r){ setTok(r.token); if (r.user.role === 'pending' || r.user.role === 'rejected') return pendScreen(r.user); window.ME = ME = r.user; try { tabs(); } catch (e) {} g('lg').style.display = 'none'; bar(); try { S.dash = null; S.docs = null; show(); loadIds(); } catch (e) {} }
+function shrinkPic(file, cb){ var r = new FileReader(); r.onerror = function(){ cb(''); }; r.onload = function(){ var im = new Image(); im.onerror = function(){ cb(''); }; im.onload = function(){ try { var S = 96, c = document.createElement('canvas'); c.width = S; c.height = S; var x = c.getContext('2d'), m = Math.min(im.width, im.height); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); var q = 0.7, u = c.toDataURL('image/jpeg', q); while (u.length > 8500 && q > 0.2) { q -= 0.1; u = c.toDataURL('image/jpeg', q); } cb(u.length <= 9000 ? u : ''); } catch (e) { cb(''); } }; im.src = r.result; }; r.readAsDataURL(file); }
+function form(setup, canSignup, signup){
   var f = g('lgF'); f.style.display = 'block';
-  f.innerHTML = (setup ? '<label>الاسم</label><input id="lgN" style="direction:rtl;text-align:right">' : '') + '<label>الإيميل</label><input id="lgE" type="email" autocomplete="username"><label>كلمة السر' + (setup ? ' (8 أحرف على الأقل)' : '') + '</label><input id="lgP" type="password" autocomplete="current-password"><button class="p" id="lgB">' + (setup ? 'إنشاء المالك' : 'دخول') + '</button>';
+  if (signup) {
+    g('lgS').textContent = 'طلب حساب جديد';
+    f.innerHTML = '<label>الاسم</label><input id="sgN" style="direction:rtl;text-align:right"><label>رقم الجوال</label><input id="sgP" type="tel" autocomplete="username" placeholder="05xxxxxxxx"><label>كلمة السر (8 أحرف على الأقل)</label><input id="sgW" type="password" autocomplete="new-password"><label>صورة (اختياري)</label><input id="sgF" type="file" accept="image/*" style="direction:rtl"><button class="p" id="sgB">إرسال الطلب</button><button id="sgX" style="margin-top:8px;width:100%;padding:10px">رجوع لتسجيل الدخول</button><div class="sub" style="margin-top:8px">بعد الإرسال مفيش وصول لحد ما المالك يوافق ويحدد صلاحيتك.</div>';
+    g('sgX').onclick = function(){ msg(''); form(false, true, false); };
+    g('sgB').onclick = function(){
+      msg(''); g('sgB').disabled = true;
+      var bad = function(m){ msg(m); g('sgB').disabled = false; };
+      var go = function(pic){ call('authSignup', [g('sgN').value, g('sgP').value, g('sgW').value, pic], done, bad); };
+      var fl = g('sgF').files && g('sgF').files[0]; if (fl) shrinkPic(fl, go); else go('');
+    };
+    return;
+  }
+  g('lgS').textContent = setup ? 'أول دخول: سجّل بيانات المالك' : 'سجّل دخولك';
+  f.innerHTML = (setup ? '<label>الاسم</label><input id="lgN" style="direction:rtl;text-align:right"><label>الإيميل</label><input id="lgE" type="email" autocomplete="username">' : '<label>الإيميل أو رقم الجوال</label><input id="lgE" autocomplete="username" autocapitalize="none">') + '<label>كلمة السر' + (setup ? ' (8 أحرف على الأقل)' : '') + '</label><input id="lgP" type="password" autocomplete="current-password"><button class="p" id="lgB">' + (setup ? 'إنشاء المالك' : 'دخول') + '</button>' + (!setup && canSignup ? '<button id="lgU" style="margin-top:8px;width:100%;padding:10px">طلب حساب جديد (برقم الجوال)</button>' : '');
   g('lgB').onclick = function(){
     msg(''); g('lgB').disabled = true;
     var bad = function(m){ msg(m); g('lgB').disabled = false; };
     if (setup) call('authSetup', [g('lgN').value, g('lgE').value, g('lgP').value], done, bad);
     else call('authLogin', [g('lgE').value, g('lgP').value], done, bad);
   };
+  if (g('lgU')) g('lgU').onclick = function(){ msg(''); form(false, true, true); };
   g('lgP').onkeydown = function(e){ if (e.key === 'Enter') g('lgB').click(); };
 }
-window.authShow = function(){ setTok(''); window.ME = ME = null; g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup); }, msg); };
+window.pendRecheck = function(){ call('authMe', [AUTHTOK], function(x){ if (x.role === 'pending' || x.role === 'rejected') pendScreen(x); }, function(){ window.authShow(); }); };
+window.authShow = function(){ setTok(''); window.ME = ME = null; g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup, s.signup, false); }, msg); };
 function bar(){
   var t = document.querySelector('.topbar'); if (!t || document.querySelector('.abar')) return;
   var d = document.createElement('div'); d.className = 'abar';
-  d.innerHTML = '<button id="aPw">كلمة سري</button>' + (ME.role === 'owner' ? '<button id="aUs">المستخدمون</button>' : '') + '<button id="aOut">خروج</button>';
+  d.innerHTML = '<button id="aPw">كلمة سري</button>' + (ME.role === 'owner' ? '<button id="aUs">المستخدمون<span id="aBd" style="display:none;background:#c0392b;color:#fff;border-radius:10px;padding:0 6px;margin-inline-start:4px;font-size:12px"></span></button>' : '') + '<button id="aOut">خروج</button>';
   t.appendChild(d);
   g('aOut').onclick = function(){ window.authShow(); };
   g('aPw').onclick = pwForm;
-  if (g('aUs')) g('aUs').onclick = users;
+  if (g('aUs')) { g('aUs').onclick = users; pendBadge(ME.pend || 0); }
 }
+function pendBadge(n){ var b = g('aBd'); if (!b) return; b.textContent = n; b.style.display = n > 0 ? 'inline-block' : 'none'; }
+function pendPoll(){ if (!window.ME || ME.role !== 'owner' || !AUTHTOK) return; call('authMe', [AUTHTOK], function(u){ if (u.role === 'owner') { var old = ME.pend || 0; ME.pend = u.pend || 0; pendBadge(ME.pend); if (ME.pend > old) { try { if (window.Notification && Notification.permission === 'granted') new Notification('طلب حساب جديد', { body: 'فيه ' + ME.pend + ' طلب في انتظار موافقتك' }); } catch (e) {} } } }, function(){}); }
+setInterval(pendPoll, 60000);
 function close(){ g('um').style.display = 'none'; }
 function pwForm(){
   g('umB').innerHTML = '<h2>تغيير كلمة سري</h2><label>الحالية</label><input id="pO" type="password"><label>الجديدة (8 أحرف على الأقل)</label><input id="pN" type="password"><div class="m" id="pM" style="color:#a23b2f;font-weight:700"></div><button class="p" id="pS">حفظ</button><button style="margin-top:8px;width:100%" onclick="document.getElementById(\'um\').style.display=\'none\'">إغلاق</button>';
@@ -2331,16 +2351,22 @@ function users(){
   call('authList', [AUTHTOK], draw, function(m){ g('umB').textContent = m; });
 }
 function draw(list){
-  var h = '<h2>المستخدمون</h2>';
-  list.forEach(function(u){ h += '<div class="u"><span><b>' + E(u.name) + '</b><br><small dir="ltr">' + E(u.email) + '</small></span><span>' + ROLES[u.role] + '</span><span><button data-e="' + E(u.email) + '" data-n="' + E(u.name) + '" data-r="' + u.role + '" class="ed">تعديل</button> <button data-d="' + E(u.email) + '" class="dl">حذف</button></span></div>'; });
+  var h = '<h2>المستخدمون</h2>', pn = list.filter(function(u){ return u.role === 'pending'; });
+  try { ME.pend = pn.length; pendBadge(pn.length); } catch (e) {}
+  if (pn.length) { h += '<h3 style="color:#c0392b">طلبات في انتظار الموافقة (' + pn.length + ')</h3>'; pn.forEach(function(u){ h += '<div class="u" style="display:block"><div style="display:flex;gap:10px;align-items:center">' + (u.pic ? '<img src="' + E(u.pic) + '" style="width:44px;height:44px;border-radius:50%">' : '') + '<span><b>' + E(u.name) + '</b><br><small dir="ltr">' + E(u.phone) + '</small></span></div><div style="margin-top:6px"><select class="asr" data-k="' + E(u.email) + '" style="width:auto;direction:rtl;text-align:right;margin:0"><option value="supervisor">مشرف</option><option value="manager">مدير</option><option value="owner">مالك</option></select> <button class="asb p" data-k="' + E(u.email) + '">موافقة بالصلاحية دي</button> <button class="rjb dl" data-k="' + E(u.email) + '">رفض</button></div></div>'; }); }
+  list = list.filter(function(u){ return u.role !== 'pending'; });
+  list.forEach(function(u){ h += '<div class="u"><span><b>' + E(u.name) + '</b><br><small dir="ltr">' + E(u.phone || u.email) + '</small></span><span>' + (ROLES[u.role] || u.role) + '</span><span>' + (u.phone ? ('<select class="asr2" data-k="' + E(u.email) + '" style="width:auto;margin:0;direction:rtl;text-align:right"><option value="">تغيير الصلاحية</option><option value="supervisor">مشرف</option><option value="manager">مدير</option><option value="owner">مالك</option><option value="pending">إيقاف (انتظار)</option></select> ') : ('<button data-e="' + E(u.email) + '" data-n="' + E(u.name) + '" data-r="' + u.role + '" class="ed">تعديل</button> ')) + '<button data-d="' + E(u.email) + '" class="dl">حذف</button></span></div>'; });
   h += '<h3 id="uT">إضافة مستخدم</h3><label>الاسم</label><input id="uN" style="direction:rtl;text-align:right"><label>الإيميل (للدخول)</label><input id="uE" type="email"><label>الدور</label><select id="uR"><option value="supervisor">مشرف</option><option value="manager">مدير</option><option value="owner">مالك</option><option value="ingest">سحب بيانات (آلي، إرسال فقط)</option></select><label>كلمة السر (8 أحرف على الأقل). عند التعديل اتركها فاضية لو مش هتغيّرها</label><input id="uP" type="text" autocomplete="off"><div id="uM" style="color:#a23b2f;font-weight:700;min-height:18px"></div><button class="p" id="uS">حفظ</button><button style="margin-top:8px;width:100%" id="uC">إغلاق</button>';
   g('umB').innerHTML = h;
   g('uC').onclick = close;
+  Array.prototype.forEach.call(document.querySelectorAll('#um .asb'), function(b){ b.onclick = function(){ var sel = document.querySelector('#um .asr[data-k="' + b.dataset.k.replace(/"/g, '') + '"]'); if (!confirm('تأكيد الموافقة بصلاحية: ' + sel.options[sel.selectedIndex].text + '؟')) return; call('authAssign', [AUTHTOK, b.dataset.k, sel.value], draw, function(m){ alert(m); }); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('#um .rjb'), function(b){ b.onclick = function(){ if (!confirm('رفض الطلب؟')) return; call('authReject', [AUTHTOK, b.dataset.k], draw, function(m){ alert(m); }); }; });
+  Array.prototype.forEach.call(document.querySelectorAll('#um .asr2'), function(sl){ sl.onchange = function(){ if (!sl.value) return; if (!confirm('تغيير الصلاحية إلى: ' + sl.options[sl.selectedIndex].text + '؟')) { sl.value = ''; return; } call('authAssign', [AUTHTOK, sl.dataset.k, sl.value], draw, function(m){ alert(m); sl.value = ''; }); }; });
   Array.prototype.forEach.call(document.querySelectorAll('#um .ed'), function(b){ b.onclick = function(){ g('uN').value = b.dataset.n; g('uE').value = b.dataset.e; g('uR').value = b.dataset.r; g('uP').value = ''; g('uT').textContent = 'تعديل مستخدم'; }; });
   Array.prototype.forEach.call(document.querySelectorAll('#um .dl'), function(b){ b.onclick = function(){ if (!confirm('حذف ' + b.dataset.d + '؟')) return; call('authRemove', [AUTHTOK, b.dataset.d], draw, function(m){ g('uM').textContent = m; }); }; });
   g('uS').onclick = function(){ call('authUpsert', [AUTHTOK, { name: g('uN').value, email: g('uE').value, role: g('uR').value, password: g('uP').value }], draw, function(m){ g('uM').textContent = m; }); };
 }
-if (AUTHTOK) call('authMe', [AUTHTOK], function(u){ window.ME = ME = u; g('lg').style.display = 'none'; bar(); try { tabs(); } catch (e) {} try { loadIds(); } catch (e) {} }, function(){ window.authShow(); });
+if (AUTHTOK) call('authMe', [AUTHTOK], function(u){ if (u.role === 'pending' || u.role === 'rejected') return pendScreen(u); window.ME = ME = u; g('lg').style.display = 'none'; bar(); try { tabs(); } catch (e) {} try { loadIds(); } catch (e) {} }, function(){ window.authShow(); });
 else window.authShow();
 })();
 </script>
