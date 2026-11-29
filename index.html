@@ -211,6 +211,7 @@ function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' 
 var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساعد']]],
   ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
   ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت']]],
+  ['إدخال البيانات (نسخة التطبيق · تشغيل موازي)',[['nday','تسجيل اليوم (كل المناديب)'],['ndaily','سجل الأداء اليومي'],['nadv','السلف'],['nded','الخصومات'],['nvio','المخالفات'],['ninc','الحوافز'],['nphone','خصم الجوال'],['ncmp','مقارنة بالشيت']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر']]],
   ['تقارير هنقرستيشن',[['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الموارد والمحاسبة',[['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند'],['perms','صلاحيات الأقسام']]],
@@ -243,6 +244,8 @@ function go(t){ if (t === 'track') t = 'live'; S.invlog = t === 'invlog'; S.tab 
 function show(){
   if (coBlocked()) return;
   if (S.tab === 'vault') return rVault();
+  if (S.tab === 'nday') return rNday();
+  if (S.tab === 'ncmp') return rNcmp();
   if (S.tab === 'rent') return rRent();
   if (S.tab === 'cocour') return rCoCour();
   if (S.tab === 'ximp') return rXimp();
@@ -2653,7 +2656,7 @@ function coSync(){
   if (!s.options.length) s.innerHTML = COS.map(function(c){ return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('');
   s.value = coCur();
 }
-var CO_OK = { invarc: 1, cars: 1, carasg: 1, rent: 1, hrrec: 1, vault: 1, subs: 1, ximp: 1, xord: 1, perms: 1, empcost: 1, vexp: 1, costctr: 1, assets: 1, sand: 1, asst: 1, docs: 1 };
+var CO_OK = { invarc: 1, cars: 1, carasg: 1, rent: 1, hrrec: 1, vault: 1, nday: 1, ndaily: 1, nadv: 1, nded: 1, nvio: 1, ninc: 1, nphone: 1, ncmp: 1, subs: 1, ximp: 1, xord: 1, perms: 1, empcost: 1, vexp: 1, costctr: 1, assets: 1, sand: 1, asst: 1, docs: 1 };
 function coBlocked(){
   coSync(); var c = coCur(); if (!c || CO_OK[S.tab]) { var b0 = document.getElementById('cobar'); if (b0) b0.remove(); if (c && CO_OK[S.tab]) coBar(c); return false; }
   $('sub').textContent = coName(c);
@@ -2680,7 +2683,7 @@ function rentCalc(mon){
       var ts = Date.UTC(y, m - 1, d), on = A.filter(function(a){ var r = rentDays(a, mon); return r.days > 0 && ts >= r.from && ts <= r.to; });
       if (on.length > maxC) maxC = on.length;
       if (!on.length) continue;
-      var dayRate = mo ? rate / dim : rate, share = car.split === 'كل واحد كامل' ? dayRate : dayRate / on.length;
+      var dayRate = mo ? rate / dim : rate, share = dayRate; /* بدون تقسيم: كل مندوب بيتحمل إيجار عربيته كامل */
       on.forEach(function(a){ var k = a.courier || 'بدون اسم'; byC[k] = byC[k] || { amt: 0, days: 0, cars: {} }; byC[k].amt += share; byC[k].days++; byC[k].cars[car.plate] = 1; tot += share; });
     }
     byCar[car.plate] = { rent: rate, basis: car.basis || 'شهري', total: tot, maxC: maxC };
@@ -2820,13 +2823,66 @@ function vtView(id){
     $('vcl').onclick = close;
   }, function(e){ ov.innerHTML = '<div class="err">' + esc(String((e && e.message) || e)) + '</div><button class="btn" id="vcl">إغلاق</button>'; $('vcl').onclick = close; });
 }
+
+var NWARN = '<div class="warn">دي نسخة التطبيق بس (تشغيل موازي). الشيت هو المصدر الرسمي لحد ما تتطابق الأرقام شهر كامل وسعيد يوافق. مفيش حاجة بتتكتب في الشيت ولا بتغيّر المرتب.</div>';
+function nMoney(t, lbl){ return { t: t, f: [['date', 'التاريخ', 'date'], ['courier', 'المندوب (اسم كامل)', 'cour'], ['amount', 'المبلغ (ر.س)', 'num'], ['note', 'ملاحظة', 'text']],
+  title: function(o){ return (o.courier || 'بدون اسم') + ' · ' + n(nz(o.amount), 2) + ' ر.س'; },
+  card: function(o){ return '<div class="meta"><span>' + dstr(o.date) + '</span></div>' + (o.note ? '<div class="sub">' + esc(o.note) + '</div>' : ''); },
+  sum: function(L){ var by = {}, t2 = 0; L.forEach(function(o){ by[o.courier || '-'] = (by[o.courier || '-'] || 0) + nz(o.amount); t2 += nz(o.amount); }); return [['ok', n(L.length) + ' ' + lbl + ' · إجمالي ' + n(t2, 2) + ' ر.س'], ['mid', 'نسخة التطبيق بس (تشغيل موازي)، مش مربوطة بالمرتب.']]; }, month: 'date' }; }
+ERP.nadv = nMoney('السلف (نسخة التطبيق)', 'سلفة'); ERP.nded = nMoney('الخصومات (نسخة التطبيق)', 'خصم'); ERP.nvio = nMoney('المخالفات (نسخة التطبيق)', 'مخالفة'); ERP.ninc = nMoney('الحوافز (نسخة التطبيق)', 'حافز'); ERP.nphone = nMoney('خصم الجوال (نسخة التطبيق)', 'خصم');
+ERP.ndaily = { t: 'سجل الأداء اليومي (نسخة التطبيق)', f: [['date', 'التاريخ', 'date'], ['courier', 'المندوب (اسم كامل)', 'cour'], ['orders', 'الطلبات', 'num'], ['hours', 'الساعات', 'num']],
+  title: function(o){ return (o.courier || '') + ' · ' + n(nz(o.orders)) + ' طلب'; },
+  card: function(o){ var bad = nz(o.orders) < 18 || nz(o.hours) < 11; return '<div class="meta"><span>' + dstr(o.date) + '</span><span class="tag ' + (bad ? 'mid' : 'ok') + '">' + n(nz(o.hours), 1) + ' ساعة' + (bad ? ' · ناقص عن الحد الأدنى' : '') + '</span></div>'; },
+  sum: function(L){ var o = 0; L.forEach(function(x){ o += nz(x.orders); }); return [['ok', n(L.length) + ' تسجيل · ' + n(o) + ' طلب'], ['mid', 'نسخة التطبيق بس (تشغيل موازي).']]; }, month: 'date' };
+function rNday(){
+  $('sub').textContent = 'تسجيل أداء اليوم لكل المناديب (نسخة التطبيق)'; loading();
+  if (!S.cocour && !S.cocBusy) { S.cocBusy = 1; return cocLoad(function(){ S.cocBusy = 0; rNday(); }); }
+  srv('erpList', ['ndaily'], function(d){ S.erp = S.erp || {}; S.erp.ndaily = d.items; S.erpLv = d.level; ndPaint(); }, function(e){ $('view').innerHTML = err(e); });
+}
+function ndPaint(){
+  var day = S.ndDay || tIso(), wr = S.erpLv === 'write', ex = {}; (S.erp.ndaily || []).filter(coMatch).forEach(function(o){ if (o.date === day) ex[String(o.courier).trim()] = o; });
+  var names = courNames();
+  $('view').innerHTML = NWARN + '<label>التاريخ</label><input type="date" value="' + esc(day) + '" onchange="S.ndDay=this.value;ndPaint()"><div class="sub">' + esc(dstr(day)) + ' · الصف الفاضي مش بيتسجل. الأرقام المسجلة قبل كده بتتحدّث.</div>' +
+    '<div style="overflow:auto"><table class="pgrid"><thead><tr><th>المندوب</th><th>الطلبات</th><th>الساعات</th></tr></thead><tbody>' + names.map(function(nm, i){ var o = ex[nm] || {}; return '<tr><td style="text-align:right">' + esc(nm) + '</td><td><input id="no' + i + '" type="number" inputmode="numeric" min="0" max="400" value="' + (o.orders == null ? '' : o.orders) + '" style="width:72px"></td><td><input id="nh' + i + '" type="number" inputmode="decimal" step="any" min="0" max="24" value="' + (o.hours == null ? '' : o.hours) + '" style="width:72px"></td></tr>'; }).join('') + '</tbody></table></div>' +
+    (wr ? '<div class="row"><button class="btn primary" id="ndS" onclick="ndSave()">حفظ في التطبيق</button></div>' : '<div class="warn">للقراءة بس.</div>') + '<div id="ndM" class="sub"></div>';
+}
+function ndSave(){
+  var day = S.ndDay || tIso(), names = courNames(), items = [];
+  names.forEach(function(nm, i){ var o = $('no' + i).value, h = $('nh' + i).value; if (o === '' && h === '') return; items.push({ date: day, courier: nm, orders: o === '' ? 0 : parseFloat(o), hours: h === '' ? 0 : parseFloat(h), co: coCur() }); });
+  if (!items.length) { $('ndM').innerHTML = '<span class="err">مفيش أرقام تتسجل.</span>'; return; }
+  if (!confirm('هيتسجل ' + items.length + ' مندوب ليوم ' + dstr(day) + ' في التطبيق (مش في الشيت). تكمل؟')) return;
+  $('ndS').disabled = true;
+  srv('erpBulk', ['ndaily', items], function(d){ $('ndM').innerHTML = '<div class="good">اتحفظ ' + n(d.added) + ' تسجيل.</div>'; srv('erpList', ['ndaily'], function(x){ S.erp.ndaily = x.items; $('ndS').disabled = false; }); }, function(e){ $('ndS').disabled = false; $('ndM').innerHTML = err(e); });
+}
+function rNcmp(){
+  $('sub').textContent = 'مقارنة نسخة التطبيق بالشيت (فترة المرتبات الحالية)'; loading();
+  if (!S.cocour && !S.cocBusy) { S.cocBusy = 1; return cocLoad(function(){ S.cocBusy = 0; rNcmp(); }); }
+  var cols = ['ndaily', 'nadv', 'nded', 'nvio', 'ninc', 'nphone'], left = cols.length + 1, fin = function(){ if (--left) return; ncPaint(); };
+  S.erp = S.erp || {}; S.ncPay = null;
+  srv('getPayroll', [], function(p){ S.ncPay = p; fin(); }, function(e){ $('view').innerHTML = err(e); });
+  cols.forEach(function(c){ srv('erpList', [c], function(d){ S.erp[c] = d.items; fin(); }, function(e){ $('view').innerHTML = err(e); }); });
+}
+function ncPaint(){
+  var P = S.ncPay, a = P.periodStart, b = P.periodEnd, inP = function(o){ return coMatch(o) && o.date >= a && o.date <= b; }, app = {};
+  var add = function(nm, k, v){ nm = canonNm(String(nm || '').trim()); app[nm] = app[nm] || { orders: 0, adv: 0, ded: 0, vio: 0, inc: 0, phone: 0 }; app[nm][k] += v; };
+  (S.erp.ndaily || []).filter(inP).forEach(function(o){ add(o.courier, 'orders', nz(o.orders)); });
+  [['nadv', 'adv'], ['nded', 'ded'], ['nvio', 'vio'], ['ninc', 'inc'], ['nphone', 'phone']].forEach(function(p){ (S.erp[p[0]] || []).filter(inP).forEach(function(o){ add(o.courier, p[1], nz(o.amount)); }); });
+  var sh = {}; P.rows.forEach(function(r){ sh[canonNm(r.name)] = r; });
+  var ks = {}; Object.keys(app).forEach(function(k){ ks[k] = 1; }); Object.keys(sh).forEach(function(k){ ks[k] = 1; });
+  var K = [['orders', 'الطلبات'], ['adv', 'سلف'], ['ded', 'خصم'], ['vio', 'مخالفات'], ['inc', 'حوافز'], ['phone', 'جوال']], diffN = 0, empty = !Object.keys(app).length;
+  var rows = Object.keys(ks).sort().map(function(nm){
+    var A = app[nm] || {}, Sx = sh[nm] || {}, cells = K.map(function(k){ var x = nz(A[k]), y = nz(Sx[k]), same = Math.abs(x - y) < 0.005; if (!same) diffN++; return '<td class="' + (same ? '' : 'bad') + '">' + n(x, 2) + '<br><span class="sub">شيت ' + n(y, 2) + '</span></td>'; }).join('');
+    return '<tr><td style="text-align:right">' + esc(nm) + '</td>' + cells + '</tr>'; }).join('');
+  $('view').innerHTML = NWARN + '<div class="sub">الفترة: ' + esc(P.period) + '</div>' + (empty ? '<div class="warn">لسه مفيش بيانات مسجلة في التطبيق للفترة دي.</div>' : (diffN ? '<div class="err">' + n(diffN) + ' خانة مختلفة (باللون الأحمر)</div>' : '<div class="good">كل الخانات متطابقة.</div>')) +
+    '<div style="overflow:auto"><table class="pgrid"><thead><tr><th>المندوب</th>' + K.map(function(k){ return '<th>' + k[1] + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div><div class="sub">الرقم الكبير = نسخة التطبيق، الصغير = الشيت. المقارنة على المدخلات (طلبات وسلف وخصومات...) مش على صافي الراتب.</div>';
+}
 ERP.invarc = { t: 'أرشيف الفواتير الصادرة', f: [['no', 'رقم الفاتورة', 'text'], ['company', 'الشركة (رمز)', 'text'], ['date', 'التاريخ', 'date'], ['total', 'الإجمالي بعد الضريبة', 'num']],
   title: function(o){ return 'فاتورة ' + (o.no || '') + ' · ' + (o.name || o.company || ''); },
   card: function(o){ var dq = ''; try { dq = tlvDec(o.qr).map(function(x){ return esc(x[1]); }).join(' | '); } catch (e) { } return '<div class="meta"><span>' + dstr(o.date) + '</span><span>' + esc(o.mon || '') + '</span></div><div class="sub">' + n(nz(o.qty)) + ' طلب · قبل الضريبة ' + n(nz(o.excl), 2) + ' · الضريبة ' + n(nz(o.vatAmt), 2) + ' · <b>الإجمالي ' + n(nz(o.total), 2) + '</b> · المستحق ' + n(nz(o.due), 2) + ' ر.س</div><div class="sub" style="direction:ltr;word-break:break-all">QR: ' + dq + '</div>'; },
   sum: function(L){ var t = 0; L.forEach(function(o){ t += nz(o.total); }); return [['ok', n(L.length) + ' فاتورة · إجمالي ' + n(t, 2) + ' ر.س'], ['mid', 'الأرشيف جوه التطبيق وبيتحفظ من شاشة الفاتورة بعد ما تتأكد منها.']]; }, month: 'date' };
-ERP.cars = { t: 'السيارات المؤجرة', f: [['plate', 'رقم اللوحة', 'text'], ['regto', 'مسجّلة باسم (شخص أو شركة)', 'text'], ['model', 'الموديل (سوزوكي...)', 'text'], ['basis', 'حساب الإيجار', 'sel', ['شهري', 'يومي']], ['rate', 'قيمة الإيجار (ر.س)', 'num'], ['split', 'لو أكتر من مندوب على السيارة', 'sel', ['مقسوم بالتساوي', 'كل واحد كامل']], ['from', 'تاريخ بداية الإيجار', 'date'], ['lessor', 'مؤجّرة من (للعرض الداخلي)', 'text'], ['note', 'ملاحظات', 'text']],
+ERP.cars = { t: 'السيارات المؤجرة', f: [['plate', 'رقم اللوحة', 'text'], ['regto', 'مسجّلة باسم (شخص أو شركة)', 'text'], ['model', 'الموديل (سوزوكي...)', 'text'], ['basis', 'حساب الإيجار', 'sel', ['شهري', 'يومي']], ['rate', 'قيمة الإيجار (ر.س)', 'num'], ['from', 'تاريخ بداية الإيجار', 'date'], ['lessor', 'مؤجّرة من (للعرض الداخلي)', 'text'], ['note', 'ملاحظات', 'text']],
   title: function(o){ return (o.plate || 'بدون لوحة') + (o.model ? ' · ' + o.model : ''); },
-  card: function(o){ return '<div class="meta"><span class="tag ' + (o.regto ? 'ok' : 'mid') + '">' + (o.regto ? 'مسجّلة باسم: ' + esc(o.regto) : 'مسجّلة باسم: ناقص') + '</span></div><div class="meta"><span class="tag ' + (nz(o.rate) ? 'ok' : 'mid') + '">' + (nz(o.rate) ? n(nz(o.rate), 2) + ' ر.س ' + esc(o.basis || 'شهري') : 'الإيجار ناقص') + '</span><span>' + esc(o.split || 'مقسوم بالتساوي') + '</span>' + (o.from ? '<span>' + dstr(o.from) + '</span>' : '') + '</div>' + (o.note ? '<div class="sub">' + esc(o.note) + '</div>' : ''); },
+  card: function(o){ return '<div class="meta"><span class="tag ' + (o.regto ? 'ok' : 'mid') + '">' + (o.regto ? 'مسجّلة باسم: ' + esc(o.regto) : 'مسجّلة باسم: ناقص') + '</span></div><div class="meta"><span class="tag ' + (nz(o.rate) ? 'ok' : 'mid') + '">' + (nz(o.rate) ? n(nz(o.rate), 2) + ' ر.س ' + esc(o.basis || 'شهري') : 'الإيجار ناقص') + '</span><span>كل مندوب بيتحمل إيجار عربيته</span>' + (o.from ? '<span>' + dstr(o.from) + '</span>' : '') + '</div>' + (o.note ? '<div class="sub">' + esc(o.note) + '</div>' : ''); },
   sum: function(L){ var nr = L.filter(function(o){ return !nz(o.rate); }).length; return [[nr ? 'amb' : 'ok', n(L.length) + ' سيارة' + (nr ? ' · ' + n(nr) + ' بدون إيجار' : '')], ['mid', 'الأرقام معلومات داخل التطبيق ومش مربوطة بالراتب. شوف «إيجار السيارات الشهري» للحساب لكل مندوب.']]; } };
 ERP.carasg = { t: 'المندوب الشغال على السيارة', f: [['plate', 'رقم اللوحة', 'text'], ['courier', 'المندوب الشغال عليها (اسم كامل)', 'cour'], ['from', 'من تاريخ', 'date'], ['to', 'إلى تاريخ (فاضي = لسه معاه)', 'date'], ['note', 'ملاحظات', 'text']],
   title: function(o){ return (o.courier || 'بدون مندوب') + ' ← ' + (o.plate || ''); },
