@@ -583,7 +583,7 @@ function ivQrPanel(q){
   if (!q.ok) return '<div class="err noprint">الـQR مش اتولّد: ' + q.probs.map(esc).join('، ') + '</div>';
   var L = { 1: 'اسم البائع', 2: 'الرقم الضريبي', 3: 'وقت الإصدار', 4: 'الإجمالي بعد الضريبة', 5: 'قيمة الضريبة' };
   return '<div class="good noprint"><b>الـQR جاهز (صيغة هيئة الزكاة، ٥ حقول TLV بـ base64).</b> اللي هيظهر لما يتعمله مسح:<br>' + q.fields.map(function(x){ return esc(L[x[0]]) + ': <b dir="ltr" style="unicode-bidi:isolate">' + esc(x[1]) + '</b>'; }).join('<br>') + '<div class="sub" style="direction:ltr;word-break:break-all;margin-top:6px">' + esc(q.b64) + '</div></div>' +
-    '<div class="warn noprint">ده QR بصيغة هيئة الزكاة زي بتاع دفترة، لكن مش توقيع إلكتروني ولا ربط مع بوابة الهيئة. اسم البائع والرقم الضريبي لازم يطابقوا شهادة التسجيل الضريبي بالظبط.</div>' +
+    '<div class="warn noprint">ده QR بصيغة هيئة الزكاة زي بتاع دفترة، لكن مش توقيع إلكتروني ولا ربط مع بوابة الهيئة. اسم البائع والرقم الضريبي لازم يطابقوا شهادة التسجيل الضريبي بالظبط. ملاحظة: لو وصلك إشعار من هيئة الزكاة بدخول المرحلة الثانية (الربط والفوترة الإلكترونية)، هتحتاج أداة تدعمها، والفاتورة دي مش هتكفي وقتها.</div>' +
     '<div class="row noprint"><button class="btn primary" onclick="ivArchive()">إصدار الفاتورة وتثبيت الرقم (أرشيف داخل التطبيق)</button></div><div id="i_arc" class="noprint"></div>';
 }
 var SEED_LAST = { '310049316200003': 2, '314516611400003': 7, '312262312900003': 15 };
