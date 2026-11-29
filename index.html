@@ -2757,9 +2757,33 @@ function hsPaint(page, cfg, d){
         var v = o[c[0]]; if (c[0] === 'rider id' || c[0] === 'rider_id') { var nm = map[String(v)] || fm[String(v)] || ''; return '<td class="lk0"><b>' + esc(nm || 'مندوب غير معروف') + '</b><div class="cid">' + esc(cfg.noMask ? String(v) : maskId(String(v))) + '</div></td>'; }
         if (v == null || v === 'null' || v === '') return '<td><span class="miss2">ناقص</span></td>';
         return '<td>' + (typeof v === 'number' ? n(v, 2) : esc(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
-    $('view').innerHTML = head + sums + '<div class="gridw pw"><table class="pgrid"><thead><tr>' + th + '</tr></thead><tbody>' + (tr || '<tr><td colspan="9">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس. الأسماء من «بينات المندوب»، وأرقام المنصة بتظهر مقنّعة على الشاشة بس.</div>';
+    $('view').innerHTML = head + sums + '<div class="gridw pw"><table class="pgrid"><thead><tr>' + th + '</tr></thead><tbody>' + (tr || '<tr><td colspan="9">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس. الأسماء من «بينات المندوب»، وأرقام المنصة بتظهر مقنّعة على الشاشة بس.</div>'; if (page === 'quality') hsOldBtn();
   };
   if (rid && ids.length) srv('matchRiders', [ids], go2, function(){ go2({}); }); else go2({});
+}
+function hsOldBtn(){
+  var v = $('view'), b = document.createElement('div'); b.style.margin = '14px 0';
+  b.innerHTML = '<button class="btn" id="hsOldB" type="button">استيراد شهور الجودة القديمة من الشيت (مرة واحدة)</button><div class="sub" id="hsOldM">بينقل الشهور السابقة من تبويب «تقرير الجودة» للتخزين هنا. مبيكتبش في الشيت. الشهر الحالي بييجي من السحب.</div>';
+  v.appendChild(b);
+  g('hsOldB').onclick = function(){
+    var m = g('hsOldM'); m.textContent = 'جاري القراءة...';
+    srv('getQualitySheet', [], function(q){
+      var mons = {}, order = []; q.rows.forEach(function(r){ if (!mons[r.mo]) { mons[r.mo] = []; order.push(r.mo); } mons[r.mo].push(r); });
+      var MN = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 }, cur = '2026-11';
+      var cols = ['', 'Month', 'city_name', 'contract_name', 'rider_id', 'vehicle_type', 'total_verification_requests', 'successful_verification_requests', 'verification_success_rate', 'gross_orders', 'completed_orders', 'completed_orders_in_time', 'failed_orders_by_rider', 'on_time_delivery_score', 'fail_rate_score', 'final_delivery_quality_score', 'segment'];
+      var pc = function(x){ return x == null ? '' : (x * 100).toFixed(2) + '%'; }, nv = function(x){ return x == null ? '' : String(x); };
+      var todo = order.filter(function(k){ var p = k.split(/\s+/), mm = MN[p[0]]; if (!mm) return false; var key = p[1] + '-' + (mm < 10 ? '0' : '') + mm; return key < cur; });
+      if (!todo.length) { m.textContent = 'مفيش شهور قديمة في الشيت.'; return; }
+      var i = 0, done = 0, fails = 0;
+      var next = function(){
+        if (i >= todo.length) { m.textContent = 'تم استيراد ' + n(done) + ' شهر' + (fails ? ' وفشل ' + n(fails) : '') + '. افتح الصفحة تاني وهتلاقيهم في «نسخة سابقة».'; return; }
+        var k = todo[i++], p = k.split(/\s+/), mm = MN[p[0]], y = +p[1], last = new Date(y, mm, 0).getDate(), pd = function(x){ return x < 10 ? '0' + x : '' + x; };
+        var rows = mons[k].map(function(r, j){ return [(j + 1) + '.', k, '', '', r.id, r.veh || '', nv(r.vReq), nv(r.vOk), pc(r.vPct), nv(r.total), nv(r.done), nv(r.inTime), nv(r.fail), pc(r.onTime), pc(r.failScore), nv(r.score), r.cat || '']; });
+        srv('hsIngest', ['quality', y + '-' + pd(mm) + '-01', new Date().toISOString(), 'final', cols, rows, 'مستورد من الشيت (تقرير الجودة القديم)', y + '-' + pd(mm) + '-' + pd(last)], function(){ done++; m.textContent = 'تم ' + n(done) + ' من ' + n(todo.length); next(); }, function(){ fails++; next(); });
+      };
+      next();
+    }, function(e){ m.textContent = 'فشل: ' + (e.message || e); });
+  };
 }
 function maskId(s){ s = String(s || ''); return s.length > 4 ? '***' + s.slice(-3) : s; }
 </script>
