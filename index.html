@@ -207,6 +207,7 @@ var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساع�
   ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['month','قفل الشهر']]],
   ['تقارير هنقرستيشن',[['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
+  ['الموارد والمحاسبة',[['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند'],['perms','صلاحيات الأقسام']]],
   ['',[['docs','المستندات']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
 function nav(o){ if (document.body && document.body.classList) document.body.classList[o ? 'add' : 'remove']('nav-open'); }
@@ -248,6 +249,8 @@ function show(){
   if (S.tab === 'stmt') return rStmt();
   if (S.tab === 'recon') return rRecon();
   if (S.tab === 'asst') return rAsst();
+  if (ERP[S.tab]) return rErp(S.tab);
+  if (S.tab === 'perms') return rPerms();
   if (S.tab.indexOf('hs_') === 0) return rHsr(S.tab.slice(3));
   if (S.tab === 'sups') return S.sups ? rSups() : (loading(), srv('getSupervisors', [], function(d){ S.sups = d; rSups(); }));
   if (S.tab === 'talerts') return pgNeed(function(){ if (S.ta) return rTA(); srv('getTodayAlerts', [], function(d){ S.ta = d; rTA(); }); });
@@ -2468,6 +2471,86 @@ function asSend(){
   $('asBtn').disabled = true;
   srv('asstAsk', [t], function(){ $('asMsg').textContent = 'اتبعت. هيظهر الرد تحت.'; rAsst(); }, function(e){ $('asBtn').disabled = false; $('asMsg').textContent = String((e && e.message) || e); });
 }
+// ===== الموارد والمحاسبة البسيطة =====
+function dstr(iso){ if (!iso || !/^\d{4}-\d\d-\d\d$/.test(iso)) return iso ? String(iso) : ''; var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))); return WD_AR[d.getUTCDay()] + ' ' + iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4); }
+function tIso(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function dDiff(a, b){ return Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000); }
+function dTag(iso, lbl){ if (!iso) return '<span class="tag">' + lbl + ': ناقص</span>'; var k = dDiff(tIso(), iso), c = k < 0 ? 'bad' : k <= 30 ? 'mid' : 'ok'; return '<span class="tag ' + c + '">' + lbl + ': ' + dstr(iso) + (k < 0 ? ' (منتهي من ' + n(-k) + ' يوم)' : ' (باقي ' + n(k) + ' يوم)') + '</span>'; }
+function nz(x){ x = parseFloat(x); return isFinite(x) ? x : 0; }
+function eosCalc(o){
+  if (!o.hire) return null; var yrs = Math.max(0, dDiff(o.hire, tIso()) / 365.25), w = nz(o.basic) + nz(o.housing);
+  var term = yrs <= 5 ? 0.5 * w * yrs : 0.5 * w * 5 + w * (yrs - 5);
+  var rf = yrs < 2 ? 0 : yrs < 5 ? 1 / 3 : yrs < 10 ? 2 / 3 : 1;
+  var rate = yrs >= 5 ? 30 : 21, acc = yrs * rate, bal = acc - nz(o.leaveTaken);
+  return { yrs: yrs, w: w, term: term, resign: term * rf, accr: (yrs < 5 ? 0.5 : 1) * w / 12, leaveBal: bal, leaveVal: bal * (nz(o.basic) + nz(o.housing)) / 30 };
+}
+var ERP = {
+  empcost: { t: 'تكلفة الموظفين', f: [['name', 'الاسم (عربي كامل)', 'text'], ['hire', 'تاريخ التعيين', 'date'], ['contractEnd', 'نهاية العقد', 'date'], ['basic', 'الراتب الأساسي', 'num'], ['housing', 'بدل السكن', 'num'], ['other', 'بدلات أخرى', 'num'], ['insurance', 'التأمين الطبي (شهري)', 'num'], ['ticket', 'تذكرة السفر (سنوي)', 'num'], ['ticketDue', 'موعد التذكرة', 'date'], ['leaveTaken', 'أيام إجازة مأخوذة', 'num'], ['iqama', 'انتهاء الإقامة', 'date'], ['medical', 'انتهاء الفحص/الكارت الصحي', 'date'], ['insExp', 'انتهاء التأمين', 'date'], ['note', 'ملاحظات', 'text']],
+    title: function(o){ return o.name; },
+    card: function(o){ var e = eosCalc(o), mt = nz(o.basic) + nz(o.housing) + nz(o.other) + nz(o.insurance) + nz(o.ticket) / 12 + (e ? e.accr : 0);
+      return '<div class="meta">' + dTag(o.iqama, 'الإقامة') + dTag(o.medical, 'الصحي') + dTag(o.insExp, 'التأمين') + dTag(o.contractEnd, 'العقد') + dTag(o.ticketDue, 'التذكرة') + '</div>' +
+        '<div class="sub">الراتب ' + n(nz(o.basic) + nz(o.housing) + nz(o.other)) + ' ر.س · التأمين ' + n(nz(o.insurance)) + ' · التذكرة ' + n(nz(o.ticket)) + '/سنة</div>' +
+        (e ? '<div class="sub">مدة الخدمة ' + n(e.yrs, 1) + ' سنة · مكافأة نهاية الخدمة (إنهاء من الشركة) ' + n(e.term) + ' ر.س · (استقالة) ' + n(e.resign) + ' ر.س · رصيد الإجازة ' + n(e.leaveBal, 1) + ' يوم (' + n(e.leaveVal) + ' ر.س)</div>' : '<div class="sub"><span class="miss2">ناقص تاريخ التعيين</span></div>') +
+        '<div class="sol">التكلفة الشهرية الفعلية على المؤسسة ≈ ' + n(mt) + ' ر.س (راتب + تأمين + تذكرة/12 + استحقاق نهاية خدمة/12)</div>'; },
+    sum: function(L){ var t = 0, ac = 0; L.forEach(function(o){ var e = eosCalc(o); t += nz(o.basic) + nz(o.housing) + nz(o.other) + nz(o.insurance) + nz(o.ticket) / 12 + (e ? e.accr : 0); ac += e ? e.term : 0; }); return [['ok', n(L.length) + ' موظف · التكلفة الشهرية الإجمالية ≈ ' + n(t) + ' ر.س · إجمالي مكافآت نهاية الخدمة المستحقة لو انتهت الخدمة اليوم ≈ ' + n(ac) + ' ر.س'], ['mid', 'حساب نهاية الخدمة والإجازة تقدير استرشادي على نظام العمل السعودي (نصف شهر لأول 5 سنوات وشهر بعدها، والاستقالة بنسب 0 و1/3 و2/3 وكامل). راجع المحاسب قبل أي صرف.']]; } },
+  vexp: { t: 'مصروفات المركبات ومراكز التكلفة', f: [['date', 'التاريخ', 'date'], ['vehicle', 'المركبة (لوحة أو رمز)', 'text'], ['courier', 'المندوب (اختياري)', 'text'], ['type', 'النوع', 'sel', ['وقود', 'صيانة', 'مخالفات', 'تأمين', 'إيجار', 'غسيل', 'أخرى']], ['center', 'مركز التكلفة', 'text'], ['amount', 'المبلغ', 'num'], ['note', 'ملاحظات', 'text']],
+    title: function(o){ return (o.vehicle || 'بدون مركبة') + ' · ' + (o.type || ''); },
+    card: function(o){ return '<div class="meta"><span>' + dstr(o.date) + '</span>' + (o.courier ? '<span>' + esc(o.courier) + '</span>' : '') + (o.center ? '<span>مركز: ' + esc(o.center) + '</span>' : '') + '</div><div class="sub"><b>' + n(nz(o.amount), 2) + ' ر.س</b>' + (o.note ? ' · ' + esc(o.note) : '') + '</div>'; },
+    sum: function(L){ var t = 0, bv = {}, bt = {}, bc = {}; L.forEach(function(o){ var a = nz(o.amount); t += a; bv[o.vehicle || 'بدون مركبة'] = (bv[o.vehicle || 'بدون مركبة'] || 0) + a; bt[o.type || 'أخرى'] = (bt[o.type || 'أخرى'] || 0) + a; bc[o.center || 'بدون مركز'] = (bc[o.center || 'بدون مركز'] || 0) + a; });
+      function line(m){ return Object.keys(m).sort(function(a, b){ return m[b] - m[a]; }).map(function(k){ return esc(k) + ' ' + n(m[k]); }).join(' · '); }
+      return [['ok', 'الإجمالي ' + n(t) + ' ر.س (' + n(L.length) + ' بند)'], ['ok', 'حسب المركبة: ' + (line(bv) || '-')], ['ok', 'حسب النوع: ' + (line(bt) || '-')], ['ok', 'حسب مركز التكلفة: ' + (line(bc) || '-')]]; }, month: 'date' },
+  assets: { t: 'الأصول الثابتة (مبسّط)', f: [['name', 'الأصل', 'text'], ['cat', 'الفئة', 'sel', ['معدات', 'أثاث', 'أجهزة', 'مركبات', 'أخرى']], ['date', 'تاريخ الشراء', 'date'], ['cost', 'التكلفة', 'num'], ['life', 'العمر الافتراضي (سنوات)', 'num'], ['salvage', 'قيمة الخردة', 'num'], ['note', 'ملاحظات', 'text']],
+    title: function(o){ return o.name; },
+    calc: function(o){ var life = nz(o.life), c = nz(o.cost), s = nz(o.salvage); if (!o.date || !life) return null; var yrs = Math.max(0, dDiff(o.date, tIso()) / 365.25), dep = Math.min(c - s, (c - s) / life * yrs); return { yr: (c - s) / life, dep: dep, nbv: c - dep }; },
+    card: function(o){ var k = ERP.assets.calc(o); return '<div class="meta"><span>' + esc(o.cat || '') + '</span><span>' + dstr(o.date) + '</span></div><div class="sub">التكلفة ' + n(nz(o.cost)) + ' ر.س</div>' + (k ? '<div class="sol">إهلاك سنوي ' + n(k.yr) + ' · مجمّع ' + n(k.dep) + ' · القيمة الدفترية الآن ' + n(k.nbv) + ' ر.س (قسط ثابت)</div>' : '<div class="sub"><span class="miss2">ناقص تاريخ أو عمر افتراضي</span></div>'); },
+    sum: function(L){ var c = 0, nb = 0; L.forEach(function(o){ c += nz(o.cost); var k = ERP.assets.calc(o); nb += k ? k.nbv : nz(o.cost); }); return [['ok', n(L.length) + ' أصل · التكلفة ' + n(c) + ' ر.س · القيمة الدفترية الحالية ' + n(nb) + ' ر.س']]; } },
+  sand: { t: 'تسويات وأرقام سند (يدوي)', f: [['sandNo', 'رقم السند/المرجع', 'text'], ['date', 'التاريخ', 'date'], ['courier', 'المندوب/الجهة', 'text'], ['amount', 'المبلغ', 'num'], ['settled', 'الحالة', 'sel', ['مفتوح', 'تمت التسوية']], ['settleDate', 'تاريخ التسوية', 'date'], ['note', 'ملاحظات', 'text']],
+    title: function(o){ return 'سند ' + (o.sandNo || 'بدون رقم'); },
+    card: function(o){ return '<div class="meta"><span>' + dstr(o.date) + '</span><span>' + esc(o.courier || '') + '</span><span class="tag ' + (o.settled === 'تمت التسوية' ? 'ok' : 'mid') + '">' + esc(o.settled || 'مفتوح') + '</span>' + (o.settleDate ? '<span>' + dstr(o.settleDate) + '</span>' : '') + '</div><div class="sub"><b>' + n(nz(o.amount), 2) + ' ر.س</b>' + (o.note ? ' · ' + esc(o.note) : '') + '</div>'; },
+    sum: function(L){ var op = L.filter(function(o){ return o.settled !== 'تمت التسوية'; }); return [[op.length ? 'amb' : 'ok', n(op.length) + ' سند مفتوح بمبلغ ' + n(op.reduce(function(a, o){ return a + nz(o.amount); }, 0)) + ' ر.س'], ['mid', 'الأرقام بتتسجل يدوي هنا. مفيش ربط رسمي مع منصة سند.']]; } },
+  costctr: { t: 'مراكز التكلفة', f: [['name', 'اسم المركز', 'text'], ['note', 'وصف', 'text']], title: function(o){ return o.name; }, card: function(o){ return '<div class="sub">' + esc(o.note || '') + '</div>'; }, sum: function(L){ return [['ok', n(L.length) + ' مركز. اكتب اسم المركز في مصروفات المركبات.']]; } }
+};
+function erpCsv(c){ var cfg = ERP[c], L = S.erp[c] || []; var rows = [cfg.f.map(function(x){ return x[1]; })].concat(L.map(function(o){ return cfg.f.map(function(x){ return o[x[0]] == null ? '' : o[x[0]]; }); }));
+  var txt = '\ufeff' + rows.map(function(r){ return r.map(function(v){ v = String(v).replace(/"/g, '""'); return /[",\n]/.test(v) ? '"' + v + '"' : v; }).join(','); }).join('\r\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = c + '-' + tIso() + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function rErp(c){
+  S.erp = S.erp || {}; var cfg = ERP[c]; $('sub').textContent = cfg.t; loading();
+  srv('erpList', [c], function(d){ S.erp[c] = d.items; S.erpLv = d.level; erpPaint(c); }, function(e){ $('view').innerHTML = err(e); });
+}
+function erpPaint(c){
+  var cfg = ERP[c], all = S.erp[c] || [], wr = S.erpLv === 'write', L = all.slice();
+  var mon = (S.erpMon || {})[c] || ''; if (cfg.month && mon) L = L.filter(function(o){ return String(o.date || '').slice(0, 7) === mon; });
+  L.sort(function(a, b){ return String(b.date || b.hire || '').localeCompare(String(a.date || a.hire || '')) || (b.at || 0) - (a.at || 0); });
+  var sums = cfg.sum(L).map(function(x){ return '<div class="' + (x[0] === 'ok' ? 'good' : 'warn') + '" style="margin:6px 0">' + x[1] + '</div>'; }).join('');
+  var h = '<div class="row">' + (wr ? '<button class="btn primary" onclick="erpForm(\'' + c + '\')">+ إضافة</button>' : '') + '<button class="btn" onclick="erpCsv(\'' + c + '\')">تصدير CSV للمحاسبة</button></div>' + (wr ? '' : '<div class="warn">قراءة فقط لدورك.</div>');
+  if (cfg.month) h += '<label>الشهر (فاضي = الكل)</label><input type="month" value="' + esc(mon) + '" onchange="S.erpMon=S.erpMon||{};S.erpMon[\'' + c + '\']=this.value;erpPaint(\'' + c + '\')">';
+  h += sums + '<div id="erpF"></div>' + (L.length ? L.map(function(o){ return '<div class="card"><div class="top"><span class="name">' + esc(cfg.title(o)) + '</span>' + (wr ? '<span><button class="btn" onclick="erpForm(\'' + c + '\',\'' + o.id + '\')">تعديل</button> <button class="btn" onclick="erpDelete(\'' + c + '\',\'' + o.id + '\')">حذف</button></span>' : '') + '</div>' + cfg.card(o) + '</div>'; }).join('') : '<div class="empty">مفيش سجلات لسه</div>');
+  $('view').innerHTML = h;
+}
+function erpForm(c, id){
+  var cfg = ERP[c], o = id ? (S.erp[c] || []).filter(function(x){ return x.id === id; })[0] || {} : {};
+  var h = '<div class="card"><div class="name">' + (id ? 'تعديل' : 'إضافة') + ' · ' + esc(cfg.t) + '</div>' + cfg.f.map(function(f, i){
+    var v = o[f[0]] == null ? '' : o[f[0]], idn = 'ef' + i;
+    if (f[2] === 'sel') return '<label>' + f[1] + '</label><select id="' + idn + '"><option value=""></option>' + f[3].map(function(x){ return '<option' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>';
+    return '<label>' + f[1] + '</label><input id="' + idn + '" type="' + (f[2] === 'num' ? 'number' : f[2] === 'date' ? 'date' : 'text') + '"' + (f[2] === 'num' ? ' step="any" inputmode="decimal"' : '') + ' value="' + esc(v) + '">'; }).join('') +
+    '<div id="efM" class="sub"></div><div class="row"><button class="btn primary" id="efS" onclick="erpSaveF(\'' + c + '\',\'' + (id || '') + '\')">حفظ</button><button class="btn" onclick="erpPaint(\'' + c + '\')">إلغاء</button></div></div>';
+  $('erpF').innerHTML = h; $('erpF').scrollIntoView();
+}
+function erpSaveF(c, id){
+  var cfg = ERP[c], it = {}; cfg.f.forEach(function(f, i){ var v = $('ef' + i).value; it[f[0]] = f[2] === 'num' && v !== '' ? parseFloat(v) : v; }); if (id) it.id = id;
+  if (!String(it[cfg.f[0][0]] || it.date || '').trim() && !it.vehicle) { $('efM').textContent = 'اكتب البيانات الأساسية'; return; }
+  $('efS').disabled = true;
+  srv('erpSave', [c, it], function(){ rErp(c); }, function(e){ $('efS').disabled = false; $('efM').textContent = String((e && e.message) || e); });
+}
+function erpDelete(c, id){ if (!confirm('تأكيد الحذف؟')) return; srv('erpDel', [c, id], function(){ rErp(c); }, function(e){ alert(String((e && e.message) || e)); }); }
+function rPerms(){
+  $('sub').textContent = 'صلاحيات الأقسام'; if (!window.ME || ME.role !== 'owner') { $('view').innerHTML = '<div class="warn">للمالك فقط.</div>'; return; }
+  loading(); srv('erpPerms', [], function(d){
+    var P = d.perms || {}, cs = Object.keys(ERP), roles = [['manager', 'مدير'], ['supervisor', 'مشرف']];
+    $('view').innerHTML = '<div class="sub">المالك يشوف ويعدّل كل حاجة. حدد لكل دور: بدون، قراءة، أو كتابة. الافتراضي: بدون.</div>' + roles.map(function(r){ return '<div class="card"><div class="name">' + r[1] + '</div>' + cs.map(function(c){ var v = (P[r[0]] || {})[c] || 'none'; return '<label>' + esc(ERP[c].t) + '</label><select data-r="' + r[0] + '" data-c="' + c + '"><option value="none"' + (v === 'none' ? ' selected' : '') + '>بدون</option><option value="read"' + (v === 'read' ? ' selected' : '') + '>قراءة</option><option value="write"' + (v === 'write' ? ' selected' : '') + '>كتابة</option></select>'; }).join('') + '</div>'; }).join('') + '<div class="row"><button class="btn primary" onclick="permSave()">حفظ الصلاحيات</button></div><div id="pM" class="sub"></div>';
+  }, function(e){ $('view').innerHTML = err(e); });
+}
+function permSave(){ var P = {}; Array.prototype.forEach.call(document.querySelectorAll('select[data-r]'), function(s){ P[s.dataset.r] = P[s.dataset.r] || {}; P[s.dataset.r][s.dataset.c] = s.value; }); srv('erpSetPerms', [P], function(){ $('pM').textContent = 'اتحفظت'; }, function(e){ $('pM').textContent = String((e && e.message) || e); }); }
 function rRecon(){
   var q = S.recon = S.recon || { date: rcYesterday() };
   $('sub').textContent = 'تسوية ملف المنصة مع الشيت (قراءة بس، مفيش كتابة)';
