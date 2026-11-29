@@ -2555,24 +2555,23 @@ function rPerms(){
 function permSave(){ var P = {}; Array.prototype.forEach.call(document.querySelectorAll('select[data-r]'), function(s){ P[s.dataset.r] = P[s.dataset.r] || {}; P[s.dataset.r][s.dataset.c] = s.value; }); srv('erpSetPerms', [P], function(){ $('pM').textContent = 'اتحفظت'; }, function(e){ $('pM').textContent = String((e && e.message) || e); }); }
 function rCacc(){
   $('sub').textContent = 'حسابات المناديب وطلبات السلف';
-  if (!window.ME || ME.role === 'supervisor') { $('view').innerHTML = '<div class="warn">غير متاح لدورك.</div>'; return; }
-  var own = ME.role === 'owner'; loading();
-  var base = location.href.replace(/[?#].*$/, '').replace(/[^\/]*$/, '');
-  srv('advList', [], function(a){
-    var go2 = function(pins){
-      var ST = { new: ['في الانتظار', 'mid'], ok: ['موافقة مبدئية', 'ok'], no: ['مرفوض', 'bad'], paid: ['تم الصرف (يدوي)', 'ok'] };
-      var h = '<div class="sec">طلبات السلف</div><div class="sub">تسجيل طلبات بس. الصرف بيتم يدوي برا التطبيق، وبتحدد الحالة هنا.</div>' + (a.items.length ? a.items.map(function(x){ var st = ST[x.status] || ST.new;
-        return '<div class="card"><div class="top"><span class="name">' + esc(x.name) + '</span><span class="tag ' + st[1] + '">' + st[0] + '</span></div><div class="meta"><span>' + dstr(new Date(x.at).toISOString().slice(0, 10)) + '</span></div><div class="sub"><b>' + n(x.amount) + ' ر.س</b>' + (x.note ? ' · ' + esc(x.note) : '') + (x.reply ? ' · رد: ' + esc(x.reply) : '') + '</div>' +
-          (own ? '<div class="row"><button class="btn" onclick="advSetS(\'' + x.id + '\',\'ok\')">موافقة مبدئية</button><button class="btn" onclick="advSetS(\'' + x.id + '\',\'no\')">رفض</button><button class="btn" onclick="advSetS(\'' + x.id + '\',\'paid\')">تم الصرف</button></div>' : '') + '</div>'; }).join('') : '<div class="empty">مفيش طلبات</div>');
-      if (own && pins) h += '<div class="sec">أرقام المناديب السرية</div><div class="sub">كل مندوب بيدخل على رابطه برقم سري. الرقم بيظهر مرة واحدة بس عند التوليد، وإنت اللي تبلغه للمندوب بنفسك. التطبيق مش بيبعت حاجة.</div><div id="pinBox"></div>' + pins.rows.map(function(r, i){ return '<div class="card"><div class="top"><span class="name">' + esc(r.name) + '</span><span class="tag ' + (r.has ? 'ok' : 'mid') + '">' + (r.has ? 'مفعّل' : 'غير مفعّل') + '</span></div><div class="row"><button class="btn primary" onclick="pinGen(\'' + r.code + '\',' + i + ')">' + (r.has ? 'تغيير الرقم السري' : 'توليد رقم سري') + '</button><button class="btn" onclick="pinLink(\'' + r.code + '\')">نسخ رابط المندوب</button></div></div>'; }).join('');
-      $('view').innerHTML = h; S.cacc = { pins: pins, base: base };
-    };
-    if (own) srv('courPins', [], go2, function(e){ go2(null); }); else go2(null);
-  }, function(e){ $('view').innerHTML = err(e); });
+  if (!window.ME) { $('view').innerHTML = '<div class="warn">غير متاح لدورك.</div>'; return; }
+  var own = ME.role === 'owner', adv = ME.role === 'owner' || ME.role === 'manager'; loading();
+  var go = function(a, ac){
+    var ST = { new: ['في الانتظار', 'mid'], ok: ['موافقة مبدئية', 'ok'], no: ['مرفوض', 'bad'], paid: ['تم الصرف (يدوي)', 'ok'] };
+    var h = '';
+    if (a) h += '<div class="sec">طلبات السلف</div><div class="sub">تسجيل طلبات بس. الصرف بيتم يدوي برا التطبيق، وبتحدد الحالة هنا.</div>' + (a.items.length ? a.items.map(function(x){ var st = ST[x.status] || ST.new;
+      return '<div class="card"><div class="top"><span class="name">' + esc(x.name) + '</span><span class="tag ' + st[1] + '">' + st[0] + '</span></div><div class="meta"><span>' + dstr(new Date(x.at).toISOString().slice(0, 10)) + '</span></div><div class="sub"><b>' + n(x.amount) + ' ر.س</b>' + (x.note ? ' · ' + esc(x.note) : '') + (x.reply ? ' · رد: ' + esc(x.reply) : '') + '</div>' +
+        (own ? '<div class="row"><button class="btn" onclick="advSetS(\'' + x.id + '\',\'ok\')">موافقة مبدئية</button><button class="btn" onclick="advSetS(\'' + x.id + '\',\'no\')">رفض</button><button class="btn" onclick="advSetS(\'' + x.id + '\',\'paid\')">تم الصرف</button></div>' : '') + '</div>'; }).join('') : '<div class="empty">مفيش طلبات</div>');
+    h += '<div class="sec">حسابات المناديب</div><div class="sub">المندوب بيدخل برقم جواله ويعمل كلمة سر بنفسه (ويأكد بآخر 4 أرقام من الإقامة). «إعادة تعيين» بتمسح كلمة السر وهو بيعمل واحدة جديدة. التطبيق مش بيبعت حاجة.</div>';
+    h += ac.rows.map(function(r){ return '<div class="card"><div class="top"><span class="name">' + esc(r.name) + '</span><span class="tag ' + (r.has ? 'ok' : 'mid') + '">' + (r.has ? 'عنده حساب' : 'لسه') + '</span></div><div class="meta"><span style="direction:ltr">' + esc(r.phone || 'ما فيش رقم') + '</span></div>' + (r.has ? '<div class="row"><button class="btn" onclick="courResetS(this.dataset.n)" data-n="' + esc(r.name) + '">إعادة تعيين كلمة السر</button></div>' : '') + '</div>'; }).join('');
+    $('view').innerHTML = h;
+  };
+  var step = function(a){ srv('courAccts', [], function(ac){ go(a, ac); }, function(e){ $('view').innerHTML = err(e); }); };
+  if (adv) srv('advList', [], step, function(e){ $('view').innerHTML = err(e); }); else step(null);
 }
 function advSetS(id, st){ var r = st === 'no' ? (prompt('سبب الرفض (اختياري)') || '') : ''; srv('advSet', [id, st, r], function(){ rCacc(); }, function(e){ alert(String((e && e.message) || e)); }); }
-function pinGen(code, i){ if (!confirm('هيتولد رقم سري جديد والقديم هيتلغي. متأكد؟')) return; srv('courPin', [code], function(v){ $('pinBox').innerHTML = '<div class="card" style="border:2px solid #f78610"><div class="name">' + esc(v.name) + '</div><div class="sub">الرقم السري (بيظهر مرة واحدة):</div><div style="font-size:34px;font-weight:800;letter-spacing:6px;text-align:center;direction:ltr">' + esc(v.pin) + '</div><div class="sub">بلّغه للمندوب بنفسك، والرابط بتاعه من زر «نسخ رابط المندوب».</div></div>'; $('pinBox').scrollIntoView(); }, function(e){ alert(String((e && e.message) || e)); }); }
-function pinLink(code){ var u = ((S.cacc && S.cacc.base) || '') + 'c.html?c=' + code; if (navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ alert('اتنسخ الرابط'); }, function(){ prompt('انسخ الرابط', u); }); else prompt('انسخ الرابط', u); }
+function courResetS(nm){ if (!confirm('هتتمسح كلمة سر ' + nm + ' وهو يعمل واحدة جديدة. متأكد؟')) return; srv('courReset', [nm], function(){ alert('تم. المندوب يقدر يعمل كلمة سر جديدة.'); rCacc(); }, function(e){ alert(String((e && e.message) || e)); }); }
 function rRecon(){
   var q = S.recon = S.recon || { date: rcYesterday() };
   $('sub').textContent = 'تسوية ملف المنصة مع الشيت (قراءة بس، مفيش كتابة)';
