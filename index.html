@@ -214,7 +214,7 @@ var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساع�
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر']]],
   ['تقارير هنقرستيشن',[['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الموارد والمحاسبة',[['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند'],['perms','صلاحيات الأقسام']]],
-  ['السيارات والموارد البشرية',[['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['hrrec','سجلات الموارد البشرية'],['subs','المندوب البديل والعمولة'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة']]],
+  ['السيارات والموارد البشرية',[['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['hrrec','سجلات الموارد البشرية'],['subs','المندوب البديل والعمولة'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة'],['cocour','مناديب الشركات']]],
   ['تطبيق المندوب',[['cacc','حسابات المناديب والسلف']]],
   ['',[['docs','المستندات']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
@@ -243,6 +243,7 @@ function go(t){ if (t === 'track') t = 'live'; S.invlog = t === 'invlog'; S.tab 
 function show(){
   if (coBlocked()) return;
   if (S.tab === 'rent') return rRent();
+  if (S.tab === 'cocour') return rCoCour();
   if (S.tab === 'ximp') return rXimp();
   if (S.tab === 'dash') return S.dash ? rDash() : loadDash();
   if (S.tab === 'cperf') return S.pg ? rPerf() : loadPerf();
@@ -2623,6 +2624,27 @@ var COS = [['', 'المندوب المثالي'], ['asora', 'طريق الاسط
 function coName(k){ for (var i = 0; i < COS.length; i++) if (COS[i][0] === k) return COS[i][1]; return ''; }
 function coCur(){ try { return localStorage.getItem('mg_co') || ''; } catch (e) { return ''; } }
 function coMatch(o){ return String(o.co || '') === coCur(); }
+var COC_PROPOSED = [['علاء', 'asora'], ['الشاذلي', 'asora'], ['محمد جلال', 'asora'], ['محمود طلعت سليمان', 'badr']];
+function cocLoad(cb){ srv('erpList', ['cocour'], function(d){ S.cocItems = d.items || []; S.cocour = {}; S.cocItems.forEach(function(x){ S.cocour[x.courier] = x.co || ''; }); cb(); }, function(e){ S.cocour = {}; S.cocItems = []; cb(); }); }
+function cocSave(name, co, cb, bad){ var ex = (S.cocItems || []).filter(function(x){ return x.courier === name; })[0], it = { courier: name, co: co }; if (ex) it.id = ex.id; srv('erpSave', ['cocour', it], cb, bad || function(e){ alert(String((e && e.message) || e)); }); }
+function rCoCour(){
+  $('sub').textContent = 'مناديب الشركات (تخزين داخل التطبيق، مفيش كتابة في الشيت)'; loading();
+  cocLoad(function(){
+    var names = Object.keys(S.ids || {}).filter(function(k){ return k.indexOf('__') !== 0; }).sort(), pend = [], bad = [];
+    COC_PROPOSED.forEach(function(p){ var m = names.filter(function(x){ return x === p[0] || x.indexOf(p[0]) === 0; }); if (m.length === 1) { if (String(S.cocour[m[0]] || '') !== p[1]) pend.push([m[0], p[1]]); } else bad.push(p[0] + (m.length ? ' (' + m.length + ' تطابق)' : ' (مش موجود)')); });
+    var h = '<div class="sub">الشركة بتتحدد لكل مندوب جوه التطبيق بس. الشيت والراتب ما بيتغيروش. أي مندوب مالوش شركة هنا يتحسب على المندوب المثالي.</div>';
+    if (pend.length || bad.length) h += '<div class="card"><div class="name">التوزيع المقترح (راجعه وأكّد)</div>' + pend.map(function(x){ return '<div class="meta"><span>' + esc(x[0]) + '</span><span class="tag mid">' + esc(coName(x[1])) + '</span></div>'; }).join('') + (bad.length ? '<div class="warn">أسماء مش متطابقة بوضوح: ' + esc(bad.join('، ')) + '</div>' : '') + (pend.length ? '<div class="row"><button class="btn primary" id="cocA" onclick="cocApply()">تأكيد وحفظ التوزيع</button></div>' : '') + '<div id="cocM" class="sub"></div></div>';
+    h += names.map(function(nm, i){ var co = String(S.cocour[nm] || ''); return '<div class="card"><div class="name">' + esc(nm) + '</div><div class="meta"><span class="tag ' + (co ? 'mid' : 'ok') + '">' + esc(coName(co) || 'المندوب المثالي') + '</span></div>' + (co ? '<div class="row"><button class="btn" onclick="cocMove(' + i + ')">نقل لمؤسسة المندوب المثالي</button></div>' : '') + '</div>'; }).join('');
+    $('view').innerHTML = h; S.cocNames = names;
+  });
+}
+function cocMove(i){ var nm = S.cocNames[i]; cocSave(nm, '', function(){ rCoCour(); }); }
+function cocApply(){
+  var b = $('cocA'); if (b) b.disabled = true; var L = [];
+  COC_PROPOSED.forEach(function(p){ var m = Object.keys(S.ids || {}).filter(function(x){ return x.indexOf('__') !== 0 && (x === p[0] || x.indexOf(p[0]) === 0); }); if (m.length === 1 && String(S.cocour[m[0]] || '') !== p[1]) L.push([m[0], p[1]]); });
+  var step = function(){ var x = L.shift(); if (!x) return rCoCour(); cocSave(x[0], x[1], function(){ S.cocour[x[0]] = x[1]; var e = (S.cocItems || []).filter(function(y){ return y.courier === x[0]; })[0]; if (!e) { cocLoad(step); } else step(); }, function(er){ if (b) b.disabled = false; $('cocM').textContent = String((er && er.message) || er); }); };
+  step();
+}
 function coSet(v){ try { localStorage.setItem('mg_co', v); } catch (e) { } S.erp = {}; show(); }
 function coSync(){
   var s = document.getElementById('cosel'); if (!s) return;
@@ -2638,7 +2660,7 @@ function coBlocked(){
   return true;
 }
 function coBar(c){ var v = $('view'); if (!v || document.getElementById('cobar')) return; var d = document.createElement('div'); d.id = 'cobar'; d.className = 'sub'; d.style.cssText = 'background:#e8f3f5;padding:6px 10px;border-radius:8px;margin-bottom:8px'; d.textContent = 'الشركة: ' + coName(c) + ' (بياناتها منفصلة)'; v.insertBefore(d, v.firstChild); }
-function courNames(){ var o = []; try { Object.keys(S.ids || {}).forEach(function(k){ if (k.indexOf('__') !== 0) o.push(k); }); } catch (e) { } return o.sort(); }
+function courNames(){ var o = []; try { Object.keys(S.ids || {}).forEach(function(k){ if (k.indexOf('__') !== 0 && (!S.cocour || String(S.cocour[k] || '') === coCur())) o.push(k); }); } catch (e) { } return o.sort(); }
 function rentDays(a, mon){ /* عدد أيام تقاطع التكليف مع الشهر YYYY-MM */
   var y = +mon.slice(0, 4), m = +mon.slice(5, 7), ms = Date.UTC(y, m - 1, 1), me = Date.UTC(y, m, 0), dim = new Date(me).getUTCDate();
   var f = a.from ? Date.parse(a.from) : ms, t = a.to ? Date.parse(a.to) : me; if (isNaN(f)) f = ms; if (isNaN(t)) t = me;
@@ -2759,6 +2781,7 @@ function erpPaint(c){
   $('view').innerHTML = h;
 }
 function erpForm(c, id){
+  if (!S.cocour && !S.cocBusy) { S.cocBusy = 1; return cocLoad(function(){ S.cocBusy = 0; erpForm(c, id); }); }
   var cfg = ERP[c], o = id ? (S.erp[c] || []).filter(function(x){ return x.id === id; })[0] || {} : {};
   var h = '<div class="card"><div class="name">' + (id ? 'تعديل' : 'إضافة') + ' · ' + esc(cfg.t) + '</div>' + cfg.f.map(function(f, i){
     var v = o[f[0]] == null ? '' : o[f[0]], idn = 'ef' + i;
