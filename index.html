@@ -1940,7 +1940,8 @@ function parseStatement(sheets){ // sheets: { name: rows[][] }
 }
 
 
-function rStmt(){
+function rStmt(){ rStmt0(); hsQualFill('stmt'); }
+function rStmt0(){
   var q = S.stm || { files: [] };
   $('sub').textContent = 'معاينة كشف المنصة (قراءة بس، مفيش كتابة في الشيت)';
   var fx2 = function(v){ return v == null ? '<span class="miss2">ناقص</span>' : n(Math.round(v * 100) / 100); };
@@ -2694,7 +2695,7 @@ var HSR = {
   quality: { t: 'جودة التوصيل (تراكمي الشهر)', cols: [['rider_id', 'المندوب'], ['gross_orders', 'إجمالي الطلبات'], ['completed_orders', 'المكتملة'], ['completed_orders_in_time', 'في الوقت'], ['on_time_delivery_score', 'الالتزام بالوقت'], ['verification_success_rate', 'نجاح التحقق'], ['final_delivery_quality_score', 'درجة الجودة'], ['segment', 'الفئة']], num: ['on_time_delivery_score', 'final_delivery_quality_score'],
     lv: function(o){ return o.segment === 'E' ? 'red' : o.segment === 'D' ? 'amb' : ''; }, sort: function(a, b){ return String(b.segment).localeCompare(String(a.segment)) || a.on_time_delivery_score - b.on_time_delivery_score; },
     sum: function(r){ var c = {}; r.forEach(function(o){ c[o.segment] = (c[o.segment] || 0) + 1; }); var k = Object.keys(c).sort(); return [[c.E ? 'red' : 'ok', 'توزيع الفئات: ' + k.map(function(x){ return x + ' = ' + n(c[x]); }).join(' · ') + (c.A || c.B ? '' : ' (مفيش A أو B)')]]; } },
-  actions: { t: 'الإجراءات المطلوبة', cols: [['activity date', 'التاريخ'], ['rider id', 'المندوب'], ['issue ar', 'المشكلة'], ['required action ar', 'الإجراء المطلوب']], lv: function(){ return 'red'; },
+  actions: { t: 'الإجراءات المطلوبة', cols: [['activity date', 'التاريخ'], ['rider id', 'المندوب'], ['issue ar', 'المشكلة'], ['required action ar', 'الإجراء المطلوب'], ['__act', 'الصورة والإرسال']], lv: function(){ return 'red'; },
     sum: function(r){ return [[r.length ? 'red' : 'ok', r.length ? n(r.length) + ' إجراء مطلوب' : 'مفيش إجراءات مطلوبة']]; } },
   distance: { t: 'مسافة المناديب', cols: [['rider id', 'المندوب'], ['total km', 'إجمالي كم'], ['payable km', 'كم المدفوع'], ['avg km', 'متوسط كم'], ['completed deliveries', 'الطلبات المكتملة']], num: ['total km', 'payable km', 'avg km', 'completed deliveries'],
     lv: function(o){ return o['total km'] === 0 && o['completed deliveries'] > 0 ? 'red' : o['total km'] === 0 ? 'amb' : ''; }, sort: function(a, b){ return a['total km'] - b['total km']; },
@@ -2713,8 +2714,8 @@ var HSR = {
   riders: { t: 'أداء المناديب (الجدول الرئيسي)', cols: [['rider id', 'المندوب'], ['working days', 'أيام العمل'], ['actual working hours', 'ساعات فعلية'], ['avg. working hours/ day', 'متوسط ساعات/يوم'], ['attendance rate', 'الحضور'], ['no shows', 'غياب بدون إذن'], ['completed deliveries', 'المكتملة'], ['cancelled deliveries', 'الملغاة'], ['declined deliveries', 'المرفوضة']], num: ['working days', 'actual working hours', 'avg. working hours/ day', 'no shows', 'completed deliveries', 'cancelled deliveries', 'declined deliveries'],
     lv: function(o){ return o['avg. working hours/ day'] > 0 && o['avg. working hours/ day'] < 8 ? 'red' : o['avg. working hours/ day'] > 0 && o['avg. working hours/ day'] < 11 ? 'amb' : ''; }, sort: function(a, b){ return a['avg. working hours/ day'] - b['avg. working hours/ day']; },
     sum: function(r){ var t = r.reduce(function(a, o){ return a + (o['completed deliveries'] || 0); }, 0), lo = r.filter(function(o){ return o['avg. working hours/ day'] > 0 && o['avg. working hours/ day'] < 11; }).length; return [[lo ? 'amb' : 'ok', n(r.length) + ' مندوب، ' + n(t) + ' طلب مكتمل، ' + n(lo) + ' تحت 11 ساعة/يوم']]; } },
-  photos: { t: 'صور التحقق (قائمة)', cols: [['created at', 'وقت التقاط الصورة'], ['rider id', 'المندوب']], noMask: 1, lv: function(){ return ''; },
-    sum: function(r){ var ids = {}; r.forEach(function(o){ ids[o['rider id']] = 1; }); return [['ok', n(r.length) + ' صورة لعدد ' + n(Object.keys(ids).length) + ' مندوب. الصور نفسها بتتشاف من تقرير هنقرستيشن، مش بتتخزن هنا.']]; } }
+  photos: { t: 'صور التحقق (قائمة)', cols: [['created at', 'وقت التقاط الصورة'], ['rider id', 'المندوب'], ['__photo', 'الصورة']], noMask: 1, lv: function(){ return ''; },
+    sum: function(r){ var ids = {}; r.forEach(function(o){ ids[o['rider id']] = 1; }); return [['ok', n(r.length) + ' صورة لعدد ' + n(Object.keys(ids).length) + ' مندوب. الصور بتتحفظ هنا مع كل سحب وبتظهر جنب كل صف. الصف اللي مفيهوش صورة بيظهر «الصورة لسه ما اتسحبتش». الصور للمالك بس ومش بتطلع في أي تصدير.']]; } }
 };
 function hsNorm(h){ return String(h || '').toLowerCase().replace(/[▼▲]/g, '').replace(/\d+\s*$/, '').trim(); }
 function hsAgo(h){ if (h == null) return 'لسه ما اتسحبش'; if (h < 1) return 'من أقل من ساعة'; if (h < 48) return 'من ' + n(Math.round(h)) + ' ساعة'; return 'من ' + n(Math.round(h / 24)) + ' يوم'; }
@@ -2727,7 +2728,7 @@ function rHsr(page){
     loading(); return srv('hsList', [], function(d){
       var lab = { wallet: 'المحفظة', quality: 'جودة التوصيل', actions: 'الإجراءات المطلوبة', distance: 'المسافة', absence: 'الحضور والغياب', newriders: 'مناديب جدد', blockers: 'عوائق التفعيل', equipment: 'المعدات', invoices: 'الفواتير', daily: 'الأداء اليومي', photos: 'صور التحقق', riders: 'أداء المناديب' };
       $('view').innerHTML = '<div class="warn">البيانات هنا بتتحدث كل ما يتسحب التقرير من هنقرستيشن (مفيش ربط لحظي). لو عدّى أكتر من 24 ساعة من غير سحب بيظهر تحذير. أرقام اليوم الحالي ممكن تكون مؤقتة لحد ما هنقرستيشن تحدّث بياناتها.</div><div style="overflow:auto"><table><tr><th>التقرير</th><th>تاريخ البيانات</th><th>الحالة</th><th>آخر سحب</th><th>الصفوف</th></tr>' +
-        d.pages.map(function(p){ return '<tr><td><a href="#" onclick="go(\'hs_' + p.page + '\');return false">' + lab[p.page] + '</a></td><td>' + (p.has ? esc(p.dataDate) + (p.dateTo ? ' → ' + esc(p.dateTo) : '') : '-') + '</td><td>' + (p.has ? hsBadge(p.status) : '-') + '</td><td>' + (p.has ? (p.ageH > 24 ? '<span class="tag bad">' + hsAgo(p.ageH) + '</span>' : hsAgo(p.ageH)) : '<span class="miss2">ناقص</span>') + '</td><td>' + (p.has ? n(p.rows) : '-') + '</td></tr>'; }).join('') + '</table></div>';
+        d.pages.map(function(p){ return '<tr><td><a href="#" onclick="go(\'hs_' + p.page + '\');return false">' + lab[p.page] + '</a></td><td>' + (p.has ? esc(p.dataDate) + (p.dateTo ? ' → ' + esc(p.dateTo) : '') : '-') + '</td><td>' + (p.has ? hsBadge(p.status) : '-') + '</td><td>' + (p.has ? (p.ageH > 24 ? '<span class="tag bad">' + hsAgo(p.ageH) + '</span>' : hsAgo(p.ageH)) : '<span class="miss2">ناقص</span>') + '</td><td>' + (p.has ? n(p.rows) : '-') + '</td></tr>'; }).join('') + '</table></div>'; hsQualFill('hs_all');
     }, function(e){ $('view').innerHTML = '<div class="warn">' + esc(e.message || e) + '</div>'; });
   }
   var cfg = HSR[page]; if (!cfg) { $('view').innerHTML = '<div class="warn">تقرير غير معروف</div>'; return; }
@@ -2754,10 +2755,11 @@ function hsPaint(page, cfg, d){
     var tr = rows.map(function(o){
       var lv = cfg.lv ? cfg.lv(o) : '';
       return '<tr' + (lv === 'red' ? ' style="background:#fbe4e1"' : lv === 'amb' ? ' style="background:#fff1d6"' : '') + '>' + cfg.cols.map(function(c){
+        if (c[0].indexOf('__') === 0) return hsExtraCell(page, c[0], o);
         var v = o[c[0]]; if (c[0] === 'rider id' || c[0] === 'rider_id') { var nm = map[String(v)] || fm[String(v)] || ''; return '<td class="lk0"><b>' + esc(nm || 'مندوب غير معروف') + '</b><div class="cid">' + esc(cfg.noMask ? String(v) : maskId(String(v))) + '</div></td>'; }
         if (v == null || v === 'null' || v === '') return '<td><span class="miss2">ناقص</span></td>';
         return '<td>' + (typeof v === 'number' ? n(v, 2) : esc(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
-    $('view').innerHTML = head + sums + '<div class="gridw pw"><table class="pgrid"><thead><tr>' + th + '</tr></thead><tbody>' + (tr || '<tr><td colspan="9">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس. الأسماء من «بينات المندوب»، وأرقام المنصة بتظهر مقنّعة على الشاشة بس.</div>'; if (page === 'quality') hsOldBtn();
+    $('view').innerHTML = head + sums + '<div class="gridw pw"><table class="pgrid"><thead><tr>' + th + '</tr></thead><tbody>' + (tr || '<tr><td colspan="9">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس. الأسماء من «بينات المندوب»، وأرقام المنصة بتظهر مقنّعة على الشاشة بس.</div>'; if (page === 'quality') hsOldBtn(); if (page === 'photos' || page === 'actions') hsExtraRun(page);
   };
   if (rid && ids.length) srv('matchRiders', [ids], go2, function(){ go2({}); }); else go2({});
 }
@@ -2784,6 +2786,106 @@ function hsOldBtn(){
       next();
     }, function(e){ m.textContent = 'فشل: ' + (e.message || e); });
   };
+}
+function hsQualFill(tab){
+  if (!window.ME || ME.role !== 'owner') return;
+  srv('hsGet', ['quality', ''], function(d){
+    if (S.tab !== tab) return;
+    var sn = d.snap; var v = $('view'); if (!v || g('qcard')) return;
+    var box = document.createElement('div'); box.id = 'qcard'; box.className = 'card'; v.appendChild(box);
+    if (!sn) { box.innerHTML = '<div class="sec">جودة التوصيل (من سحب المنصة)</div><div class="sub">لسه مفيش بيانات جودة. بتظهر بعد أول سحب.</div>'; return; }
+    var idx = {}; sn.columns.forEach(function(c, i){ if (idx[String(c).toLowerCase().trim()] === undefined) idx[String(c).toLowerCase().trim()] = i; });
+    var gv = function(r, k){ var i = idx[k]; return i === undefined ? '' : r[i]; };
+    var rows = sn.rows.filter(function(r){ return gv(r, 'rider_id'); });
+    var ids = rows.map(function(r){ return String(gv(r, 'rider_id')); });
+    var draw = function(map){
+      map = map || {}; var fm = map.__former || {};
+      var num = function(x){ var f = parseFloat(String(x).replace(/[%,]/g, '')); return isFinite(f) ? f : null; };
+      rows.sort(function(a, b){ return (num(gv(b, 'final_delivery_quality_score')) || 0) - (num(gv(a, 'final_delivery_quality_score')) || 0); });
+      var cell = function(x){ return x === '' || x == null || x === 'null' ? '<span class="miss2">ناقص</span>' : esc(x); };
+      var low = 0;
+      var tr = rows.map(function(r, i){
+        var id = String(gv(r, 'rider_id')), nm = map[id] || fm[id] || '', ot = num(gv(r, 'on_time_delivery_score')), bad = ot != null && ot < 90;
+        if (bad) low++;
+        return '<tr' + (bad ? ' style="background:#fbe4e1"' : '') + '><td>' + n(i + 1) + '</td><td style="text-align:right"><b>' + esc(nm || 'مندوب غير معروف') + '</b><div class="cid">' + esc(maskId(id)) + '</div></td><td>' + cell(gv(r, 'final_delivery_quality_score')) + '</td><td>' + cell(gv(r, 'on_time_delivery_score')) + '</td><td>' + cell(gv(r, 'fail_rate_score')) + '</td><td>' + cell(gv(r, 'verification_success_rate')) + '</td><td>' + cell(gv(r, 'segment')) + '</td></tr>';
+      }).join('');
+      box.innerHTML = '<div class="sec">جودة التوصيل (من سحب المنصة)</div><div class="meta"><span><b>' + esc(sn.dataDate) + (sn.dateTo ? ' → ' + esc(sn.dateTo) : '') + '</b></span><span>' + hsBadge(sn.status) + '</span><span>' + n(rows.length) + ' مندوب</span>' + (low ? '<span class="tag bad">' + n(low) + ' تحت ٩٠٪ في الموعد</span>' : '') + '</div>' +
+        '<div style="overflow:auto"><table class="pgrid"><thead><tr><th>#</th><th>المندوب</th><th>درجة الجودة</th><th>الالتزام بالوقت</th><th>درجة الفشل</th><th>نجاح التحقق</th><th>الفئة</th></tr></thead><tbody>' + (tr || '<tr><td colspan="7">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس من سحب المنصة. الأسماء من «بينات المندوب» والأرقام مقنّعة على الشاشة بس.</div>';
+    };
+    if (ids.length) srv('matchRiders', [ids], draw, function(){ draw({}); }); else draw({});
+  }, function(){});
+}
+var PH_ = { idx: null, cache: {}, q: [], run: 0 };
+function phParse(s){
+  var m = String(s || '').replace(/[\u202f\u00a0]/g, ' ').match(/([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{4})(?:,? (\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm]))?/); if (!m) return null;
+  var MN = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 }, mo = MN[m[1].toLowerCase()]; if (!mo) return null;
+  var p2 = function(x){ return (x < 10 ? '0' : '') + x; }, d = m[3] + '-' + p2(mo) + '-' + p2(+m[2]), t = '';
+  if (m[4]) { var h = +m[4] % 12; if (/p/i.test(m[7])) h += 12; t = p2(h) + ':' + m[5] + ':' + (m[6] || '00'); }
+  return { d: d, t: t };
+}
+function phKey(rid, ts){ var p = phParse(ts); return p && p.t ? String(rid).trim() + '|' + p.d + ' ' + p.t : ''; }
+function phKeyAlt(k){ return k.length > 16 ? k.slice(0, 16) : k; }
+function phHas(k){ if (!PH_.idx || !k) return ''; if (PH_.idx[k]) return k; var s = k.slice(0, 16); return PH_.idx[s] || ''; }
+function phLoad(k, cb){
+  if (PH_.cache[k]) return cb(PH_.cache[k]);
+  PH_.q.push([k, cb]); phPump();
+}
+function phPump(){
+  if (PH_.run >= 2 || !PH_.q.length) return;
+  var it = PH_.q.shift(); PH_.run++;
+  srv('hsPhotoGet', [it[0]], function(d){ PH_.run--; PH_.cache[it[0]] = 'data:image/jpeg;base64,' + d.b64; it[1](PH_.cache[it[0]]); phPump(); }, function(){ PH_.run--; it[1](''); phPump(); });
+  phPump();
+}
+function phBig(src){
+  var o = document.createElement('div'); o.setAttribute('style', 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;align-items:center;justify-content:center');
+  o.innerHTML = '<img src="' + src + '" style="max-width:96vw;max-height:92vh;border-radius:10px">'; o.onclick = function(){ o.remove(); }; document.body.appendChild(o);
+}
+function phThumb(el, k){
+  el.innerHTML = '<span class="sub">جاري تحميل الصورة...</span>';
+  phLoad(k, function(src){
+    if (!src) { el.innerHTML = '<span class="miss2">تعذر تحميل الصورة</span>'; return; }
+    el.innerHTML = '<img src="' + src + '" style="width:72px;height:96px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid #ccc" alt="">';
+    el.firstChild.onclick = function(){ phBig(src); };
+  });
+}
+function hsExtraCell(page, col, o){
+  if (col === '__photo') return '<td><div class="phc" data-k="' + esc(phKey(o['rider id'], o['created at'])) + '"><span class="miss2">الصورة لسه ما اتسحبتش</span></div></td>';
+  var ar = o['issue ar'] || '', en = o['issue'] || '', aar = o['required action ar'] || '', aen = o['required action'] || '', ad = phParse(o['activity date']);
+  return '<td><div class="phc" data-rid="' + esc(o['rider id']) + '" data-d="' + esc(ad ? ad.d : '') + '"></div><button class="btn phs" type="button" data-rid="' + esc(o['rider id']) + '" data-d="' + esc(ad ? ad.d : '') + '" data-ar="' + esc(ar) + '" data-en="' + esc(en) + '" data-aar="' + esc(aar) + '" data-aen="' + esc(aen) + '">ابعت للمندوب في تطبيقه</button></td>';
+}
+function hsExtraRun(page){
+  if (!window.ME || ME.role !== 'owner') return;
+  var go = function(){
+    var sent = []; try { sent = JSON.parse(localStorage.getItem('ph_sent') || '[]'); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll('.phc'), function(el){
+      var k = el.getAttribute('data-k');
+      if (k !== null) { var h = phHas(k); if (h) phThumb(el, h); return; }
+      var rid = el.getAttribute('data-rid'), d = el.getAttribute('data-d'), ks = [];
+      Object.keys(PH_.idx).forEach(function(x){ var a2 = x.split('|'); if (a2[0] === rid && d && a2[1].slice(0, 10) === d) ks.push(x); });
+      ks.sort(); el.setAttribute('data-pk', ks.length === 1 ? ks[0] : '');
+      if (!ks.length) { el.innerHTML = '<span class="miss2">مفيش صورة في نفس اليوم</span>'; return; }
+      el.innerHTML = (ks.length > 1 ? '<div class="sub">' + n(ks.length) + ' صور في نفس اليوم. اضغط «اختار» تحت الصورة اللي تتبعت.</div>' : '') + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + ks.map(function(k){ return '<div class="phw" data-k="' + esc(k) + '" style="text-align:center"><div class="pht"></div>' + (ks.length > 1 ? '<button type="button" class="btn phsel" style="padding:2px 8px;font-size:12px">اختار</button><div class="sub" style="font-size:11px">' + esc(k.split("|")[1].slice(11, 16)) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+      Array.prototype.forEach.call(el.querySelectorAll('.phw'), function(w){
+        phThumb(w.querySelector('.pht'), w.getAttribute('data-k'));
+        var sb = w.querySelector('.phsel'); if (sb) sb.onclick = function(){ Array.prototype.forEach.call(el.querySelectorAll('.phw'), function(x){ x.style.outline = ''; }); w.style.outline = '3px solid #1b8a5a'; el.setAttribute('data-pk', w.getAttribute('data-k')); };
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('button.phs'), function(b){
+      var sk = [b.getAttribute('data-rid'), b.getAttribute('data-d'), b.getAttribute('data-en')].join('|');
+      if (sent.indexOf(sk) >= 0) { b.textContent = 'اتبعت للمندوب'; b.disabled = true; return; }
+      b.onclick = function(){
+        var nm = ''; try { nm = b.closest('tr').querySelector('td b').textContent; } catch (e) {}
+        var pk = ''; try { pk = b.parentNode.querySelector('.phc').getAttribute('data-pk') || ''; } catch (e) {}
+        if (!confirm('تبعت المخالفة دي لـ ' + (nm || 'المندوب') + ' جوه تطبيقه (مع إشعار)؟' + (pk ? '\nمعاها الصورة.' : '\nمن غير صورة. لو في صور كتير اختار واحدة الأول.'))) return;
+        b.disabled = true; b.textContent = 'جاري الإرسال...';
+        srv('cNoticeSend', [b.getAttribute('data-rid'), b.getAttribute('data-ar'), b.getAttribute('data-en'), b.getAttribute('data-aar'), b.getAttribute('data-aen'), pk], function(){
+          sent.push(sk); try { localStorage.setItem('ph_sent', JSON.stringify(sent)); } catch (e) {} b.textContent = 'اتبعت للمندوب';
+        }, function(e){ b.disabled = false; b.textContent = 'ابعت للمندوب في تطبيقه'; alert('ما اتبعتش: ' + (e.message || e)); });
+      };
+    });
+  };
+  if (PH_.idx) return go();
+  srv('hsPhotoIdx', [], function(d){ PH_.idx = {}; (d.items || []).forEach(function(i){ PH_.idx[i.k] = i.k; }); go(); }, function(){ PH_.idx = {}; go(); });
 }
 function maskId(s){ s = String(s || ''); return s.length > 4 ? '***' + s.slice(-3) : s; }
 </script>
