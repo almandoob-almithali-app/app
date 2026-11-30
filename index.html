@@ -122,6 +122,15 @@ input[type=date],input[type=number],input[type=text],select,textarea{border-colo
 .dst{text-align:center;font-weight:700;font-size:12px}.dst.dl{background:#e6f4f1;color:#0e6b5c}.dst.dp{background:#fdecea;color:#a23b2f}.dst.dn{background:#fff6dd;color:#7a5b00}
 .strow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid #eef1f2}.strow>span:first-child{flex:1;min-width:140px}.strow select,.strow input{max-width:100%}
 .sect{margin:10px 0}.sect>summary{cursor:pointer;font-weight:700;padding:10px 12px;background:#e9f1f3;border-radius:10px;color:#173f4a}.cfr{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #eef1f2}.cfr:first-child{border-top:0}
+@media(max-width:899px){
+.paper{padding:10px}
+.paper .ks{grid-template-columns:repeat(3,1fr)}
+.paper .ks div{border:0.75px solid #000}
+.paper .ks div b{font-size:15px}.paper .ks div span{font-size:10px}
+.paper th,.paper td{font-size:11.5px;padding:2px 3px}
+.paper h3{font-size:12.5px}
+.paper .hd h2{font-size:16px}
+}
 </style>
 <style>
 #lvmap{height:52vh;min-height:280px;border-radius:12px;background:#e9eef0}#lvbar{display:none}#lvOpen{margin-top:8px}.lvfs#lvcard{position:fixed;inset:0;z-index:9000;margin:0;border-radius:0;padding:0;background:#fff;display:flex;flex-direction:column;border:0}.lvfs #lvmap{flex:1;height:auto;min-height:0;border-radius:0}.lvfs #lvbar{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #dde3e5;flex-wrap:wrap}.lvfs #lvbar .sub{margin:0;flex:1;min-width:140px}.lvfs #lvOpen{display:none}#lvbar select{width:auto;padding:6px;border-radius:8px;border:1px solid #ccc}#lg{position:fixed;inset:0;background:#f3f5f6;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl}
@@ -242,7 +251,7 @@ function dtag(key){ return '<span class="tag ' + (key === 'alert' ? 'alert-t' : 
 function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' + n(-d.days) + ' يوم' : 'باقي ' + n(d.days) + ' يوم'; }
 
 var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساعد']]],
-  ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
+  ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['att','الحضور والانصراف'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
   ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا (جاهزية)']]],
   ['إدخال البيانات (نسخة التطبيق · تشغيل موازي)',[['nday','تسجيل اليوم (كل المناديب)'],['ndaily','سجل الأداء اليومي'],['nadv','السلف'],['nded','الخصومات'],['nvio','المخالفات'],['ninc','الحوافز'],['nphone','خصم الجوال'],['ncmp','مقارنة بالشيت']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر']]],
@@ -305,6 +314,7 @@ function show(){
   if (S.tab.indexOf('hs_') === 0) return rHsr(S.tab.slice(3));
   if (S.tab === 'sups') return S.sups ? rSups() : (loading(), srv('getSupervisors', [], function(d){ S.sups = d; rSups(); }));
   if (S.tab === 'talerts') return pgNeed(function(){ if (S.ta) return rTA(); srv('getTodayAlerts', [], function(d){ S.ta = d; rTA(); }); });
+  if (S.tab === 'att') return loadAtt();
   if (S.tab === 'alerts') return loadAlerts();
   if (S.tab === 'docs') return S.docs ? rDocs() : loadDocs();
   if (S.tab === 'entry') return S.entry ? rEntry() : loadEntry();
@@ -2497,14 +2507,17 @@ function trkDraw(){
   var el = document.getElementById('trkbar');
   if (!el) { el = document.createElement('div'); el.id = 'trkbar'; el.style.cssText = 'position:sticky;top:0;z-index:50;padding:0 8px'; document.body.insertBefore(el, document.body.firstChild); }
   var dis = trkJ('trkd'), shown = trkLast.filter(function(x){ return dis.indexOf(x.id) < 0; });
-  el.innerHTML = shown.map(function(x){ return '<div style="margin:6px 0;padding:10px 12px;border-radius:12px;background:#fff1ef;border:2px solid #c4251a;display:flex;gap:8px;align-items:center;font-weight:700"><span style="flex:1">⚠ ' + (x.test ? '(تجريبي) ' : '') + esc(x.nick || x.name) + ' · ' + (x.kind === 'stopped' ? 'أوقف مشاركة الموقع' : 'انقطعت إشارة الموقع') + ' منذ ' + n(x.mins) + ' د</span><button class="btn" data-t="' + esc(x.id) + '">تمام</button></div>'; }).join('');
+  el.innerHTML = shown.map(function(x){ return '<div style="margin:6px 0;padding:10px 12px;border-radius:12px;background:#fff1ef;border:2px solid #c4251a;display:flex;gap:8px;align-items:center;font-weight:700"><span style="flex:1">⚠ ' + (x.test ? '(تجريبي) ' : '') + esc(x.nick || x.name) + ' · ' + (x.kind === 'attout' ? (x.reason === 'lost' ? 'سجل انصراف بسبب انقطاع الموقع' : 'سجل انصراف يدوي') : x.kind === 'attin' ? 'سجل حضور' : x.kind === 'stopped' ? 'أوقف مشاركة الموقع' : 'انقطعت إشارة الموقع') + ' منذ ' + n(x.mins) + ' د</span><button class="btn" data-t="' + esc(x.id) + '">تمام</button></div>'; }).join('');
   Array.prototype.forEach.call(el.querySelectorAll('button[data-t]'), function(b){ b.onclick = function(){ trkAdd('trkd', b.getAttribute('data-t')); trkDraw(); }; });
   var an = trkJ('trkn'), fresh = shown.filter(function(x){ return an.indexOf(x.id) < 0; });
-  fresh.forEach(function(x){ trkAdd('trkn', x.id); try { if (window.Notification && Notification.permission === 'granted') new Notification('تتبع المناديب', { body: (x.nick || x.name) + (x.kind === 'stopped' ? ' أوقف مشاركة الموقع' : ' انقطعت إشارة الموقع') }); } catch (e) {} });
+  fresh.forEach(function(x){ trkAdd('trkn', x.id); try { if (window.Notification && Notification.permission === 'granted') new Notification('تتبع المناديب', { body: (x.nick || x.name) + (x.kind === 'attout' ? ' سجل انصراف' : x.kind === 'attin' ? ' سجل حضور' : x.kind === 'stopped' ? ' أوقف مشاركة الموقع' : ' انقطعت إشارة الموقع') }); } catch (e) {} });
   if (fresh.length) trkBeep();
 }
 function trkPoll(){ if (!window.ME || !AUTHTOK || document.hidden) return; srv('trkAlerts', [], function(d){ trkLast = d.items || []; trkDraw(); }, function(){}); }
 setTimeout(trkPoll, 6000); setInterval(trkPoll, 120000);
+var APPV = null, updShown = false;
+function vPoll(){ if (!window.ME || !AUTHTOK) return; fetch('v.txt?x=' + Date.now()).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){ t = (t || '').trim(); if (!t) return; if (APPV === null) { APPV = t; return; } if (t !== APPV) { if (document.hidden) { try { location.reload(); } catch (e) {} return; } if (updShown) return; updShown = true; var b = document.createElement('div'); b.style.cssText = 'position:fixed;bottom:14px;left:14px;right:14px;z-index:9999;background:#2a7183;color:#fff;padding:12px 16px;border-radius:12px;font-weight:800;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 4px 16px #0006'; b.innerHTML = '<span>في نسخة جديدة من التطبيق جاهزة</span><button class="btn primary" style="background:#f78610;border-color:#f78610" onclick="location.reload()">تحديث دلوقتي</button>'; document.body.appendChild(b); } }).catch(function(){}); }
+setTimeout(vPoll, 20000); setInterval(vPoll, 600000);
 document.addEventListener('click', function once(){ document.removeEventListener('click', once); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} });
 function alCfgDraw(){
   var el = document.getElementById('lvalert'); if (!el || !window.ME || ME.role !== 'owner') return;
@@ -5698,6 +5711,81 @@ var qrcode = function() {
 }(function () {
     return qrcode;
 }));
+
+/* ---------- الحضور والانصراف (موظفين الإدارة) ---------- */
+var attG = null;
+function loadAtt(){ loading(); S.attMsg = S.attMsg || ''; S.attErr = S.attErr || ''; srv('attCtx', [], function(c){ S.attc = c; if (window.ME && ME.role === 'owner') { srv('attLog', [S.attFrom || '', S.attTo || ''], function(l){ S.attl = l; rAtt(); }, function(e){ S.attl = { rows: [], office: null }; S.attErr = e; rAtt(); }); } else rAtt(); }); }
+function rAtt(){
+  var c = S.attc || {}, mine = c.mine || [], isO = window.ME && ME.role === 'owner';
+  $('sub').textContent = 'تسجيل حضور وانصراف موظفين الإدارة من نطاق المكتب';
+  var last = mine.length ? mine[mine.length - 1].kind : '';
+  var h = (S.attMsg ? '<div class="good">' + esc(S.attMsg) + '</div>' : '') + (S.attErr ? '<div class="err">' + esc(S.attErr) + '</div>' : '');
+  h += '<div class="card"><div style="font-weight:800;margin-bottom:4px">حضوري النهارده' + (c.today ? ' (' + esc(dayAr(c.today) || c.today) + ')' : '') + '</div>' +
+    '<div class="sub">التسجيل لازم يكون من جوه نطاق المكتب' + (c.office && c.office.approx ? ' (موقع المكتب الحالي تقريبي لحد ما المالك يثبته)' : '') + ' وبصورة سيلفي لحظة التسجيل.</div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn primary" id="attIn"' + (last === 'in' ? ' disabled' : '') + '>تسجيل حضور</button><button class="btn" id="attOut"' + (last !== 'in' ? ' disabled' : '') + '>تسجيل انصراف</button></div>' +
+    '<div id="attLive"></div>' +
+    (mine.length ? '<table style="margin-top:8px"><tr><th>الحدث</th><th>الوقت</th><th>المسافة من المكتب</th></tr><tbody>' + mine.map(function(x){ return '<tr><td>' + (x.kind === 'in' ? 'حضور' : 'انصراف') + '</td><td>' + esc(new Date(x.ts).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })) + '</td><td>' + (x.dist == null ? '—' : n(x.dist) + ' متر') + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="sub" style="margin-top:6px">مفيش تسجيلات النهارده لحد دلوقتي.</div>') + '</div>';
+  if (isO && c.office) {
+    var l = S.attl || { rows: [] }, of = l.office || {};
+    h += '<div class="card"><div style="font-weight:800;margin-bottom:4px">إعدادات المكتب (للمالك)</div>' +
+      '<div class="sub">الحالة: <b>' + (c.office.approx ? 'دبوس تقريبي — يُفضل تثبيته من جوه المكتب' : 'مثبت من الموقع الفعلي') + '</b>' + (of.lat ? ' · الإحداثيات: ' + Number(of.lat).toFixed(6) + ', ' + Number(of.lng).toFixed(6) : '') + '</div>' +
+      '<div class="row" style="margin-top:6px;align-items:center"><span>نصف قطر النطاق (متر):</span><input id="attRad" type="number" min="25" max="1000" value="' + (c.office.radius || 100) + '" style="width:90px"><button class="btn" id="attSetOffice">تثبيت الموقع من مكاني الحالي</button></div>' +
+      '<div class="sub">التثبيت بياخد إحداثيات جهازك الحالية — نفذه وانت جوه المكتب.</div></div>';
+    h += '<div class="card"><div style="font-weight:800;margin-bottom:4px">سجل الحضور</div>' +
+      '<div class="row noprint" style="align-items:center"><span>من</span><input type="date" id="attFrom" value="' + esc(S.attFrom || '') + '"><span>إلى</span><input type="date" id="attTo" value="' + esc(S.attTo || '') + '"><button class="btn" id="attRef">عرض</button></div>' +
+      (l.rows && l.rows.length ? '<div class="gridw"><table><thead><tr><th>التاريخ</th><th>الوقت</th><th>الفئة</th><th>الاسم</th><th>الحدث</th><th>المسافة (م)</th><th>الدقة (م)</th><th>السبب</th></tr></thead><tbody>' + l.rows.map(function(r){ return '<tr><td>' + esc(dayAr(r.d) || r.d) + '</td><td>' + esc(r.tm) + '</td><td>' + esc(r.cat) + '</td><td style="text-align:right"><b>' + esc(r.name) + '</b></td><td>' + esc(r.ev) + '</td><td>' + (r.dist == null ? '—' : n(r.dist)) + '</td><td>' + (r.acc == null ? '—' : n(r.acc)) + '</td><td>' + esc(r.reason || '') + (r.pk ? ' <a href="#" class="attPh" data-k="' + esc(r.pk) + '">صورة</a>' : '' ) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="sub">لا توجد سجلات في الفترة المحددة.</div>') + '</div>';
+  }
+  $('view').innerHTML = h;
+  S.attMsg = ''; S.attErr = '';
+  var bi = document.getElementById('attIn'); if (bi) bi.onclick = function(){ attGo('in'); };
+  var bo = document.getElementById('attOut'); if (bo) bo.onclick = function(){ attGo('out'); };
+  var so = document.getElementById('attSetOffice'); if (so) so.onclick = attSetOfficeGo;
+  var rf = document.getElementById('attRef'); if (rf) rf.onclick = function(){ S.attFrom = document.getElementById('attFrom').value; S.attTo = document.getElementById('attTo').value; loadAtt(); };
+  Array.prototype.forEach.call(document.querySelectorAll('.attPh'), function(a2){ a2.onclick = function(ev){ ev.preventDefault(); srv('attPhoto', [a2.getAttribute('data-k')], function(d){ var w = window.open('', '_blank'); if (w) w.document.write('<img src="data:image/jpeg;base64,' + d.b64 + '" style="max-width:100%">'); }, function(e){ alert(e); }); }; });
+}
+function attGps(cb){
+  if (!navigator.geolocation) return cb('المتصفح ده مش بيدعم تحديد الموقع');
+  var done = false;
+  var to = setTimeout(function(){ if (!done) { done = true; cb('تعذر تحديد الموقع في الوقت المناسب — شغل الـGPS وجرب تاني'); } }, 22000);
+  navigator.geolocation.getCurrentPosition(function(p){ if (done) return; done = true; clearTimeout(to); cb(null, { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy || 0 }); }, function(){ if (done) return; done = true; clearTimeout(to); cb('لازم تسمح بمشاركة الموقع عشان تسجل — فعّل الإذن من إعدادات المتصفح وجرب تاني'); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+function attGo(kind){
+  var lv = document.getElementById('attLive'); if (!lv) return;
+  lv.innerHTML = '<div class="sub">بنحدد موقعك...</div>';
+  attGps(function(e, g){
+    if (e) { lv.innerHTML = '<div class="err">' + esc(e) + '</div>'; return; }
+    if (g.acc > 150) { lv.innerHTML = '<div class="err">دقة الموقع ضعيفة (حوالي ' + Math.round(g.acc) + ' متر). شغل الـGPS وقف في مكان مفتوح وجرب تاني.</div>'; return; }
+    attG = g; attCam(kind, lv);
+  });
+}
+function attCam(kind, lv){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { lv.innerHTML = '<div class="err">الكاميرا مش متاحة في المتصفح ده — صورة السيلفي مطلوبة للتسجيل.</div>'; return; }
+  lv.innerHTML = '<div class="sub">صوّر سيلفي واضحة، بعدين اضغط «التقاط وتسجيل»</div><video id="attV" autoplay playsinline style="width:100%;max-width:320px;border-radius:10px;background:#000"></video><div class="row" style="margin-top:6px"><button class="btn primary" id="attShot">التقاط وتسجيل</button><button class="btn" id="attCancel">إلغاء</button></div>';
+  var stream = null, v = document.getElementById('attV');
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }).then(function(st){ stream = st; v.srcObject = st; }).catch(function(){ lv.innerHTML = '<div class="err">الكاميرا مطلوبة للتسجيل — اسمح باستخدام الكاميرا وجرب تاني.</div>'; });
+  document.getElementById('attCancel').onclick = function(){ if (stream) stream.getTracks().forEach(function(t){ t.stop(); }); lv.innerHTML = ''; };
+  document.getElementById('attShot').onclick = function(){
+    if (!v.videoWidth) return;
+    var cv = document.createElement('canvas'), hgt = Math.round(v.videoHeight * 480 / v.videoWidth);
+    cv.width = 480; cv.height = hgt;
+    cv.getContext('2d').drawImage(v, 0, 0, 480, hgt);
+    if (stream) stream.getTracks().forEach(function(t){ t.stop(); });
+    var b64 = cv.toDataURL('image/jpeg', 0.7).split(',')[1];
+    lv.innerHTML = '<div class="sub">بنسجل...</div>';
+    srv('attPunch', [kind, attG.lat, attG.lng, attG.acc, b64], function(r){
+      S.attMsg = (kind === 'in' ? 'تم تسجيل حضورك' : 'تم تسجيل انصرافك') + ' بنجاح (على بعد ' + n(r.dist) + ' متر من المكتب).'; S.attErr = ''; loadAtt();
+    }, function(e){ S.attErr = e; S.attMsg = ''; rAtt(); });
+  };
+}
+function attSetOfficeGo(){
+  var rad = Math.round(Number(document.getElementById('attRad').value) || 100);
+  attGps(function(e, g){
+    if (e) { S.attErr = e; rAtt(); return; }
+    if (!confirm('هيتم تثبيت موقع المكتب على إحداثيات جهازك الحالية (' + g.lat.toFixed(6) + ', ' + g.lng.toFixed(6) + ') بنصف قطر ' + rad + ' متر. متأكد إنك جوه المكتب دلوقتي؟')) return;
+    srv('attSetOffice', [g.lat, g.lng, rad], function(){ S.attMsg = 'تم تثبيت موقع المكتب بنجاح.'; S.attErr = ''; loadAtt(); }, function(er){ S.attErr = er; S.attMsg = ''; rAtt(); });
+  });
+}
+
 </script>
 </body>
 </html>
