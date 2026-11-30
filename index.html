@@ -250,6 +250,8 @@ var DKEY = { expired: 'منتهي', alert: 'وقت التنبيه', soon: 'قر�
 function dtag(key){ return '<span class="tag ' + (key === 'alert' ? 'alert-t' : key) + '">' + DKEY[key] + '</span>'; }
 function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' + n(-d.days) + ' يوم' : 'باقي ' + n(d.days) + ' يوم'; }
 
+var SUP_NAT = { 'riyad@almandoob.app': 'آسيوي', 'ahmed.mojtaba@almandoob.app': 'آسيوي', 'badr@almandoob.app': 'عربي', 'mokrem@almandoob.app': 'عربي' };
+function supNat(){ return (window.ME && ME.role === 'supervisor' && ME.email) ? (SUP_NAT[String(ME.email).toLowerCase()] || null) : null; }
 var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساعد']]],
   ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['att','الحضور والانصراف'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
   ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا (جاهزية)']]],
@@ -732,10 +734,14 @@ function mShare(kind, i, share){ var c = kind === 'c' ? S.mcards[i] : S.scards[i
 function mSupCard(s){ var en = s.lang === 'EN', L = String(s.msg || '').split('\n').map(function(x){ return x.trim(); }).filter(Boolean); return { ltr: en, name: s.name, date: '', greet: L[0] || '', head: '', lines: [], tips: L.slice(1), close: '' }; }
 function rMsgs(){
   var g = S.pg, ta = S.ta, sp = S.sups;
-  ta.rows = ta.rows.filter(function(r){ return mCard(r).nOk > 0; }); S.mcards = ta.rows.map(mCard); S.scards = sp.sups.map(mSupCard);
-  $('sub').textContent = 'رسائل اليوم · ' + dayAr(ta.date);
+  var sn = supNat();
+  ta.rows = ta.rows.filter(function(r){ return mCard(r).nOk > 0; });
+  if (sn) { ta.rows = ta.rows.filter(function(r){ return r.nat === sn; }); sp.sups = sp.sups.filter(function(x){ return x.grp === sn; }); }
+  S.mcards = ta.rows.map(mCard); S.scards = sp.sups.map(mSupCard);
+  $('sub').textContent = 'رسائل اليوم · ' + dayAr(ta.date) + (sn ? ' · مجموعتك: ' + sn : '');
   var miss = '';
   var h = '<div class="warn">كل رسالة بتتجهز كصورة بلوجو المؤسسة. زر «مشاركة» بيفتح قايمة المشاركة (اختار واتساب والمندوب). مفيش حاجة بتتبعت من التطبيق. الحقول بتتاخد من الشيت بس، واللي مش موجود بيتكتب «ناقص» أو بيتشال: تقييم العميل ووقت فتح الشفت مش موجودين في الشيت دلوقتي. بيانات الأداء التفصيلية (إلغاء، رفض، حضور) من آخر يوم في سجل الأداء' + (S.mf && S.mf.logDate ? ' (' + dayAr(S.mf.logDate) + ')' : '') + '.</div><div class="row"><button class="btn" onclick="S.ta=S.sups=S.pg=S.mf=null;show()">تحديث</button></div>';
+  if (sn) h += '<div class="good">بتشوف رسائل مناديب مجموعتك بس (' + sn + '). كل رسالة بتتجهز كصورة بلوجو المؤسسة، ومفيش حاجة بتتبعت من التطبيق.</div>';
   h += '<div class="sec">رسائل المناديب (' + n(ta.rows.length) + ')</div>';
   h += ta.rows.length ? S.mcards.map(function(c, i){ var r = ta.rows[i], wl = r.wa ? String(r.wa).replace(/\?.*$/, '') : ''; return '<div class="card"><div class="top"><span class="name">' + esc(c.name) + '</span><span class="tag ' + (c.ltr ? 'mid' : 'ok') + '">' + (c.ltr ? 'إنجليزي' : 'عربي') + '</span></div><div class="meta">' + idTag(r.name) + '</div><div class="sub" style="white-space:pre-wrap' + (c.ltr ? ';direction:ltr;text-align:left' : '') + '">' + esc([c.greet, c.head].concat(c.lines.map(function(l){ return l.t; }), c.tips, [c.close]).join('\n')) + '</div><div class="row"><button class="btn primary" onclick="mShare(\'c\',' + i + ',true)">مشاركة كصورة</button><button class="btn" onclick="mShare(\'c\',' + i + ',false)">تنزيل الصورة</button>' + (wl ? '<a class="btn link" target="_blank" rel="noopener" href="' + esc(wl) + '">فتح محادثة واتساب</a>' : '<span class="miss2">ناقص رقم الهاتف</span>') + '</div></div>'; }).join('') : '<div class="good">مفيش حد تحت المطلوب النهارده.</div>';
   h += '<div class="sec">رسائل المشرفين</div>' + sp.sups.map(function(s, i){ var c = S.scards[i]; return '<div class="card"><div class="top"><span class="name">' + esc(s.name) + '</span><span class="tag mid">' + esc(s.grp) + (s.lang === 'EN' ? ' · إنجليزي' : ' · عربي') + '</span></div><div class="sub" style="white-space:pre-wrap' + (c.ltr ? ';direction:ltr;text-align:left' : '') + '">' + esc(s.msg) + '</div><div class="row"><button class="btn primary" onclick="mShare(\'s\',' + i + ',true)">مشاركة كصورة</button><button class="btn" onclick="mShare(\'s\',' + i + ',false)">تنزيل الصورة</button>' + (s.wa ? '<a class="btn link" target="_blank" rel="noopener" href="' + esc(String(s.wa).replace(/\?.*$/, '')) + '">فتح محادثة واتساب</a>' : '<span class="miss2">ناقص رقم المشرف</span>') + '</div></div>'; }).join('');
