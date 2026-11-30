@@ -2413,7 +2413,7 @@ function xlsx(ds){
 }
 function loadIds(){ srv('getCourierIds', [], function(o){ S.ids = o; if (!S.busy) { try { show(); } catch (e) { } } }, function(){}); }
 setTimeout(loadIds, 600);
-(function(){ var v = document.getElementById('view'); if (!v || !window.MutationObserver) return; new MutationObserver(function(){ clearTimeout(window.__xt); window.__xt = setTimeout(function(){ xBar(); try { fullAll(); } catch (e) { } try { lgPapers(); } catch (e) { } }, 80); }).observe(v, { childList: true }); })();
+window.__xbo = new MutationObserver(function(){ clearTimeout(window.__xt); window.__xt = setTimeout(function(){ xBar(); try { fullAll(); } catch (e) { } try { lgPapers(); } catch (e) { } }, 80); }); (function(){ var v = document.getElementById('view'); if (v && window.MutationObserver) window.__xbo.observe(v, { childList: true }); })();
 
 </script>
 
