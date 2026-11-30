@@ -287,7 +287,7 @@ function tabs(){ setTimeout(function(){ if (window.bellUpd) bellUpd(); }, 400);
   var cur = S.tab === 'inv' && S.invlog ? 'invlog' : S.tab, lab = '';
   var H = hidGet(), ed = !!S.navEdit, nh = Object.keys(H).length; S.navOpen = S.navOpen || {};
   var curG = ''; NAV.forEach(function(g){ g[1].forEach(function(t){ if (t[0] === cur) curG = g[0]; }); });
-  function itm(t, g){ if (t[0] === cur) lab = t[1]; var hid = H[t[0]] && t[0] !== cur; if (hid && !ed) return '';
+  function itm(t, g){ if (window.ME && ME.role === 'supervisor' && (t[0] === 'hs' || t[0].indexOf('hs_') === 0)) return ''; if (t[0] === cur) lab = t[1]; var hid = H[t[0]] && t[0] !== cur; if (hid && !ed) return '';
     var can = t[0] !== 'dash' && t[0] !== cur;
     return '<div style="display:flex;align-items:center;gap:4px' + (hid ? ';opacity:.5' : '') + '"><button class="nitem' + (t[0] === cur ? ' on' : '') + '" style="flex:1' + (g ? ';padding-right:26px;font-size:.93em' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</button>' + (ed && can ? '<button class="btn" style="padding:4px 8px;min-width:58px" onclick="hidTog(\'' + t[0] + '\')">' + (hid ? 'إظهار' : 'إخفاء') + '</button>' : '') + '</div>'; }
   $('side').innerHTML = '<div class="brandlg"><img src="' + LOGO + '" alt=""><div><div class="brand" style="padding:0;font-size:16px">مؤسسة المندوب المثالي</div></div></div><div class="brand-s">إدارة التشغيل · متابعة المناديب والمرتبات</div>' + NAV.filter(function(g){ return g[0] !== 'تقارير هنقرستيشن' || (window.ME && ME.role === 'owner'); }).map(function(g){
@@ -298,7 +298,7 @@ function tabs(){ setTimeout(function(){ if (window.bellUpd) bellUpd(); }, 400);
   }).join('') + '<div style="padding:10px 8px"><button class="btn" style="width:100%" onclick="S.navEdit=!S.navEdit;tabs()">' + (ed ? 'تم' : 'تعديل القايمة (إخفاء/إظهار)' + (nh ? ' · مخفي ' + nh : '')) + '</button></div>';
   $('ttl').textContent = lab || 'مؤسسة المندوب المثالي';
 }
-function go(t){ if (t === 'track') t = 'live'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
+function go(t){ if (t === 'track') t = 'live'; if (window.ME && ME.role === 'supervisor' && (t === 'hs' || String(t).indexOf('hs_') === 0)) t = 'dash'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
 function show(){
   if (coBlocked()) return;
   if (S.tab === 'vault') return rVault();
