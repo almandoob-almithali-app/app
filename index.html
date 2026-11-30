@@ -196,7 +196,7 @@ function idTag(nm){ if (!S.ids) return ''; var id = S.ids[String(nm || '').trim(
 function k(l, v){ return '<div class="kpi"><b>' + v + '</b><span>' + l + '</span></div>'; }
 function err(e){ return '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }
 var AUTHTOK = (function(){ try { return localStorage.getItem('mtk') || ''; } catch (e) { return ''; } })();
-function srv(fn, args, ok, bad){
+function srv0(fn, args, ok, bad){
   var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){
     if (e && e.message && String(e.message).indexOf('AUTH_REQUIRED') >= 0) { if (window.authShow) authShow(); return; }
     if (e && e.message && String(e.message).indexOf('PENDING') >= 0) { if (window.pendRecheck) pendRecheck(); return; }
@@ -204,6 +204,39 @@ function srv(fn, args, ok, bad){
   });
   r.api(AUTHTOK, fn, args || []);
 }
+
+var SC = { mem: {}, fly: {} };
+var SCTTL = { getDashboard: 45e3, getPerfGrid: 60e3, getCouriers: 60e3, getFleet: 90e3, getDocuments: 60e3, getPayroll: 60e3, getTodayAlerts: 45e3, getQualitySheet: 120e3, getSupervisors: 300e3, hsList: 90e3, hsGet: 120e3, getCourierIds: 300e3, getMsgFacts: 60e3, getMonthContext: 120e3, getDailyReport: 60e3, getHunSummary: 120e3 };
+var SCPERSIST = { getCourierIds: 36e5, getSupervisors: 6e5 };
+var SCWRITE = /^(commit|save|erp(Save|Bulk|Del|VaultSave)|alertCfgSet|locRevoke|locSetRoles|asstAsk|hsPhoto|hsIngest|cNotice|auth)/;
+function scClear(){ SC.mem = {}; try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('scp_') === 0) localStorage.removeItem(k); }); } catch (e) {} }
+function srv(fn, args, ok, bad){
+  var ttl = SCTTL[fn];
+  if (!ttl) { if (SCWRITE.test(fn)) scClear(); return srv0(fn, args, ok, bad); }
+  var key = fn + '|' + JSON.stringify(args || []), now = Date.now(), c = SC.mem[key];
+  if (c && now - c.t < ttl) { return setTimeout(function(){ ok && ok(JSON.parse(c.s)); }, 0); }
+  var pst = null;
+  if (SCPERSIST[fn]) { try { var p = JSON.parse(localStorage.getItem('scp_' + key) || 'null'); if (p && now - p.t < SCPERSIST[fn]) pst = p; } catch (e) {} }
+  var fresh = function(cbs){
+    if (SC.fly[key]) { SC.fly[key].push(cbs); return; }
+    SC.fly[key] = [cbs];
+    srv0(fn, args, function(d){
+      var s = JSON.stringify(d), L = SC.fly[key] || []; delete SC.fly[key];
+      SC.mem[key] = { t: Date.now(), s: s };
+      if (SCPERSIST[fn]) { try { localStorage.setItem('scp_' + key, JSON.stringify({ t: Date.now(), s: s })); } catch (e) {} }
+      L.forEach(function(x){ x.ok && x.ok(JSON.parse(s), s); });
+    }, function(e){ var L = SC.fly[key] || []; delete SC.fly[key]; L.forEach(function(x){ x.bad ? x.bad(e) : (x.ok || x.bad || function(){}); if (!x.bad) { try { $('view').innerHTML = err(e); } catch (q) {} } }); });
+  };
+  if (pst) {
+    setTimeout(function(){ ok && ok(JSON.parse(pst.s)); }, 0);
+    if (now - pst.t > ttl) fresh({ ok: function(d, s){ if (s !== pst.s && ok) ok(d); }, bad: function(){} });
+    else SC.mem[key] = { t: pst.t, s: pst.s };
+    return;
+  }
+  fresh({ ok: ok, bad: bad });
+}
+// تحميل مسبق: بيشتغل بالتوازي مع التحقق من الدخول عشان الصفحة الرئيسية تظهر أسرع
+(function(){ if (!AUTHTOK) return; setTimeout(function(){ try { srv('getDashboard', [], function(){}, function(){}); srv('getCourierIds', [], function(){}, function(){}); } catch (e) {} }, 0); })();
 var DKEY = { expired: 'منتهي', alert: 'وقت التنبيه', soon: 'قريب', ok: 'ساري', excluded: 'مستبعد', unknown: 'غير محدد', superseded: 'تم تجديده' };
 function dtag(key){ return '<span class="tag ' + (key === 'alert' ? 'alert-t' : key) + '">' + DKEY[key] + '</span>'; }
 function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' + n(-d.days) + ' يوم' : 'باقي ' + n(d.days) + ' يوم'; }
@@ -768,9 +801,9 @@ function rAbs(){
   var g = S.pg, L = absFlags(g); $('sub').textContent = 'غياب أو إجازة أو إيقاف أو أقل من 8 ساعات في أيام الخصم · ' + g.dates[0].label + ' إلى ' + g.dates[g.dates.length - 1].label;
   var by = {}; L.forEach(function(f){ (by[f.name] = by[f.name] || []).push(f); });
   var names = Object.keys(by).sort(function(a, b){ return by[b].length - by[a].length; });
-  $('view').innerHTML = '<div class="warn">القاعدة (من كلام سعيد): أي غياب أو إجازة أو إيقاف أو أقل من 8 ساعات في يوم خميس أو جمعة أو سبت، أو من 26 في الشهر إلى 2 في الشهر، بيتعلّم أحمر لأنه بينزل بخصم 500 ر.س. خارج الأيام دي مفيش خصم على أي إجازة. لازم تقرير مرضي أو سيك ليف قبل الرفع. الأيام دي مبنية على الأيام المدخلة في «متابعة الشهر»، وبتبدأ من أول يوم شغل للمندوب. اليوم اللي ساعاته أقل من 8 عليه وسم «لا يُحتسب عند المنصة» وعدّاد منفصل في الملخص. التطبيق مبيبعتش حاجة وما بيكتبش في الشيت.</div>' +
-    '<div class="kpis"><div class="kpi"><b>' + n(L.filter(function(f){ return f.h != null && f.h < 8; }).length) + '</b><span>منها أقل من 8 ساعات: لا يُحتسب عند المنصة</span></div><div class="kpi"><b>' + n(L.length) + '</b><span>يوم مندوب بخصم محتمل</span></div><div class="kpi"><b>' + n(names.length) + '</b><span>مندوب</span></div><div class="kpi"><b>' + n(L.length * 500) + '</b><span>ر.س خصم محتمل (500 لكل يوم)</span></div></div>' +
-    (names.length ? names.map(function(nm){ var a = by[nm]; return '<div class="card" style="border-right:6px solid #c4251a"><div class="top"><span class="name">' + esc(nm) + '</span><span class="tag bad">' + n(a.length) + ' يوم · ' + n(a.length * 500) + ' ر.س</span></div><div class="meta">' + idTag(nm) + '</div>' + a.map(function(f){ return '<div class="alr"><span>' + esc(f.date) + ' · ' + esc(f.why) + '</span><span class="tag bad">' + esc(f.kind) + (f.h != null ? ' (' + n(f.h, 1) + ' ساعة)' : '') + (f.st ? ' · ' + esc(f.st) : '') + '</span>' + (f.h != null && f.h < 8 ? '<span class="tag" style="background:#3b2a86;color:#fff">لا يُحتسب عند المنصة</span>' : '') + '</div>'; }).join('') + '</div>'; }).join('') : '<div class="good">مفيش أيام غياب أو ساعات ناقصة في أيام الخصم.</div>');
+  $('view').innerHTML = '<div class="warn">القاعدة: أي يوم غياب أو إجازة أو إيقاف في يوم خميس أو جمعة أو سبت، أو من يوم 26 في الشهر لحد يوم 2 في الشهر اللي بعده، هنقرستيشن بتخصم عليه 500 ر.س. واليوم اللي ساعاته أقل من 8 في الأيام دي بيتحسب يوم غياب كمان، وعليه نفس الخصم 500 ر.س. بيتعلّم أحمر. خارج الأيام دي مفيش خصم على أي إجازة. لازم تقرير مرضي أو سيك ليف قبل الرفع. الأيام دي مبنية على الأيام المدخلة في «متابعة الشهر»، وبتبدأ من أول يوم شغل للمندوب. اليوم اللي ساعاته أقل من 8 عليه وسم «يُحتسب غياب: خصم 500 ر.س» وعدّاد منفصل في الملخص. التطبيق مبيبعتش حاجة وما بيكتبش في الشيت.</div>' +
+    '<div class="kpis"><div class="kpi"><b>' + n(L.filter(function(f){ return f.h != null && f.h < 8; }).length) + '</b><span>منها أقل من 8 ساعات: بيتحسب غياب وعليه خصم 500 ر.س</span></div><div class="kpi"><b>' + n(L.length) + '</b><span>يوم مندوب بخصم محتمل</span></div><div class="kpi"><b>' + n(names.length) + '</b><span>مندوب</span></div><div class="kpi"><b>' + n(L.length * 500) + '</b><span>ر.س خصم محتمل (500 لكل يوم)</span></div></div>' +
+    (names.length ? names.map(function(nm){ var a = by[nm]; return '<div class="card" style="border-right:6px solid #c4251a"><div class="top"><span class="name">' + esc(nm) + '</span><span class="tag bad">' + n(a.length) + ' يوم · ' + n(a.length * 500) + ' ر.س</span></div><div class="meta">' + idTag(nm) + '</div>' + a.map(function(f){ return '<div class="alr"><span>' + esc(f.date) + ' · ' + esc(f.why) + '</span><span class="tag bad">' + esc(f.kind) + (f.h != null ? ' (' + n(f.h, 1) + ' ساعة)' : '') + (f.st ? ' · ' + esc(f.st) : '') + '</span>' + (f.h != null && f.h < 8 ? '<span class="tag" style="background:#3b2a86;color:#fff">يُحتسب غياب: خصم 500 ر.س</span>' : '') + '</div>'; }).join('') + '</div>'; }).join('') : '<div class="good">مفيش أيام غياب أو ساعات ناقصة في أيام الخصم.</div>');
 }
 function ivLog(){
   var f = S.ivf, due = ivDue(f), p = { company: f.company, no: Number(f.no), date: f.date, month: MONTHS_AR[+f.mon] + ' ' + f.year, qty: Number(f.qty) || 0, excl: Number(f.excl) || 0, vat: Number(f.vat) || 0, total: Number(f.total) || 0, paid: Number(f.paid) || 0, due: due };
@@ -1413,7 +1446,7 @@ function rDayRep(){
 /* ---------- لوحات جديدة (قراءة فقط): اليوم في نظرة، هدف 500، توقع الخصم ---------- */
 function stPatch(){
   var g = S.pg, d = S.dst; if (!g) return;
-  var OVN = 'محمد مبروك'.replace(/\s+/g, ''), OV1 = '2026-11-21', OV2 = '2026-11-26', OV3 = '2026-11-27'; /* إيقاف 21-26/11 وعودة للعمل من 27/11 (بتأكيد سعيد، التخزين داخل التطبيق فقط، مفيش كتابة على الشيت) */
+  var OVN = 'محمد مبروك'.replace(/\s+/g, ''), OV1 = '2026-11-21', OV2 = '2026-11-26', OV3 = '2026-11-27'; /* إيقاف 21-26/11 وعودة للعمل من 27/11 (مؤكد، التخزين داخل التطبيق فقط، مفيش كتابة على الشيت) */
   g.cs.forEach(function(c){ var a1 = String(fullNm(c.name)).replace(/\s+/g, ''), b1 = String(c.name).replace(/\s+/g, ''); if (a1.indexOf(OVN) !== 0 && b1.indexOf(OVN) !== 0) return; c.s = c.s || [];
     g.dates.forEach(function(x, jj){ if (x.iso >= OV1 && x.iso <= OV2) { if (!(c.o[jj] > 0) && !(c.h[jj] > 0)) c.s[jj] = { t: 'إيقاف', l: 'إيقاف' }; } else if (x.iso >= OV3) { c.s[jj] = null; } }); c.ovAct = 1; });
   if (!d || !d.extra || !d.extra.length) return; var j = g.dates.length - 1; if (g.dates[j].iso !== d.date) return;
@@ -2070,7 +2103,31 @@ function fullAll(){ var a = S.ids && S.ids.__alias, v = $('view'); if (!a || !v)
 function xv(v){ return v == null || v === '' ? 'ناقص' : v; }
 function xToday(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function xid(nm){ var i = S.ids && S.ids[String(nm || '').trim()]; return i || 'ناقص'; }
-function XD(){
+function XD(){ var d0 = XD0(); return d0 || xdFallback(); }
+
+var XD_SKIP = { vault: 1, perms: 1, asst: 1, live: 1, upload: 1, nday: 1, msgs: 1, cacc: 1, hs_photos: 1 };
+function xdFallback(){
+  try {
+    var v = $('view'); if (!v || XD_SKIP[S.tab]) return null;
+    var best = null, bn = 0;
+    [].forEach.call(v.querySelectorAll('table'), function(t){ if (t.closest('.xbar') || t.querySelector('input,select,textarea')) return; var r = t.querySelectorAll('tbody tr').length; if (r > bn) { bn = r; best = t; } });
+    if (!best || bn < 1) return null;
+    var txt = function(el){ var c = el.cloneNode(true); [].forEach.call(c.querySelectorAll('.cid,button,script,style'), function(x){ x.remove(); }); return (c.textContent || '').replace(/\s+/g, ' ').trim(); };
+    var hdr = [].map.call(best.querySelectorAll('thead th'), txt), keep = [];
+    hdr.forEach(function(x, i){ if (!/إقامة|هوية|iqama/i.test(x)) keep.push(i); });
+    var cols = hdr.filter(function(x, i){ return keep.indexOf(i) >= 0; });
+    var rows = [].map.call(best.querySelectorAll('tbody tr'), function(tr){ var q = [].map.call(tr.children, txt); return hdr.length === q.length ? q.filter(function(x, i){ return keep.indexOf(i) >= 0; }) : q; }).filter(function(r){ return r.some(function(x){ return x; }); });
+    if (!cols.length) { cols = rows[0].map(function(x, i){ return 'عمود ' + (i + 1); }); }
+    var w = Math.max(cols.length, rows.reduce(function(m, r){ return Math.max(m, r.length); }, 0));
+    while (cols.length < w) cols.push('');
+    rows = rows.map(function(r){ while (r.length < w) r.push(''); return r.slice(0, w); });
+    var ttl = ($('ttl') && $('ttl').textContent || '').trim(), sb = ($('sub') && $('sub').textContent || '').trim();
+    var ds = { title: ttl || 'تقرير', sub: sb, cols: cols, rows: rows };
+    if (w > 9) { ds.fs = w > 13 ? 8.5 : 10; ds.pad = 3; }
+    return ds;
+  } catch (e) { return null; }
+}
+function XD0(){
   var t = S.tab, r, ds = null;
   try {
     if (t === 'fleet' && S.fleet && S.fleet.found) {
@@ -2398,8 +2455,8 @@ function bar(){
   if (g('aUs')) { g('aUs').onclick = users; pendBadge(ME.pend || 0); }
 }
 function pendBadge(n){ var b = g('aBd'); if (!b) return; b.textContent = n; b.style.display = n > 0 ? 'inline-block' : 'none'; }
-function pendPoll(){ if (!window.ME || ME.role !== 'owner' || !AUTHTOK) return; call('authMe', [AUTHTOK], function(u){ if (u.role === 'owner') { var old = ME.pend || 0; ME.pend = u.pend || 0; pendBadge(ME.pend); if (ME.pend > old) { try { if (window.Notification && Notification.permission === 'granted') new Notification('طلب حساب جديد', { body: 'فيه ' + ME.pend + ' طلب في انتظار موافقتك' }); } catch (e) {} } } }, function(){}); }
-setInterval(pendPoll, 60000);
+function pendPoll(){ if (!window.ME || ME.role !== 'owner' || !AUTHTOK || document.hidden) return; call('authMe', [AUTHTOK], function(u){ if (u.role === 'owner') { var old = ME.pend || 0; ME.pend = u.pend || 0; pendBadge(ME.pend); if (ME.pend > old) { try { if (window.Notification && Notification.permission === 'granted') new Notification('طلب حساب جديد', { body: 'فيه ' + ME.pend + ' طلب في انتظار موافقتك' }); } catch (e) {} } } }, function(){}); }
+setInterval(pendPoll, 120000);
 function close(){ g('um').style.display = 'none'; }
 function pwForm(){
   g('umB').innerHTML = '<h2>تغيير كلمة سري</h2><label>الحالية</label><input id="pO" type="password"><label>الجديدة (8 أحرف على الأقل)</label><input id="pN" type="password"><div class="m" id="pM" style="color:#a23b2f;font-weight:700"></div><button class="p" id="pS">حفظ</button><button style="margin-top:8px;width:100%" onclick="document.getElementById(\'um\').style.display=\'none\'">إغلاق</button>';
@@ -2446,8 +2503,8 @@ function trkDraw(){
   fresh.forEach(function(x){ trkAdd('trkn', x.id); try { if (window.Notification && Notification.permission === 'granted') new Notification('تتبع المناديب', { body: (x.nick || x.name) + (x.kind === 'stopped' ? ' أوقف مشاركة الموقع' : ' انقطعت إشارة الموقع') }); } catch (e) {} });
   if (fresh.length) trkBeep();
 }
-function trkPoll(){ if (!window.ME || !AUTHTOK) return; srv('trkAlerts', [], function(d){ trkLast = d.items || []; trkDraw(); }, function(){}); }
-setTimeout(trkPoll, 6000); setInterval(trkPoll, 60000);
+function trkPoll(){ if (!window.ME || !AUTHTOK || document.hidden) return; srv('trkAlerts', [], function(d){ trkLast = d.items || []; trkDraw(); }, function(){}); }
+setTimeout(trkPoll, 6000); setInterval(trkPoll, 120000);
 document.addEventListener('click', function once(){ document.removeEventListener('click', once); try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} });
 function alCfgDraw(){
   var el = document.getElementById('lvalert'); if (!el || !window.ME || ME.role !== 'owner') return;
@@ -2703,7 +2760,7 @@ function rentPaint(){
   var mon = S.rentMon || tIso().slice(0, 7), R = rentCalc(mon), tot = 0;
   var rows = Object.keys(R.byC).sort().map(function(k){ var o = R.byC[k]; tot += o.amt; return '<tr><td style="text-align:right"><b>' + esc(k) + '</b></td><td>' + esc(Object.keys(o.cars).join(' ، ')) + '</td><td>' + n(o.days) + '</td><td><b>' + n(o.amt, 2) + '</b></td></tr>'; }).join('');
   var rows2 = Object.keys(R.byCar).sort().map(function(k){ var o = R.byCar[k]; return '<tr><td>' + esc(k) + '</td><td>' + esc(o.basis) + '</td><td>' + n(o.rent, 2) + '</td><td>' + n(o.maxC) + '</td><td><b>' + n(o.total, 2) + '</b></td></tr>'; }).join('');
-  $('view').innerHTML = '<div class="warn">الأرقام دي معلومات بس. مفيش خصم من الراتب ولا حاجة اتكتبت في الشيت. الربط بالراتب مقفول لحد ما سعيد يوافق بعد ما يشوف الأرقام قبل وبعد.</div>' +
+  $('view').innerHTML = '<div class="warn">الأرقام دي معلومات بس. مفيش خصم من الراتب ولا حاجة اتكتبت في الشيت. الربط بالراتب مقفول لحد ما تعتمده بعد ما تشوف الأرقام قبل وبعد.</div>' +
     '<label>الشهر</label><input type="month" value="' + esc(mon) + '" onchange="S.rentMon=this.value;rentPaint()">' +
     (R.warn.length ? '<div class="warn">' + R.warn.map(esc).join('<br>') + '</div>' : '') +
     '<div class="sec">إيجار كل مندوب · الإجمالي ' + n(tot, 2) + ' ر.س</div><div style="overflow:auto"><table class="pgrid"><thead><tr><th>المندوب</th><th>السيارة</th><th>الأيام</th><th>الإيجار (ر.س)</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">مفيش تكليفات في الشهر ده</td></tr>') + '</tbody></table></div>' +
@@ -2825,7 +2882,7 @@ function vtView(id){
   }, function(e){ ov.innerHTML = '<div class="err">' + esc(String((e && e.message) || e)) + '</div><button class="btn" id="vcl">إغلاق</button>'; $('vcl').onclick = close; });
 }
 
-var NWARN = '<div class="warn">دي نسخة التطبيق بس (تشغيل موازي). الشيت هو المصدر الرسمي لحد ما تتطابق الأرقام شهر كامل وسعيد يوافق. مفيش حاجة بتتكتب في الشيت ولا بتغيّر المرتب.</div>';
+var NWARN = '<div class="warn">دي نسخة التطبيق بس (تشغيل موازي). الشيت هو المصدر الرسمي لحد ما تتطابق الأرقام شهر كامل وتعتمدها. مفيش حاجة بتتكتب في الشيت ولا بتغيّر المرتب.</div>';
 function nMoney(t, lbl){ return { t: t, f: [['date', 'التاريخ', 'date'], ['courier', 'المندوب (اسم كامل)', 'cour'], ['amount', 'المبلغ (ر.س)', 'num'], ['note', 'ملاحظة', 'text']],
   title: function(o){ return (o.courier || 'بدون اسم') + ' · ' + n(nz(o.amount), 2) + ' ر.س'; },
   card: function(o){ return '<div class="meta"><span>' + dstr(o.date) + '</span></div>' + (o.note ? '<div class="sub">' + esc(o.note) + '</div>' : ''); },
@@ -2896,7 +2953,7 @@ ERP.hrrec = { t: 'سجلات الموارد البشرية للمناديب', f:
 ERP.subs = { t: 'المندوب البديل والعمولة', f: [['date', 'التاريخ', 'date'], ['absent', 'المندوب الغايب (اسم كامل)', 'cour'], ['sub', 'المندوب البديل (اسم كامل)', 'cour'], ['orders', 'طلبات البديل', 'num'], ['rate', 'عمولة الطلب للبديل (ر.س)', 'num'], ['note', 'ملاحظات', 'text']],
   title: function(o){ return (o.sub || 'بديل') + ' بدل ' + (o.absent || ''); },
   card: function(o){ var c = nz(o.orders) * nz(o.rate); return '<div class="meta"><span>' + dstr(o.date) + '</span></div><div class="sub">' + n(nz(o.orders)) + ' طلب × ' + (nz(o.rate) ? n(nz(o.rate), 2) : '<span class="miss2">سعر الطلب ناقص</span>') + (nz(o.rate) ? ' = <b>' + n(c, 2) + ' ر.س</b>' : '') + (o.note ? ' · ' + esc(o.note) : '') + '</div>'; },
-  sum: function(L){ var by = {}, t = 0; L.forEach(function(o){ var c = nz(o.orders) * nz(o.rate); by[o.sub || 'بدون اسم'] = (by[o.sub || 'بدون اسم'] || 0) + c; t += c; }); return [['ok', 'إجمالي عمولات البدلاء ' + n(t, 2) + ' ر.س'], ['ok', Object.keys(by).sort().map(function(k){ return esc(k) + ' ' + n(by[k], 2); }).join(' · ') || '-'], ['mid', 'معلومات فقط ومش داخلة في الراتب لحد موافقة سعيد.']]; }, month: 'date' };
+  sum: function(L){ var by = {}, t = 0; L.forEach(function(o){ var c = nz(o.orders) * nz(o.rate); by[o.sub || 'بدون اسم'] = (by[o.sub || 'بدون اسم'] || 0) + c; t += c; }); return [['ok', 'إجمالي عمولات البدلاء ' + n(t, 2) + ' ر.س'], ['ok', Object.keys(by).sort().map(function(k){ return esc(k) + ' ' + n(by[k], 2); }).join(' · ') || '-'], ['mid', 'معلومات فقط ومش داخلة في الراتب لحد ما تعتمدها.']]; }, month: 'date' };
 ERP.xord = { t: 'بيانات المنصات المستوردة', f: [['platform', 'المنصة', 'sel', ['جاهز', 'تو يو', 'أخرى']], ['date', 'التاريخ', 'date'], ['courier', 'المندوب', 'text'], ['orders', 'الطلبات', 'num'], ['amount', 'المبلغ', 'num']],
   title: function(o){ return (o.courier || '') + ' · ' + (o.platform || ''); },
   card: function(o){ return '<div class="meta"><span>' + dstr(o.date) + '</span></div><div class="sub">' + n(nz(o.orders)) + ' طلب · ' + n(nz(o.amount), 2) + ' ر.س</div>'; },
