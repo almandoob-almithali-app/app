@@ -240,5 +240,36 @@ function attOut(){
 }
 
 </script>
+<script>
+/* GPS keepalive v10: re-arm web watch on resume/stale, refresh fix, flush immediately */
+(function(){
+ var busy=false;
+ function ok(p){tkPos=p;tkPosT=Date.now();try{tkSend()}catch(e){}}
+ window.tkPosT=Date.now();
+ function rearm(){
+  if(busy||window.Android||!navigator.geolocation||typeof tkOn==='undefined'||!tkOn)return;
+  busy=true;
+  try{if(tkWatch!==null)navigator.geolocation.clearWatch(tkWatch)}catch(e){}
+  try{
+   tkWatch=navigator.geolocation.watchPosition(function(p){var f=!tkPos;tkPos=p;window.tkPosT=Date.now();if(f||Date.now()-tkSent>20000)tkSend()},function(){},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+   navigator.geolocation.getCurrentPosition(ok,function(){},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  }catch(e){}
+  setTimeout(function(){busy=false},5000);
+ }
+ function kick(){
+  if(typeof tkOn==='undefined'||!tkOn||window.Android)return;
+  rearm();
+  try{if(typeof attOn!=='undefined'&&attOn&&typeof attWake==='function')attWake(true)}catch(e){}
+ }
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)kick()});
+ window.addEventListener('focus',kick);window.addEventListener('online',kick);window.addEventListener('pageshow',kick);
+ setInterval(function(){
+  if(typeof tkOn==='undefined'||!tkOn||window.Android)return;
+  var age=Date.now()-(window.tkPosT||0);
+  if(age>90000)rearm();
+  if(tkPos&&Date.now()-tkSent>45000)try{tkSend()}catch(e){}
+ },30000);
+})();
+</script>
 </body>
 </html>
