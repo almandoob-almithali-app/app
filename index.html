@@ -252,8 +252,22 @@ function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' 
 
 var SUP_NAT = { 'riyad@almandoob.app': 'آسيوي', 'ahmed.mojtaba@almandoob.app': 'آسيوي', 'badr@almandoob.app': 'عربي', 'mokrem@almandoob.app': 'عربي' };
 function supNat(){ return (window.ME && ME.role === 'supervisor' && ME.email) ? (SUP_NAT[String(ME.email).toLowerCase()] || null) : null; }
+function fmtTm(ms){ try { return new Date(Number(ms)).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+function supSignTxt(items){ var ok = items.filter(function(x){ return x.t; }), no = items.filter(function(x){ return !x.t; }); var s = ok.map(function(x){ return 'تمت المتابعة ✓ ' + x.name + ' ' + fmtTm(x.t); }).join(' · '); if (no.length) s += (s ? ' · ' : '') + 'لم تتم: ' + no.map(function(x){ return x.name; }).join('، '); return s; }
+function supSignLine(items){ return esc(supSignTxt(items)); }
+function supSignCard(){ if (!window.ME || ME.role !== 'supervisor') return ''; return '<div class="card" id="supsign"><b>متابعة المشرف اليومية</b> <span class="sub">بيحمّل...</span></div>'; }
+function supSignFill(){
+  var el = $('supsign'); if (!el || !window.ME) return;
+  srv('signOffGet', [''], function(d){
+    var mine = (d.items || []).filter(function(x){ return x.name === ME.name; }), t = mine.length ? mine[0].t : null;
+    el.innerHTML = t ? '<b>تمت المتابعة ✓</b> <span class="sub">سجلت متابعتك لمناديبك يوم ' + esc(dayAr(d.date)) + ' الساعة ' + fmtTm(t) + '. التسجيل مرة واحدة في اليوم.</span>'
+      : '<b>متابعة المشرف اليومية</b><div class="sub">بعد ما تتابع مناديبك اليوم اضغط الزر عشان يتسجل اسمك والوقت عند الإدارة.</div><div class="row"><button class="btn primary" onclick="supSignDo()">تمت المتابعة</button></div>';
+  }, function(e){ el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; });
+}
+function supSignDo(){ srv('signOffSet', [], function(){ supSignFill(); }, function(e){ var el = $('supsign'); if (el) el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }); }
 var NAV = [['',[['dash','الرئيسية'],['asst','اطلب من المساعد']]],
-  ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['att','الحضور والانصراف'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
+  ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
+  ['',[['att','الحضور والانصراف']]],
   ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا (جاهزية)']]],
   ['إدخال البيانات (نسخة التطبيق · تشغيل موازي)',[['nday','تسجيل اليوم (كل المناديب)'],['ndaily','سجل الأداء اليومي'],['nadv','السلف'],['nded','الخصومات'],['nvio','المخالفات'],['ninc','الحوافز'],['nphone','خصم الجوال'],['ncmp','مقارنة بالشيت']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر']]],
@@ -858,7 +872,7 @@ function rDash(){
   var li = function(a){ return a.slice(0, 5).map(function(r){ return '<div class="line" style="padding:6px 0;border-top:1px solid #eef1f2"><span>' + esc(r.name) + '</span><b>' + n(r.pct) + '٪</b></div>'; }).join(''); };
   $('sub').textContent = 'ملخص الشركة · آخر يوم مُدخل ' + d.last + ' · متبقي ' + n(d.daysLeft) + ' يوم';
   var tile = function(ic, v, l, x){ return '<div class="tile' + (x || '') + '"><div class="ic">' + ic + '</div><b>' + v + '</b><span>' + l + '</span></div>'; };
-  $('view').innerHTML = '<button class="btn" onclick="refresh()">تحديث</button>' + fresh(d.last) + '<div class="big">' +
+  $('view').innerHTML = supSignCard() + '<button class="btn" onclick="refresh()">تحديث</button>' + fresh(d.last) + '<div class="big">' +
     tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>', n(d.total), 'إجمالي الطلبات') + tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>', n(d.fleetPct) + '٪', 'إنجاز الأسطول من التارجت') + tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="18" cy="9" r="2.4"/><path d="M16 20c0-2.5 1.5-4.4 3.8-4.8"/></svg>', n(R.length), 'عدد المناديب النشطين') +
     tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>', n(tgt), 'التارجت الشهري للأسطول') + '</div>' +
     '<div class="big">' + '<a class="tile map" href="#" onclick="go(\'live\');return false"><div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div><b>خريطة المناديب</b><span>شوف المناديب على الخريطة جوه التطبيق</span></a>' + '</div>' +
@@ -867,6 +881,7 @@ function rDash(){
     '<div class="meta" style="font-size:16px"><span><b style="font-size:16px;color:#2a7183">●</b> على المسار ' + n(ok) + '</span><span><b style="font-size:16px;color:#d9a21b">●</b> قريب ' + n(mid) + '</span><span><b style="font-size:16px;color:#c9574a">●</b> متأخر ' + n(bad) + '</span></div></div>' +
     '<div class="tile wide"><div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg></div><span style="font-size:17px;color:#173f4a">توزيع الفئات</span><div class="meta" style="font-size:16px;margin-top:6px">' + ['A','B','C','D','E','F'].concat(Object.keys(cats).filter(function(q){return 'ABCDEF'.indexOf(q)<0;})).sort().map(function(k2){ return '<span>الفئة ' + esc(k2) + ': <b style="font-size:18px">' + n(cats[k2] || 0) + '</b></span>'; }).join('') + '</div></div></div>' +
     '';
+  supSignFill();
 }
 var TRACK_URL = 'https://www.google.com/maps/@24.7136,46.6753,11z/data=!4m2!7m1!2e1';
 function openTrack(){ window.open(TRACK_URL, '_blank'); }
@@ -1470,6 +1485,7 @@ function rDayRep(){
     '<div class="paper"><div class="hd"><div><h2>التقرير اليومي للتشغيل</h2><small>يوم ' + esc(d.label) + '</small></div><small>إيميل الإدارة</small></div>' +
     '<div class="ks">' + k('إجمالي الطلبات', n(t.orders)) + k('مناديب عملوا', n(t.active)) + k('متوسط المندوب', t.avg == null ? '-' : n(t.avg, 1)) + k('إجمالي الساعات', n(t.hours, 1)) + k('طلب/ساعة', t.oph == null ? '-' : n(t.oph, 1)) + k(d.prev ? 'عن ' + esc(d.prev.label) : 'اليوم السابق', cmp) + '</div>' +
     '<h3>أداء المناديب في اليوم</h3>' + tbl +
+    (window.ME && (ME.role === 'owner' || ME.role === 'manager') && d.signoff && d.signoff.length ? '<h3>متابعة المشرفين</h3><div>' + supSignLine(d.signoff) + '</div>' : '') +
     (top.length ? '<h3>الأعلى في اليوم</h3><table><tr><th>المندوب</th><th>الطلبات</th><th>الساعات</th></tr>' + top.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td>' + n(r.orders) + '</td><td>' + n(r.hours, 1) + '</td></tr>'; }).join('') + '</table>' : '') +
     (low.length ? '<h3>مسجلين بدون طلبات (' + n(low.length) + ')</h3><div>' + low.map(function(r){ return esc(r.name); }).join('، ') + '</div>' : '') +
     '<div class="ft"><span>تقرير داخلي</span><span>أُنشئ في ' + esc(new Date().toLocaleDateString('ar-EG')) + '</span></div></div>';
@@ -2209,7 +2225,7 @@ function XD0(){
       var dr = S.drep;
       ds = { title: 'التقرير اليومي للتشغيل', sub: dr.label, cols: ['#', 'المندوب', 'الطلبات المكتملة', 'ساعات العمل'], nameCol: 1, weights: [0.7, 3.2, 1.5, 1.4],
         rows: dr.rows.map(function(r, k){ return [k + 1, fullNm(r.name), r.zero ? 'صفر' : (r.orders == null ? 'ناقص' : r.orders), r.zero ? 'صفر' : (r.hours == null ? 'ناقص' : Math.round(r.hours * 100) / 100)]; }).concat((dr.extra || []).map(function(e, k2){ return [dr.rows.length + k2 + 1, fullNm(e.name), e.status, e.status]; })).concat([['', 'الإجمالي (' + n(dr.rows.length + (dr.extra || []).length) + ' مندوب)', dr.tot.orders, Math.round((dr.tot.hours || 0) * 100) / 100]]),
-        goal: { 2: (S.pg && S.pg.lim && S.pg.lim.o) || 18, 3: (S.pg && S.pg.lim && S.pg.lim.h) || 11 }, legend: [['#d9f0e3', 'حقق الحد الأدنى'], ['#f8d3cf', 'تحت الحد الأدنى']] };
+        goal: { 2: (S.pg && S.pg.lim && S.pg.lim.o) || 18, 3: (S.pg && S.pg.lim && S.pg.lim.h) || 11 }, note: (window.ME && (ME.role === 'owner' || ME.role === 'manager') && dr.signoff && dr.signoff.length ? supSignTxt(dr.signoff) : null), legend: [['#d9f0e3', 'حقق الحد الأدنى'], ['#f8d3cf', 'تحت الحد الأدنى']] };
     } else if (t === 'report' && S.rmode === 'week' && S.pg) {
       ds = wkDS();
     } else if (t === 'report' && S.rmode === 'month' && S.rep && S.pg) {
