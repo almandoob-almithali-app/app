@@ -1431,7 +1431,23 @@ function rReports(){
   if (!S.drep) return loadDay(null);
   rDayRep();
 }
-function loadDay(date){ loading(); srv('getDailyReport', [date], function(d){ S.drep = d; rDayRep(); }); }
+function loadDay(date){ loading(); srv('getDailyReport', [date], function(d){ S.drep = d; drepAll(rDayRep); }); }
+function nrmN(s){ return String(s == null ? '' : s).replace(/[\s\u064B-\u0652\u0640]+/g, '').replace(/[\u0623\u0625\u0622]/g, '\u0627').replace(/\u0649/g, '\u064a').replace(/\u0629/g, '\u0647'); }
+function drepAll(cb){ if (S.pg && S.pg.cs) { drepMerge(); cb(); } else srv('getPerfGrid', [], function(g){ S.pg = g; drepMerge(); cb(); }, function(){ cb(); }); }
+function drepMerge(){
+  var d = S.drep; if (!d || d.__all || !S.pg || !S.pg.cs) return; d.__all = 1;
+  var seen = {};
+  d.rows.forEach(function(r){ seen[nrmN(fullNm(r.name))] = 1; });
+  (d.extra || []).forEach(function(e){ seen[nrmN(fullNm(e.name))] = 1; });
+  var add = [];
+  S.pg.cs.forEach(function(c){
+    var nm = fullNm(c.name), k = nrmN(nm); if (!k) return;
+    var hit = seen[k];
+    if (!hit) { for (var key in seen) { if (key.length > 6 && k.length > 6 && (key.indexOf(k) === 0 || k.indexOf(key) === 0)) { hit = 1; break; } } }
+    if (!hit) { seen[k] = 1; add.push({ name: nm, orders: 0, hours: 0, oph: null, dp: null, zero: true }); }
+  });
+  if (add.length) d.rows = d.rows.concat(add);
+}
 function pickDay(i){ var d = S.drep; var j = d.dates.findIndex(function(x){ return x.iso === d.date; }) + i; if (j >= 0 && j < d.dates.length) loadDay(d.dates[j].iso); }
 function rDayRep(){
   var d = S.drep, t = d.tot, rows = d.rows;
@@ -1440,7 +1456,7 @@ function rDayRep(){
   var diff = d.prev ? t.orders - d.prev.orders : null;
   var cmp = diff == null ? '-' : (diff > 0 ? '+' : diff < 0 ? '−' : '') + n(Math.abs(diff));
   var tbl = rows.length ? '<table><tr><th>المندوب</th><th>الطلبات</th><th>الساعات</th><th>طلب/ساعة</th><th>عن اليوم السابق</th></tr>' +
-    rows.map(function(r){ var c = r.dp == null ? '-' : (r.dp > 0 ? '+' : r.dp < 0 ? '−' : '') + n(Math.abs(r.dp)); return '<tr><td>' + esc(r.name) + '</td><td>' + n(r.orders) + '</td><td>' + n(r.hours, 1) + '</td><td>' + (r.oph == null ? '-' : n(r.oph, 1)) + '</td><td class="' + (r.dp > 0 ? 'g' : r.dp < 0 ? 'r al' : '') + '">' + c + '</td></tr>'; }).join('') +
+    rows.map(function(r){ var c = r.dp == null ? '-' : (r.dp > 0 ? '+' : r.dp < 0 ? '−' : '') + n(Math.abs(r.dp)); return '<tr><td>' + esc(r.name) + '</td>' + (r.zero ? '<td>صفر</td><td>صفر</td>' : '<td>' + n(r.orders) + '</td><td>' + n(r.hours, 1) + '</td>') + '<td>' + (r.oph == null ? '-' : n(r.oph, 1)) + '</td><td class="' + (r.dp > 0 ? 'g' : r.dp < 0 ? 'r al' : '') + '">' + c + '</td></tr>'; }).join('') +
     (d.extra || []).map(function(e){ return '<tr><td>' + esc(fullNm(e.name)) + '</td><td colspan="4" style="text-align:center;font-weight:800">' + esc(e.status) + '</td></tr>'; }).join('') +
     '<tr><th>الإجمالي</th><th>' + n(t.orders) + '</th><th>' + n(t.hours, 1) + '</th><th>' + (t.oph == null ? '-' : n(t.oph, 1)) + '</th><th>' + cmp + '</th></tr></table>' : '<div class="warn">لا توجد بيانات مسجلة لهذا اليوم.</div>';
   var top = rows.filter(function(r){ return r.orders > 0; }).slice(0, 3), low = rows.filter(function(r){ return r.orders === 0; });
@@ -2186,7 +2202,7 @@ function XD0(){
     } else if (t === 'report' && (S.rmode || 'day') === 'day' && S.drep) {
       var dr = S.drep;
       ds = { title: 'التقرير اليومي للتشغيل', sub: dr.label, cols: ['#', 'المندوب', 'الطلبات المكتملة', 'ساعات العمل'], nameCol: 1, weights: [0.7, 3.2, 1.5, 1.4],
-        rows: dr.rows.map(function(r, k){ return [k + 1, fullNm(r.name), r.orders == null ? 'ناقص' : r.orders, r.hours == null ? 'ناقص' : Math.round(r.hours * 100) / 100]; }).concat((dr.extra || []).map(function(e, k2){ return [dr.rows.length + k2 + 1, fullNm(e.name), e.status, e.status]; })).concat([['', 'الإجمالي (' + n(dr.rows.length + (dr.extra || []).length) + ' مندوب)', dr.tot.orders, Math.round((dr.tot.hours || 0) * 100) / 100]]),
+        rows: dr.rows.map(function(r, k){ return [k + 1, fullNm(r.name), r.zero ? 'صفر' : (r.orders == null ? 'ناقص' : r.orders), r.zero ? 'صفر' : (r.hours == null ? 'ناقص' : Math.round(r.hours * 100) / 100)]; }).concat((dr.extra || []).map(function(e, k2){ return [dr.rows.length + k2 + 1, fullNm(e.name), e.status, e.status]; })).concat([['', 'الإجمالي (' + n(dr.rows.length + (dr.extra || []).length) + ' مندوب)', dr.tot.orders, Math.round((dr.tot.hours || 0) * 100) / 100]]),
         goal: { 2: (S.pg && S.pg.lim && S.pg.lim.o) || 18, 3: (S.pg && S.pg.lim && S.pg.lim.h) || 11 }, legend: [['#d9f0e3', 'حقق الحد الأدنى'], ['#f8d3cf', 'تحت الحد الأدنى']] };
     } else if (t === 'report' && S.rmode === 'week' && S.pg) {
       ds = wkDS();
