@@ -2104,7 +2104,10 @@ function taImg(i){
 function taFall(files, r){ files.forEach(function(f, i){ setTimeout(function(){ xAnchor(f, f.name); }, i * 500); }); if (r.wa) setTimeout(function(){ window.open(r.wa, '_blank'); }, 800); }
 function taCopy(i){ var t = S.ta.rows[i].msg; try { navigator.clipboard.writeText(t); } catch (e) { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } }
 
-tabs(); show(); bellInit();
+try { armViewBar(); } catch (e) {}
+try { tabs(); } catch (e) {}
+try { show(); } catch (e) {}
+try { bellInit(); } catch (e) {}
 /* ===== شريط التصدير: طباعة / تنزيل PDF / تنزيل Excel (قراءة فقط، مفيش كتابة في الشيت) ===== */
 var XDN = { pass: 'ساري', ok: 'ساري' };
 function xn(v){ if (v == null || v === '') return ''; if (typeof v === 'number') { v = Math.round(v * 100) / 100; } return String(v).replace(/\d/g, function(d){ return String.fromCharCode(1632 + +d); }); }
@@ -2244,7 +2247,6 @@ function armViewBar(){
     get: function(){ return d.get.call(this); },
     set: function(x){ d.set.call(this, x); setTimeout(function(){ try { xBar(); } catch (e) {} try { fullAll(); } catch (e) {} try { lgPapers(); } catch (e) {} }, 0); } });
 }
-try { armViewBar(); } catch (e) {}
 var LGIMG = null; function xLogo(cb){ if (LGIMG) return cb(LGIMG); var i = new Image(); i.onload = function(){ LGIMG = i; cb(i); }; i.onerror = function(){ cb(null); }; i.src = LOGO; }
 function xAsk(sh){ var e = $('xch'); if (!e) return; xMsg(''); e.style.display = 'inline-flex'; e.innerHTML = '<b style="font-size:14px">' + (sh ? 'مشاركة بصيغة:' : 'تنزيل بصيغة:') + '</b><button class="btn" onclick="xGo(\'xlsx\',' + sh + ')">Excel</button><button class="btn" onclick="xGo(\'pdf\',' + sh + ')">PDF</button><button class="btn" onclick="xGo(\'png\',' + sh + ')">صورة</button><button class="btn" onclick="xAsk0()">إلغاء</button>'; }
 function xAsk0(){ var e = $('xch'); if (e) { e.style.display = 'none'; e.innerHTML = ''; } }
@@ -2733,7 +2735,7 @@ function coSet(v){ try { localStorage.setItem('mg_co', v); } catch (e) { } S.erp
 function coSync(){
   var s = document.getElementById('cosel'); if (!s) return;
   var ow = window.ME && ME.role === 'owner'; s.style.display = ow ? '' : 'none';
-  if (!s.options.length) s.innerHTML = COS.map(function(c){ return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('');
+  if (!s.options.length && window.COS) s.innerHTML = COS.map(function(c){ return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('');
   s.value = coCur();
 }
 var CO_OK = { invarc: 1, cars: 1, carasg: 1, rent: 1, hrrec: 1, vault: 1, nday: 1, ndaily: 1, nadv: 1, nded: 1, nvio: 1, ninc: 1, nphone: 1, ncmp: 1, subs: 1, ximp: 1, xord: 1, perms: 1, empcost: 1, vexp: 1, costctr: 1, assets: 1, sand: 1, asst: 1, docs: 1 };
