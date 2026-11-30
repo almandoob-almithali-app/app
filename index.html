@@ -3154,12 +3154,12 @@ function hsPaint(page, cfg, d){
       var lv = cfg.lv ? cfg.lv(o) : '';
       return '<tr' + (lv === 'red' ? ' style="background:#fbe4e1"' : lv === 'amb' ? ' style="background:#fff1d6"' : '') + '>' + cfg.cols.map(function(c){
         if (c[0].indexOf('__') === 0) return hsExtraCell(page, c[0], o);
-        var v = o[c[0]]; if (c[0] === 'rider id' || c[0] === 'rider_id') { var nm = map[String(v)] || fm[String(v)] || ''; return '<td class="lk0"><b>' + esc(nm || 'مندوب غير معروف') + '</b><div class="cid">' + esc(cfg.noMask ? String(v) : maskId(String(v))) + '</div></td>'; }
+        var v = o[c[0]]; if (c[0] === 'rider id' || c[0] === 'rider_id') { var nm = map[String(v)] || fm[String(v)] || ''; return '<td class="lk0"><b>' + esc(nm || (window.MR_FAIL ? 'تعذر تحميل الاسم' : 'مندوب غير معروف')) + '</b><div class="cid">' + esc(cfg.noMask ? String(v) : maskId(String(v))) + '</div></td>'; }
         if (v == null || v === 'null' || v === '') return '<td><span class="miss2">ناقص</span></td>';
         return '<td>' + (typeof v === 'number' ? n(v, 2) : esc(v)) + '</td>'; }).join('') + '</tr>'; }).join('');
     $('view').innerHTML = head + sums + '<div class="gridw pw"><table class="pgrid"><thead><tr>' + th + '</tr></thead><tbody>' + (tr || '<tr><td colspan="9">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس. الأسماء من «بينات المندوب»، وأرقام المنصة بتظهر مقنّعة على الشاشة بس.</div>'; if (page === 'quality') hsOldBtn(); if (page === 'photos' || page === 'actions') hsExtraRun(page); if (page === 'actions') avPanel();
   };
-  if (rid && ids.length) srv('matchRiders', [ids], go2, function(){ go2({}); }); else go2({});
+  if (rid && ids.length) mrCall(ids, go2); else go2({});
 }
 function hsOldBtn(){
   var v = $('view'), b = document.createElement('div'); b.style.margin = '14px 0';
@@ -3205,13 +3205,32 @@ function hsQualFill(tab){
       var tr = rows.map(function(r, i){
         var id = String(gv(r, 'rider_id')), nm = map[id] || fm[id] || '', ot = num(gv(r, 'on_time_delivery_score')), bad = ot != null && ot < 90;
         if (bad) low++;
-        return '<tr' + (bad ? ' style="background:#fbe4e1"' : '') + '><td>' + n(i + 1) + '</td><td style="text-align:right"><b>' + esc(nm || 'مندوب غير معروف') + '</b><div class="cid">' + esc(maskId(id)) + '</div></td><td>' + cell(gv(r, 'final_delivery_quality_score')) + '</td><td>' + cell(gv(r, 'on_time_delivery_score')) + '</td><td>' + cell(gv(r, 'fail_rate_score')) + '</td><td>' + cell(gv(r, 'verification_success_rate')) + '</td><td>' + cell(gv(r, 'segment')) + '</td></tr>';
+        return '<tr' + (bad ? ' style="background:#fbe4e1"' : '') + '><td>' + n(i + 1) + '</td><td style="text-align:right"><b>' + esc(nm || (window.MR_FAIL ? 'تعذر تحميل الاسم' : 'مندوب غير معروف')) + '</b><div class="cid">' + esc(maskId(id)) + '</div></td><td>' + cell(gv(r, 'final_delivery_quality_score')) + '</td><td>' + cell(gv(r, 'on_time_delivery_score')) + '</td><td>' + cell(gv(r, 'fail_rate_score')) + '</td><td>' + cell(gv(r, 'verification_success_rate')) + '</td><td>' + cell(gv(r, 'segment')) + '</td></tr>';
       }).join('');
       box.innerHTML = '<div class="sec">جودة التوصيل (من سحب المنصة)</div><div class="meta"><span><b>' + esc(sn.dataDate) + (sn.dateTo ? ' → ' + esc(sn.dateTo) : '') + '</b></span><span>' + hsBadge(sn.status) + '</span><span>' + n(rows.length) + ' مندوب</span>' + (low ? '<span class="tag bad">' + n(low) + ' تحت ٩٠٪ في الموعد</span>' : '') + '</div>' +
         '<div style="overflow:auto"><table class="pgrid"><thead><tr><th>#</th><th>المندوب</th><th>درجة الجودة</th><th>الالتزام بالوقت</th><th>درجة الفشل</th><th>نجاح التحقق</th><th>الفئة</th></tr></thead><tbody>' + (tr || '<tr><td colspan="7">مفيش صفوف</td></tr>') + '</tbody></table></div><div class="sub">قراءة بس من سحب المنصة. الأسماء من «بينات المندوب» والأرقام مقنّعة على الشاشة بس.</div>';
     };
-    if (ids.length) srv('matchRiders', [ids], draw, function(){ draw({}); }); else draw({});
+    if (ids.length) mrCall(ids, draw); else draw({});
   }, function(){});
+}
+
+function mrCall(ids, cb){
+  var tries = 0, cache = {};
+  try { cache = JSON.parse(localStorage.getItem('mrCache') || '{}'); } catch (e) {}
+  var named = function(m){ var c = 0; ids.forEach(function(i){ if (m && m[String(i)]) c++; }); return c; };
+  var fail = function(){
+    if (tries < 3) { tries++; return setTimeout(go, 900 * tries); }
+    var m = {}; ids.forEach(function(i){ if (cache[String(i)]) m[String(i)] = cache[String(i)]; });
+    window.MR_FAIL = named(m) === 0; cb(m);
+  };
+  var go = function(){
+    srv('matchRiders', [ids], function(m){
+      if (m && named(m) > 0) { window.MR_FAIL = false; try { ids.forEach(function(i){ if (m[String(i)]) cache[String(i)] = m[String(i)]; }); localStorage.setItem('mrCache', JSON.stringify(cache)); } catch (e) {} return cb(m); }
+      if (!tries++) return setTimeout(go, 900);
+      window.MR_FAIL = false; cb(m || {});
+    }, fail);
+  };
+  go();
 }
 var PH_ = { idx: null, cache: {}, q: [], run: 0 };
 function phParse(s){
