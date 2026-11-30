@@ -2236,6 +2236,15 @@ function xBar(){
   v.insertBefore(d, v.firstChild);
 }
 function lgPapers(){ var v = $('view'); if (!v) return; [].forEach.call(v.querySelectorAll('.paper:not(.lg):not(.xp)'), function(p){ p.classList.add('lg'); var d = document.createElement('div'); d.className = 'lgstrip'; d.innerHTML = '<img src="' + LOGO + '" alt=""><b>' + ORG + '</b>'; p.insertBefore(d, p.firstChild); }); }
+
+function armViewBar(){
+  var v = $('view'); if (!v || v.__xarmed) return; v.__xarmed = true;
+  var d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'); if (!d || !d.set) return;
+  Object.defineProperty(v, 'innerHTML', { configurable: true, enumerable: true,
+    get: function(){ return d.get.call(this); },
+    set: function(x){ d.set.call(this, x); setTimeout(function(){ try { xBar(); } catch (e) {} try { fullAll(); } catch (e) {} try { lgPapers(); } catch (e) {} }, 0); } });
+}
+try { armViewBar(); } catch (e) {}
 var LGIMG = null; function xLogo(cb){ if (LGIMG) return cb(LGIMG); var i = new Image(); i.onload = function(){ LGIMG = i; cb(i); }; i.onerror = function(){ cb(null); }; i.src = LOGO; }
 function xAsk(sh){ var e = $('xch'); if (!e) return; xMsg(''); e.style.display = 'inline-flex'; e.innerHTML = '<b style="font-size:14px">' + (sh ? 'مشاركة بصيغة:' : 'تنزيل بصيغة:') + '</b><button class="btn" onclick="xGo(\'xlsx\',' + sh + ')">Excel</button><button class="btn" onclick="xGo(\'pdf\',' + sh + ')">PDF</button><button class="btn" onclick="xGo(\'png\',' + sh + ')">صورة</button><button class="btn" onclick="xAsk0()">إلغاء</button>'; }
 function xAsk0(){ var e = $('xch'); if (e) { e.style.display = 'none'; e.innerHTML = ''; } }
