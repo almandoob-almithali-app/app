@@ -5955,41 +5955,49 @@ var HOME_EST = {
 function homeEst(C, D, f){
   if (!C.ok) return '';
   var g = D.pg, E = HOME_EST, P = C.per[f];
-  var span = f === 'day' ? [C.j, C.j] : f === 'week' ? [Math.max(0, C.j - 6), C.j] : [0, C.j];
-  var d = span[1] - span[0] + 1;
   function nk2(v){ return String(v || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
   var payByName = {};
   if (D.pay && D.pay.rows) D.pay.rows.forEach(function(r){ payByName[nk2(r.name)] = r; });
   var seniors = /^(محمود طلعت|محمد جلال|الشاذلي|علاء حمدي)/;
-  var rev = 0, pay = 0, noPay = 0, newCo = 0;
   var roster = g.cs.filter(function(c){ return (c.to || 0) > 0 && !/^محمود السيد عطيه/.test(String(c.name).trim()); });
-  roster.forEach(function(c){
-    var o = 0, cd = 0;
-    for (var i = span[0]; i <= span[1]; i++) { var oo = c.o[i] || 0; if (oo > 0) { o += oo; cd++; } }
-    if (!cd) return;
-    var co = HOME_EST.co[String(c.id)];
-    if (!co) newCo++;
-    rev += o * (co ? E.rates[co] : E.rates.avg);
-    var pr = payByName[nk2(c.name)];
-    var base = pr ? (pr.base != null && pr.base > 0 ? pr.base : (pr.nat === 'آسيوي' ? 2200 : 2500)) : 0;
-    if (!base) { noPay++; return; }
-    var tg = seniors.test(String(c.name).trim()) ? 470 : E.target;
-    pay += base * d / 30 + (o - tg * d / 30) * E.rate;
-  });
-  var fuel = E.fuel * P.cd;
-  var fixed = E.fixed * d / 30 * P.workers;
-  var lease = 0;
-  for (var k = span[0]; k <= span[1]; k++) { var iso = g.dates[k].iso; lease += E.leaseOld / 30 + (iso >= E.leaseNewFrom ? E.leaseNew / 30 : 0); }
-  var costs = pay + fuel + fixed + lease, profit = rev - costs;
+  function est(a, b){
+    var d = b - a + 1, rev = 0, pay = 0, cd = 0, wk = 0, noPay = 0, newCo = 0;
+    roster.forEach(function(c){
+      var o = 0, cdays = 0;
+      for (var i = a; i <= b; i++) { var oo = c.o[i] || 0; if (oo > 0) { o += oo; cdays++; } }
+      if (!cdays) return;
+      wk++; cd += cdays;
+      var co = HOME_EST.co[String(c.id)];
+      if (!co) newCo++;
+      rev += o * (co ? E.rates[co] : E.rates.avg);
+      var pr = payByName[nk2(c.name)];
+      var base = pr ? (pr.base != null && pr.base > 0 ? pr.base : (pr.nat === 'آسيوي' ? 2200 : 2500)) : 0;
+      if (!base) { noPay++; return; }
+      var tg = seniors.test(String(c.name).trim()) ? 470 : E.target;
+      pay += base * d / 30 + (o - tg * d / 30) * E.rate;
+    });
+    var fuel = E.fuel * cd;
+    var fixed = E.fixed * d / 30 * wk;
+    var lease = 0;
+    for (var k = a; k <= b; k++) { var iso = g.dates[k].iso; lease += E.leaseOld / 30 + (iso >= E.leaseNewFrom ? E.leaseNew / 30 : 0); }
+    return { rev: rev, pay: pay, fuel: fuel, fixed: fixed, lease: lease, cd: cd, wk: wk, noPay: noPay, newCo: newCo, profit: rev - pay - fuel - fixed - lease };
+  }
+  var span = f === 'day' ? [C.j, C.j] : f === 'week' ? [Math.max(0, C.j - 6), C.j] : [0, C.j];
+  var cur = est(span[0], span[1]);
+  var pspan = f === 'day' ? (C.j >= 7 ? [C.j - 7, C.j - 7] : null) : f === 'week' ? (C.j >= 13 ? [C.j - 13, C.j - 7] : null) : null;
+  var prev = pspan ? est(pspan[0], pspan[1]) : null;
+  var cmp = '';
+  if (prev) { var dl = cur.profit - prev.profit; cmp = '<div class="hsm" style="margin-bottom:6px"><span class="' + (dl >= 0 ? 'hup' : 'hdn') + '">' + (dl >= 0 ? '+' : '-') + fx(Math.abs(Math.round(dl)), 0) + ' ر.س</span> <span class="hsub">عن ' + (f === 'day' ? 'نفس اليوم الأسبوع الماضي (' + fx(Math.round(prev.profit), 0) + ')' : 'الأسبوع الماضي (' + fx(Math.round(prev.profit), 0) + ')') + '</span></div>'; }
   var pc = function(v){ return '<b>' + fx(Math.round(v), 0) + '</b>'; };
   return '<div class="hsec"><div class="htt2">الربح التقديري · ' + (f === 'day' ? 'اليوم' : f === 'week' ? 'الأسبوع' : 'الشهر حتى الآن') + ' <span class="hsub">(تقدير — يتطابق مع التسوية الفعلية لما توصل)</span></div>' +
-    '<div class="hbig" style="color:' + (profit >= 0 ? '#0f766e' : '#b91c1c') + '">' + (profit < 0 ? '-' : '') + fx(Math.abs(Math.round(profit)), 0) + ' <small>ر.س</small></div>' +
-    '<div class="hdue"><span>الإيراد التقديري (' + n(P.orders) + ' طلب × سعر العقد)</span>' + pc(rev) + '</div>' +
-    '<div class="hdue"><span>مرتبات مستحقة للفترة</span>' + pc(-pay) + '</div>' +
-    '<div class="hdue"><span>بنزين (' + n(P.cd) + ' يوم عمل × 45)</span>' + pc(-fuel) + '</div>' +
-    '<div class="hdue"><span>إقامات وسعودة وسكن (' + n(P.workers) + ' مندوب)</span>' + pc(-fixed) + '</div>' +
-    '<div class="hdue"><span>إيجار السيارات</span>' + pc(-lease) + '</div>' +
-    '<div class="hsub" style="margin-top:6px">سعر الطلب من تسوية أكتوبر لكل عقد (١٤٫٢٥ / ١١٫٨٤ / ١٣٫٨٢)، والمناديب الجدد بالمتوسط ١٢٫٩٠. التأمين والصيانة على المعرض.' + (newCo ? ' ' + n(newCo) + ' مندوب جديد بالمتوسط.' : '') + (noPay ? ' ' + n(noPay) + ' بدون مرتب مسجل استُبعدوا من المرتبات.' : '') + '</div></div>';
+    '<div class="hbig" style="color:' + (cur.profit >= 0 ? '#0f766e' : '#b91c1c') + ';margin-bottom:2px">' + (cur.profit < 0 ? '-' : '') + fx(Math.abs(Math.round(cur.profit)), 0) + ' <small>ر.س</small></div>' +
+    cmp +
+    '<div class="hdue"><span>الإيراد التقديري (' + n(P.orders) + ' طلب × سعر العقد)</span>' + pc(cur.rev) + '</div>' +
+    '<div class="hdue"><span>مرتبات مستحقة للفترة</span>' + pc(-cur.pay) + '</div>' +
+    '<div class="hdue"><span>بنزين (' + n(cur.cd) + ' يوم عمل × 45)</span>' + pc(-cur.fuel) + '</div>' +
+    '<div class="hdue"><span>إقامات وسعودة وسكن (' + n(cur.wk) + ' مندوب)</span>' + pc(-cur.fixed) + '</div>' +
+    '<div class="hdue"><span>إيجار السيارات</span>' + pc(-cur.lease) + '</div>' +
+    '<div class="hsub" style="margin-top:6px">سعر الطلب من تسوية أكتوبر لكل عقد (١٤٫٢٥ / ١١٫٨٤ / ١٣٫٨٢)، والمناديب الجدد بالمتوسط ١٢٫٩٠. التأمين والصيانة على المعرض.' + (cur.newCo ? ' ' + n(cur.newCo) + ' مندوب جديد بالمتوسط.' : '') + (cur.noPay ? ' ' + n(cur.noPay) + ' بدون مرتب مسجل استُبعدوا من المرتبات.' : '') + '</div></div>';
 }
 
 </script>
