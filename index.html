@@ -315,7 +315,7 @@ function tabs(){ var sb = document.getElementById('sbtn'); if (sb) sb.style.disp
   }).join('') + '<div style="padding:10px 8px"><button class="btn" style="width:100%" onclick="S.navEdit=!S.navEdit;tabs()">' + (ed ? 'تم' : 'تعديل القايمة (إخفاء/إظهار)' + (nh ? ' · مخفي ' + nh : '')) + '</button></div>';
   $('ttl').textContent = lab || 'مؤسسة المندوب المثالي';
 }
-function go(t){ if (t === 'track') t = 'live'; if (t === 'home' && !(window.ME && (ME.role === 'owner' || ME.role === 'manager'))) t = 'dash'; if (isSup() && (t === 'hs' || String(t).indexOf('hs_') === 0)) t = 'dash'; if (isSup() && SUP_HIDE_[t]) t = 'dash'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
+function go(t){ if (t === 'track') t = 'live'; if (t === 'home' && !(window.ME && (ME.role === 'owner' || ME.role === 'manager'))) t = 'dash'; if (isSup() && (t === 'hs' || String(t).indexOf('hs_') === 0)) t = 'dash'; if (isSup() && SUP_HIDE_[t]) t = 'dash'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; S.stmtName = null; S.stmtDs = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
 function show(){
   if (coBlocked()) return;
   if (S.tab === 'vault') return rVault();
@@ -986,18 +986,26 @@ function rPerfC(){ setTimeout(tbH, 0); setTimeout(tbH, 400); setTimeout(pH, 50);
   var g = S.pg, c = g.cs[S.psel], a = perfAnalysis(c, g), st = c.st;
   $('sub').textContent = 'تقرير المندوب · ' + g.dates[0].label + ' إلى ' + g.dates[g.dates.length - 1].label;
   var AKc = absKey(g), cic = g.cs.indexOf(c);
-  var rows = g.dates.map(function(d, i){ var o = c.o[i], h = c.h[i], s = c.s && c.s[i]; if (s && o == null && h == null) return '<tr><td>' + WD_AR[wkDow(d.iso)] + ' ' + d.label + '</td><td colspan="3" class="dst ' + (s.t === 'إجازة' ? 'dl' : s.t === 'إيقاف' ? 'dp' : 'dn') + '">' + esc(s.l) + '</td></tr>'; var fk = AKc[cic + '|' + i] ? ' fl' : '', hk = h != null && h < 8 ? ' hd' : (h != null && h < 11 ? ' hl' : ''); return '<tr><td>' + WD_AR[wkDow(d.iso)] + ' ' + d.label + '</td><td class="' + (o == null ? 'na' : o === 0 ? 'zr' : '') + fk + '">' + (o == null ? '-' : n(o)) + '</td><td class="' + (h == null ? 'na' : h === 0 ? 'zr' : '') + hk + fk + '">' + (h == null ? '-' : n(h, 1)) + '</td><td>' + (o != null && h ? n(o / h, 2) : '-') + '</td></tr>'; }).join('');
+  var rng = S.prng || 'all', rix = g.dates.map(function(d, i){ return i; });
+  if (rng !== 'all') { var Ld = g.dates.length - 1;
+    if (rng === 'day') rix = [Ld];
+    else if (rng === 'week') rix = rix.slice(Math.max(0, g.dates.length - 7));
+    else if (rng === 'month') { var mm0 = g.dates[Ld].iso.slice(0, 7); rix = rix.filter(function(i){ return g.dates[i].iso.slice(0, 7) === mm0; }); } }
+  var ro = 0, rh = 0, rwk = 0; rix.forEach(function(i){ var oo = c.o[i] || 0; ro += oo; rh += c.h[i] || 0; if (oo > 0) rwk++; });
+  var rows = rix.map(function(i){ var d = g.dates[i]; var o = c.o[i], h = c.h[i], s = c.s && c.s[i]; if (s && o == null && h == null) return '<tr><td>' + WD_AR[wkDow(d.iso)] + ' ' + d.label + '</td><td colspan="3" class="dst ' + (s.t === 'إجازة' ? 'dl' : s.t === 'إيقاف' ? 'dp' : 'dn') + '">' + esc(s.l) + '</td></tr>'; var fk = AKc[cic + '|' + i] ? ' fl' : '', hk = h != null && h < 8 ? ' hd' : (h != null && h < 11 ? ' hl' : ''); return '<tr><td>' + WD_AR[wkDow(d.iso)] + ' ' + d.label + '</td><td class="' + (o == null ? 'na' : o === 0 ? 'zr' : '') + fk + '">' + (o == null ? '-' : n(o)) + '</td><td class="' + (h == null ? 'na' : h === 0 ? 'zr' : '') + hk + fk + '">' + (h == null ? '-' : n(h, 1)) + '</td><td>' + (o != null && h ? n(o / h, 2) : '-') + '</td></tr>'; }).join('');
   $('view').innerHTML = '<button class="btn back" onclick="S.psel=null;rPerf()">رجوع لجدول المناديب</button>' +
+    '<div class="row noprint" style="margin:6px 0"><button class="btn primary" onclick="openCStmt(\'' + esc(c.name).replace(/'/g, '') + '\')">كشف شهري للمندوب (PDF/Excel/صورة)</button></div>' +
+    '<div class="filters noprint">' + [['day', 'اليوم'], ['week', 'الأسبوع'], ['month', 'الشهر'], ['all', 'كل الفترة']].map(function(p){ return '<button class="' + (rng === p[0] ? 'on' : '') + '" onclick="S.prng=\'' + p[0] + '\';rPerf()">' + p[1] + '</button>'; }).join('') + '</div>' +
     '<div class="card pstk"><div class="top"><span class="name">' + esc(c.name) + '</span>' + (st ? '<span class="tag ' + tone(st.tstat) + '">' + esc(st.tstat) + '</span>' : '') + '</div><div class="meta">' + idTag(c.name) + (st && st.cat ? '<span>الفئة ' + esc(st.cat) + (S.pg && S.pg.qRange && st.cat !== '—' ? ' · تقرير الجودة ' + esc(S.pg.qRange) : '') + '</span>' : '') + '</div></div>' +
-    '<div class="kpis">' + k('إجمالي الطلبات', n(c.to)) + k('إجمالي الساعات', n(c.th, 1)) + k('أيام الشغل', n(a.N - a.off) + ' من ' + n(a.N)) + (c.sl || c.ss || c.so ? k('أيام بحالة', (c.sl ? 'إجازة ' + n(c.sl) : '') + (c.sl && c.ss ? ' · ' : '') + (c.ss ? 'إيقاف ' + n(c.ss) : '') + (c.so ? ((c.sl || c.ss) ? ' · ' : '') + 'ملاحظة ' + n(c.so) : '')) : '') + k('متوسط الطلبات في يوم الشغل', n(a.od, 1)) + k('طلب في الساعة', n(a.oph, 2)) +
+    '<div class="kpis">' + k('إجمالي الطلبات', n(ro)) + k('إجمالي الساعات', n(rh, 1)) + k('أيام الشغل', n(rwk) + ' من ' + n(rix.length)) + (c.sl || c.ss || c.so ? k('أيام بحالة', (c.sl ? 'إجازة ' + n(c.sl) : '') + (c.sl && c.ss ? ' · ' : '') + (c.ss ? 'إيقاف ' + n(c.ss) : '') + (c.so ? ((c.sl || c.ss) ? ' · ' : '') + 'ملاحظة ' + n(c.so) : '')) : '') + k('متوسط الطلبات في يوم الشغل', rwk ? n(ro / rwk, 1) : '-') + k('طلب في الساعة', rh ? n(ro / rh, 2) : '-') +
     (st ? k('إنجاز التارجت', n(st.pct) + '٪') + k('المتوقع آخر الشهر', n(st.proj)) + k('التسليم في الوقت', st.ontime == null ? '-' : n(st.ontime * 100, 1) + '٪') + k('طلبات متأخرة', n(st.late)) : '') + '</div>' +
     '<div class="sec">الأداء مقارنة بالأسطول</div><div class="card"><div class="meta"><span>طلبات/يوم: ' + n(a.od, 1) + ' (الأسطول ' + n(a.fOd, 1) + ')</span><span>ساعات/يوم: ' + n(a.hd, 1) + ' (الأسطول ' + n(a.fHd, 1) + ')</span><span>طلب/ساعة: ' + n(a.oph, 2) + ' (الأسطول ' + n(a.fOph, 2) + ')</span></div>' +
     (a.best ? '<div class="meta" style="margin-top:6px"><span>أعلى يوم ' + a.best.d + ': ' + n(a.best.v) + ' طلب</span><span>أقل يوم شغل ' + a.worst.d + ': ' + n(a.worst.v) + ' طلب</span></div>' : '') + '</div>' +
     '<div class="sec">تحليل الأداء والمشكلة</div><div class="card">' + a.probs.map(function(p){ return '<div class="prob">• ' + esc(p) + '</div>'; }).join('') + '</div>' +
     '<div class="sec">الحل المقترح (من اللي تقدر تعمله كشريك)</div><div class="card">' + a.sols.map(function(p){ return '<div class="sol">✓ ' + esc(p) + '</div>'; }).join('') + '<div class="sub" style="margin-top:8px">اليوم اللي أرقامه لسه ناقصة بيتشال من التحليل. التحليل تلقائي من أرقام الشيت الحقيقية ومقارنة بالأسطول، من غير أي أرقام مفترضة. الحلول اقتراحات مش أوامر.</div></div>' +
     '<div class="sec">توصيات للمشرف</div><div class="card">' + a.P.map(function(x){ return '<div class="sol"><b>قول للمندوب:</b> «' + esc(x.say) + '»</div><div class="sol" style="color:#173f4a"><b>المتابعة:</b> ' + esc(x.fu) + '</div><hr style="border:0;border-top:1px solid #eef1f2">'; }).join('') + '</div>' +
-    '<div class="sec">كل الأيام</div><div class="gridw"><table class="pgrid"><tr><th>اليوم</th><th>الطلبات</th><th>الساعات</th><th>طلب/ساعة</th></tr>' + rows +
-    '<tr class="ft"><td>الإجمالي</td><td>' + n(c.to) + '</td><td>' + n(c.th, 1) + '</td><td>' + n(a.oph, 2) + '</td></tr></table></div>';
+    '<div class="sec">' + (rng === 'all' ? 'كل الأيام' : 'أيام الفترة المختارة') + '</div><div class="gridw"><table class="pgrid"><tr><th>اليوم</th><th>الطلبات</th><th>الساعات</th><th>طلب/ساعة</th></tr>' + rows +
+    '<tr class="ft"><td>الإجمالي</td><td>' + n(ro) + '</td><td>' + n(rh, 1) + '</td><td>' + (rh ? n(ro / rh, 2) : '-') + '</td></tr></table></div>';
 }
 function card(r, target, click, extra){
   var t = tone(r.tstat), cl = (click !== false && click != null);
@@ -1065,7 +1073,7 @@ function loadCF(c){
       cfRow('التسليم في الوقت', c.ontime == null ? nz2 : n(c.ontime * 100, 1) + '٪') + cfRow('طلبات متأخرة', c.late == null ? nz2 : n(c.late)) + cfRow('الحالة', esc(c.tstat || '') || nz2);
     var md = ''; try { var pc = S.pg && S.pg.cs.filter(function(q){ return q.name === c.name; })[0]; if (pc) { var L2 = S.pg.dates.length - 1, ms = S.pg.dates.filter(function(d, j){ return pc.o[j] == null && !(pc.susp); }).map(function(d){ return d.label; }); if (ms.length) md = cfRow('أيام بدون رقم', ms.slice(-6).join('، ') + (ms.length > 6 ? ' وغيرها' : '')); } } catch (e) { }
     h += md;
-    PF.innerHTML = '<div class="card">' + h + '</div><div class="row"><button class="btn" onclick="openCP(\'' + esc(c.name).replace(/'/g, '') + '\')">تقرير الأداء الكامل (الأيام والتحليل)</button></div>';
+    PF.innerHTML = '<div class="card">' + h + '</div><div class="row"><button class="btn" onclick="openCP(\'' + esc(c.name).replace(/'/g, '') + '\')">تقرير الأداء الكامل (الأيام والتحليل)</button><button class="btn primary" onclick="openCStmt(\'' + esc(c.name).replace(/'/g, '') + '\')">كشف شهري للمندوب</button></div>';
     // مرتب
     if (P) {
     if (f.pay) {
@@ -2302,6 +2310,7 @@ function xdFallback(){
   } catch (e) { return null; }
 }
 function XD0(){
+  if (S.stmtDs) return S.stmtDs;
   var t = S.tab, r, ds = null;
   try {
     if (t === 'fleet' && S.fleet && S.fleet.found) {
@@ -3248,6 +3257,80 @@ function advSetS(id, st){ var r = st === 'no' ? (prompt('سبب الرفض (اخ
 function courAddS(){ var m = $('xmsg'); srv('courExtAdd', [$('xnm').value, $('xph').value, $('xl4').value, $('xts').checked], function(){ rCacc(); }, function(e){ m.innerHTML = '<div class="warn">' + esc(String((e && e.message) || e)) + '</div>'; }); }
 function courDelS(nm){ if (!confirm('هتتمسح الإضافة وحساب ' + nm + ' (لو موجود). متأكد؟')) return; srv('courExtDel', [nm], function(){ rCacc(); }, function(e){ alert(String((e && e.message) || e)); }); }
 function courResetS(nm){ if (!confirm('هتتمسح كلمة سر ' + nm + ' وهو يعمل واحدة جديدة. متأكد؟')) return; srv('courReset', [nm], function(){ alert('تم. المندوب يقدر يعمل كلمة سر جديدة.'); rCacc(); }, function(e){ alert(String((e && e.message) || e)); }); }
+/* ---------- كشف المندوب الشهري ---------- */
+function openCStmt(name){
+  var run = function(){ srv('getCourierFile', [name], function(f){ S.stmtName = name; S.stmtF = f; rCStmt(); window.scrollTo(0, 0); }, function(e){ alert(String((e && e.message) || e)); }); };
+  if (S.pg) run(); else srv('getPerfGrid', [], function(d){ S.pg = d; run(); }, function(e){ alert(String((e && e.message) || e)); });
+}
+function rCStmt(){
+  var name = S.stmtName, f = S.stmtF || {}, g = S.pg, mny = !isSup();
+  var c = null; if (g) g.cs.forEach(function(x){ if (x.name === name) c = x; });
+  var M = g ? gMonth(g) : null, ml = M ? MONTHS_AR[M.m - 1] + ' ' + M.y : '';
+  var o = 0, hh = 0, wk = 0, days = M ? M.ix.length : 0;
+  if (c && M) M.ix.forEach(function(i){ var oo = c.o[i] || 0; o += oo; hh += c.h[i] || 0; if (oo > 0) wk++; });
+  var st = (c && c.st) ? c.st : {};
+  var rows = [];
+  rows.push(['الأداء — ' + ml, 'إجمالي الطلبات', o, '']);
+  rows.push(['الأداء', 'إجمالي الساعات', Math.round(hh * 10) / 10, '']);
+  rows.push(['الأداء', 'أيام الشغل', wk + ' من ' + days, '']);
+  rows.push(['الأداء', 'متوسط الطلبات في يوم الشغل', wk ? Math.round(o / wk * 10) / 10 : '-', '']);
+  if (st.cat && st.cat !== '—') rows.push(['الأداء', 'الفئة', 'فئة ' + st.cat, '']);
+  if (st.pct != null) rows.push(['الأداء', 'إنجاز التارجت', st.pct + '٪', '']);
+  if (st.ontime != null) rows.push(['الأداء', 'التسليم في الوقت', Math.round(st.ontime * 1000) / 10 + '٪', '']);
+  if (st.late != null) rows.push(['الأداء', 'طلبات متأخرة', st.late, '']);
+  var r = f.pay;
+  if (mny && r) {
+    rows.push(['المرتب', 'الراتب الأساسي', r.base, '']);
+    if (r.diff != null) rows.push(['المرتب', 'فرق الطلبات عن التارجت', (r.diff >= 0 ? '+' : '−') + Math.abs(r.diff), '']);
+    rows.push(['المرتب', 'بعد العلاوة/الخصم', r.after, '']);
+    if (r.inc) rows.push(['المرتب', 'الحوافز', r.inc, '']);
+    if (r.adv) rows.push(['المرتب', 'السلفة (تُخصم)', r.adv, '']);
+    if (r.ded) rows.push(['المرتب', 'الخصومات (تُخصم)', r.ded, '']);
+    if (r.vio) rows.push(['المرتب', 'المخالفات (تُخصم)', r.vio, '']);
+    if (r.phone) rows.push(['المرتب', 'سلفة الهاتف (تُخصم)', r.phone, '']);
+    if (r.net != null) rows.push(['المرتب', 'الصافي المستحق', r.net, 'شامل بدل النت والتحمل حسب كشف المستحقات']);
+  }
+  (f.tx || []).forEach(function(q){
+    var d = dayX(q.date);
+    if (q.inc) rows.push(['حافز', d, q.inc, '']);
+    if (q.adv) rows.push(['سلفة', d, q.adv, '']);
+    if (q.ded) rows.push(['خصم', d, q.ded, '']);
+    if (q.vio) rows.push(['مخالفة', d, q.vio, '']);
+    if (q.phone) rows.push(['سلفة هاتف', d, q.phone, '']);
+  });
+  (f.st || []).forEach(function(x){ rows.push(['أيام بحالة', dayX(x.date), x.l, '']); });
+  S.stmtDs = { title: 'كشف المندوب الشهري — ' + name, sub: 'شهر ' + ml, cols: ['القسم', 'البند', 'القيمة', 'ملاحظة'], rows: rows, wide: true, nameCol: 1 };
+  $('sub').textContent = 'كشف المندوب الشهري';
+  var sec = function(t){ return '<tr><td colspan="2" style="background:#2a7183;color:#fff;font-weight:900;padding:6px 10px">' + t + '</td></tr>'; };
+  var row = function(a, b){ return '<tr><td style="padding:5px 10px;border-bottom:1px solid #e6ebee">' + a + '</td><td style="padding:5px 10px;border-bottom:1px solid #e6ebee;font-weight:900;text-align:left">' + b + '</td></tr>'; };
+  var m = function(v){ return v == null || v === 0 ? '-' : money(v); };
+  var pv = '<div class="stmtp" style="background:#fff;border:1px solid #dfe7ea;border-radius:10px;padding:14px;max-width:640px">' +
+    '<div style="display:flex;align-items:center;gap:10px;border-bottom:3px solid #f78610;padding-bottom:8px;margin-bottom:10px"><img src="' + LOGO + '" style="height:52px;width:52px"><div><b style="font-size:19px;color:#2a7183">' + ORG + '</b><div style="font-size:15px;font-weight:800">كشف المندوب الشهري — ' + esc(name) + '</div><div style="font-size:12.5px;color:#555">' + idTag(name) + ' · شهر ' + esc(ml) + '</div></div></div>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px">' +
+    sec('الأداء — ' + esc(ml)) +
+    row('إجمالي الطلبات', n(o)) + row('إجمالي الساعات', n(hh, 1)) + row('أيام الشغل', n(wk) + ' من ' + n(days)) + row('متوسط الطلبات في يوم الشغل', wk ? n(o / wk, 1) : '-') +
+    (st.cat && st.cat !== '—' ? row('الفئة', 'فئة ' + esc(st.cat)) : '') +
+    (st.pct != null ? row('إنجاز التارجت', n(st.pct) + '٪') : '') +
+    (st.ontime != null ? row('التسليم في الوقت', n(st.ontime * 100, 1) + '٪') : '') +
+    (st.late != null ? row('طلبات متأخرة', n(st.late)) : '') +
+    (mny && r ? sec('المرتب') +
+      row('الراتب الأساسي', m(r.base)) +
+      (r.diff != null ? row('فرق الطلبات عن التارجت', (r.diff >= 0 ? '+' : '−') + n(Math.abs(r.diff))) : '') +
+      row('بعد العلاوة/الخصم', m(r.after)) +
+      (r.inc ? row('الحوافز', m(r.inc)) : '') +
+      (r.adv ? row('السلفة (تُخصم)', m(r.adv)) : '') +
+      (r.ded ? row('الخصومات (تُخصم)', m(r.ded)) : '') +
+      (r.vio ? row('المخالفات (تُخصم)', m(r.vio)) : '') +
+      (r.phone ? row('سلفة الهاتف (تُخصم)', m(r.phone)) : '') +
+      '<tr><td style="padding:7px 10px;background:#e6f4ee;font-weight:900">الصافي المستحق</td><td style="padding:7px 10px;background:#e6f4ee;font-weight:900;text-align:left">' + (r.net == null ? '-' : money(r.net) + ' ر.س') + '</td></tr>' +
+      '<tr><td colspan="2" style="padding:4px 10px;font-size:12px;color:#555">الصافي شامل بدل النت والتحمل حسب كشف المستحقات. الإيجار مش بيتحسم من مرتب المندوب.</td></tr>' : '') +
+    ((f.st || []).length ? sec('أيام بحالة') + f.st.map(function(x){ return row(dayX(x.date), esc(x.l)); }).join('') : '') +
+    '</table>' +
+    '<div style="font-size:11.5px;color:#777;margin-top:8px">صادر من نظام ' + ORG + ' · ' + xToday() + '</div></div>';
+  $('view').innerHTML = '<button class="btn back noprint" onclick="S.stmtName=null;S.stmtDs=null;show()">رجوع</button>' +
+    '<div class="sub noprint" style="margin:4px 0 8px">الكشف جاهز — استخدم أزرار الطباعة/التنزيل/المشاركة فوق: صورة للواتساب، PDF، أو Excel. المندوب بياخد كشفه كصورة أو PDF.</div>' + pv;
+}
+
 var KT_DEF = { weak: 0.97, good: 1, maxAbs: 4, minOrd: 350, slow: 38, acc: 0.98, mandReq: 6, mandAbs: 1, decl: 3, vlate: 0.02, late: 0.05, ach: 0.95, hideMin: 20, dayOrd: 3, mandOrd: 6, dayShift: 3, valid: 'deliv', mand: [['',''],['',''],['',''],['',''],['',''],['','']] };
 var KT_LAB = [['weak','الأداء ضعيف لو في الوقت أقل من (0.95 = 95%)'],['good','الأداء كويس لو في الوقت يساوي أو أكتر من'],['maxAbs','الحد الأقصى لأيام (الغياب + الورديات غير الصالحة) في الشهر'],['minOrd','الحد الأدنى للطلبات'],['slow','متابعة: مدة التوصيل أكتر من (د)'],['acc','متابعة: القبول أقل من'],['mandReq','عدد الأيام الإلزامية المطلوبة'],['mandAbs','الحد الأقصى لغياب الأيام الإلزامية'],['decl','متابعة: التراجع عدد الأيام المتتالية'],['vlate','متابعة: متأخرة جدًا أكتر من'],['late','متابعة: المتأخرة أكتر من'],['ach','متابعة: الإنجاز أقل من'],['hideMin','رسائل المتابعة: سطر الحد الأدنى للطلبات ما يظهرش قبل يوم (من الشهر)'],['dayOrd','أقل عدد طلبات في اليوم العادي عشان اليوم يبقى صالح'],['mandOrd','أقل عدد طلبات في اليوم الإلزامي عشان يبقى صالح (الورديات ما بتفرقش)'],['dayShift','أقل عدد ورديات في اليوم عشان اليوم يبقى صالح']];
 function ktGet(){ var o = {}; try { o = JSON.parse(localStorage.getItem('ktCfg') || '{}'); } catch (e) {} var r = JSON.parse(JSON.stringify(KT_DEF)); for (var k in o) r[k] = o[k]; return r; }
