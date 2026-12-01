@@ -290,7 +290,7 @@ var NAV = [['الرئيسية',[['home','لوحة المالك'],['dash','الر
   ['التشغيل',[['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات'],['att','الحضور والانصراف'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['sups','رسائل المشرفين'],['entryhub','إدخال البيانات (تشغيل موازي)'],['nday','إدخال: تسجيل اليوم (كل المناديب)'],['ndaily','إدخال: سجل الأداء اليومي'],['nadv','إدخال: السلف'],['nded','إدخال: الخصومات'],['nvio','إدخال: المخالفات'],['ninc','إدخال: الحوافز'],['nphone','إدخال: خصم الجوال'],['ncmp','إدخال: مقارنة بالشيت']]],
   ['المناديب',[['couriers','ملف المندوب'],['fleet','الأسطول'],['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['subs','المندوب البديل والعمولة'],['cocour','مناديب الشركات'],['cacc','حسابات المناديب والسلف'],['hrrec','سجلات الموارد البشرية'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['docs','المستندات'],['qual','الجودة']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل'],['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند']]],
-  ['المنصات',[['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا (جاهزية)'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة'],['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
+  ['المنصات',[['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة'],['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الإعدادات',[['perms','صلاحيات الأقسام']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
 function nav(o){ if (document.body && document.body.classList) document.body.classList[o ? 'add' : 'remove']('nav-open'); }
@@ -3290,9 +3290,118 @@ function ktSettings(){
   c.mand.forEach(function(m, i){ h += '<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span>فترة ' + (i + 1) + '</span><input type="number" value="' + esc(m[0]) + '" onchange="ktSet(\'mand\',this.value,' + i + ',0)"><span>إلى</span><input type="number" value="' + esc(m[1]) + '" onchange="ktSet(\'mand\',this.value,' + i + ',1)"></div>'; });
   return h + '</div><button class="btn" onclick="ktReset()">رجّع الإعدادات الافتراضية</button>';
 }
-function ktRender(){ var q = S.kt = S.kt || {}; var tab = q.tab || 'sum';
-  $('sub').textContent = 'كيتا: جاهزية فقط (غير مفعّلة حاليًا)، قراءة بس';
-  $('view').innerHTML = '<div class="filters"><button class="' + (tab === 'sum' ? 'on' : '') + '" onclick="S.kt.tab=\'sum\';ktRender()">الملخص</button><button class="' + (tab === 'set' ? 'on' : '') + '" onclick="S.kt.tab=\'set\';ktRender()">الإعدادات</button></div>' + (tab === 'set' ? ktSettings() : ktSummary());
+var KT_DSHOW = [['date','التاريخ'],['id','المعرّف'],['name','الاسم'],['sup','المشرف'],['inShift','في الوردية'],['valid','شريك صالح'],['onlineMin','اتصال (د)'],['peakMin','ذروة (د)'],['accepted','مقبولة'],['delivered','مسلّمة'],['rejected','مرفوضة'],['cancelRate','إلغاء ٪'],['completionRate','اكتمال ٪'],['onTimeD','في الوقت ٪'],['avgDur','مدة التوصيل'],['late','متأخرة'],['veryLate','متأخرة جدًا']];
+var KT_DPCT = { cancelRate: 1, completionRate: 1, onTimeD: 1 };
+function ktPctV(v){ var x = Number(v); if (!isFinite(x)) return '-'; if (x !== 0 && Math.abs(x) <= 1) x *= 100; return (Math.round(x * 10) / 10) + '٪'; }
+function ktDLoad(){ var q = S.kt; q.dLoad = 1; q.dErr = ''; ktRender(); srv('keetaDaily', [$('ktf').value || '', $('ktt').value || ''], function(d){ q.dLoad = 0; q.day = d; ktRender(); }, function(e){ q.dLoad = 0; q.dErr = String((e && e.message) || e); ktRender(); }); }
+function ktDaily(){
+  var q = S.kt, h = '<div class="card"><div class="row"><label>من</label><input type="date" id="ktf" value="' + esc(q.df || '') + '"><label>إلى</label><input type="date" id="ktt" value="' + esc(q.dt || '') + '"><button class="btn" onclick="S.kt.df=$(\'ktf\').value;S.kt.dt=$(\'ktt\').value;ktDLoad()">تحميل</button></div><div class="sub">بيانات كيتا اليومية المستوردة (قراءة بس). استيراد ملفات التقارير من تبويب «استيراد».</div></div>';
+  if (q.dErr) h += '<div class="warn">' + esc(q.dErr) + '</div>';
+  if (q.dLoad) return h + '<div class="empty">جاري التحميل...</div>';
+  var d = q.day;
+  if (!d) return h + '<div class="empty">اختار الفترة واضغط تحميل.</div>';
+  if (!d.rows || !d.rows.length) return h + '<div class="empty">مفيش بيانات مستوردة للفترة دي. كيتا غير مفعّلة حاليًا.</div>';
+  var del = 0, acc = 0, ids = {}, days = {};
+  d.rows.forEach(function(r){ del += Number(r.delivered) || 0; acc += Number(r.accepted) || 0; ids[r.id] = 1; days[r.date] = 1; });
+  h += '<div class="kpis">' + ktCard('أيام', Object.keys(days).length) + ktCard('مناديب', Object.keys(ids).length) + ktCard('مهام مقبولة', acc) + ktCard('تسليمات', del) + ktCard('معدل الإنجاز', acc ? ((del / acc) * 100).toFixed(1) + '٪' : '—') + '</div>';
+  h += '<div class="gridw"><table class="pgrid"><tr>' + KT_DSHOW.map(function(c){ return '<th>' + c[1] + '</th>'; }).join('') + '</tr>' + d.rows.map(function(r){ return '<tr>' + KT_DSHOW.map(function(c){ var v = r[c[0]]; if (KT_DPCT[c[0]]) return '<td>' + ktPctV(v) + '</td>'; if (c[0] === 'date') return '<td>' + esc(dayX(v)) + '</td>'; if (c[0] === 'inShift' || c[0] === 'valid') return '<td>' + (Number(v) ? '✓' : '✗') + '</td>'; return '<td>' + (typeof v === 'number' ? n(v, v % 1 ? 1 : 0) : esc(v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+  return h;
+}
+function ktMLoad(){ var q = S.kt, m = $('ktm').value; q.mLoad = 1; q.mErr = ''; q.mmonth = m; ktRender(); srv('keetaMonthly', [m || ''], function(d){ q.mLoad = 0; q.mon = d; ktRender(); }, function(e){ q.mLoad = 0; q.mErr = String((e && e.message) || e); ktRender(); }); }
+function ktCfgSave(){ var o = {}; ['bandA','bandB','bandC','minOrders','bonusA','bonusB','bonusC','bonusD'].forEach(function(k){ o[k] = parseFloat($('kc_' + k).value); }); srv('keetaCfgSet', [o], function(d){ S.kt.cfg = d.cfg; alert('اتحفظت الإعدادات التقديرية'); ktRender(); }, function(e){ alert(String((e && e.message) || e)); }); }
+function ktMonthly(){
+  var q = S.kt, own = window.ME && ME.role === 'owner', mny = own || (window.ME && ME.role === 'manager');
+  var h = '<div class="card"><div class="row"><label>الشهر</label><input type="month" id="ktm" value="' + esc(q.mmonth || '') + '"><button class="btn" onclick="ktMLoad()">تحميل</button></div><div class="sub">مستويات كيتا الشهرية <b>تقديرية</b> — النطاقات والمكافآت من إعدادات التقدير بالأسفل، وبتتحسب تلقائيًا على البيانات المستوردة.</div></div>';
+  if (q.mErr) h += '<div class="warn">' + esc(q.mErr) + '</div>';
+  if (q.mLoad) return h + '<div class="empty">جاري التحميل...</div>';
+  var d = q.mon;
+  if (d && d.rows) {
+    if (!d.rows.length) h += '<div class="empty">مفيش بيانات شهرية مستوردة' + (q.mmonth ? ' لشهر ' + esc(q.mmonth) : '') + '.</div>';
+    else {
+      var c = d.counts;
+      h += '<div class="kpis">' + ktCard('مستوى A', c.A) + ktCard('مستوى B', c.B) + ktCard('مستوى C', c.C) + ktCard('مستوى D', c.D) + ktCard('غير مصنّف', c.unranked) + '</div>';
+      h += '<div class="gridw"><table class="pgrid"><tr><th>الاسم</th><th>المعرّف</th><th>النسبة المئوية</th><th>حجم الطلبات</th><th>المستوى</th><th>ينقصه للمستوى الأعلى</th><th>في الموعد</th><th>الاكتمال</th><th>التعيين الإجباري</th><th>بدون تسليم مبكر</th>' + (mny ? '<th>مكافأة تقديرية</th>' : '') + '</tr>' +
+        d.rows.map(function(r){ return '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.id) + '</td><td>' + (r.pct100 == null ? '-' : r.pct100 + '٪') + '</td><td>' + n(r.volume) + '</td><td>' + (r.unranked ? '<span class="tag mid">غير مصنّف</span>' : '<b>' + esc(r.tier) + '</b>') + '</td><td>' + (r.need == null ? '-' : r.need + '٪') + '</td><td>' + ktPctV(r.onTime) + '</td><td>' + ktPctV(r.completion) + '</td><td>' + (r.mandScore == null || r.mandScore === '' ? '-' : esc(r.mandScore)) + '</td><td>' + ktPctV(r.notTooEarly) + '</td>' + (mny ? '<td>' + (r.bonus ? money(r.bonus) : '-') + '</td>' : '') + '</tr>'; }).join('') + '</table></div>';
+      h += '<div class="warn" style="font-size:12px">المستويات والمكافآت أرقام تقديرية (مش من كيتا) — للتخطيط فقط. «غير مصنّف» = حجم الطلبات أقل من الحد الأدنى أو بدون نسبة مئوية.</div>';
+    }
+  }
+  if (mny) {
+    var cfg = (d && d.cfg) || q.cfg;
+    if (!cfg && !q.cfgTried) { q.cfgTried = 1; srv('keetaCfgGet', [], function(g){ q.cfg = g.cfg; ktRender(); }, function(){}); }
+    if (cfg) {
+      h += '<details class="sect"><summary>إعدادات المستويات التقديرية' + (own ? '' : ' (عرض فقط)') + '</summary><div class="card">';
+      h += '<div class="sub">A: نسبة مئوية أقل من ' + esc(cfg.bandA) + '٪ (الأفضل)، B أقل من ' + esc(cfg.bandB) + '٪، C أقل من ' + esc(cfg.bandC) + '٪، D الباقي. الحد الأدنى للطلبات عشان المندوب يتصنّف: ' + esc(cfg.minOrders) + '.</div>';
+      [['bandA','حد A (نسبة مئوية أقل من)'],['bandB','حد B'],['bandC','حد C'],['minOrders','حد أدنى طلبات للتصنيف'],['bonusA','مكافأة A'],['bonusB','مكافأة B'],['bonusC','مكافأة C'],['bonusD','مكافأة D']].forEach(function(p){ h += '<label>' + p[1] + '</label><input type="number" step="any" id="kc_' + p[0] + '" value="' + esc(cfg[p[0]]) + '"' + (own ? '' : ' disabled') + '>'; });
+      if (own) h += '<button class="btn" onclick="ktCfgSave()">حفظ الإعدادات التقديرية</button>';
+      h += '</div></details>';
+    }
+  }
+  if (!d) h += '<div class="empty">اختار الشهر واضغط تحميل.</div>';
+  return h;
+}
+var KT_DH = [[/^التاريخ$/, 'date'], [/معرّف سائق/, 'id'], [/^اسم السائق$/, 'name'], [/المشرف/, 'sup'], [/نوع المركبة/, 'veh'], [/نوع سائق التوصيل/, 'ctype'], [/attendance_summary/, ''], [/هل أنت في الوردية/, 'inShift'], [/شريك التوصيل الصالح/, 'valid'], [/وقت اتصال السائقين/, 'onlineMin'], [/valid_online_duration/, 'validOnlineMin'], [/وقت الذروة/, 'peakMin'], [/المهام المقبولة/, 'accepted'], [/اللازم وصولها/, 'needRest'], [/المهام التي تم تسليمها/, 'delivered'], [/الطلبات الكبيرة المكتملة/, 'largeDone'], [/الطلبات المرفوضة$/, 'rejected'], [/المرفوضة \(السائق\)/, 'rejDriver'], [/مرفوضة تلقائي/, 'rejAuto'], [/معدل الإلغاء/, 'cancelRate'], [/معدل اكتمال الطلبات/, 'completionRate'], [/في الوقت المحدد \(D\)/, 'onTimeD'], [/الطلبات الكبيرة في الوقت/, 'largeOnTime'], [/متوسط مدة التوصيل/, 'avgDur'], [/55 دقيقة/, 'over55'], [/المتأخرة$/, 'late'], [/المتأخرة جد/, 'veryLate']];
+var KT_MH = [[/معرّف سائق/, 'id'], [/^الاسم$/, 'name'], [/النسبة المئوية/, 'percentile'], [/الدرجة الحالية للتعيين/, 'mandScore'], [/معدل التوصيل في الموعد/, 'onTime'], [/معدل اكتمال الطلبات/, 'completion'], [/مبكر/, 'notTooEarly'], [/حجم الطلبات/, 'volume']];
+function ktHMap(head, mhs){ var m = {}, used = {}; for (var k = 0; k < mhs.length; k++) { for (var i = 0; i < head.length; i++) { if (used[i]) continue; if (mhs[k][1] && mhs[k][0].test(String(head[i] || '').trim())) { m[mhs[k][1]] = i; used[i] = 1; break; } if (mhs[k][0].test(String(head[i] || '').trim())) { used[i] = 1; break; } } } return m; }
+function ktNumV(v){ if (typeof v === 'number') return v; var x = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isNaN(x) ? 0 : x; }
+function ktDateV(v){ var t = String(v == null ? '' : v).trim(); var m = t.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2); m = t.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); var dd = new Date(t); if (!isNaN(dd)) return dd.getFullYear() + '-' + ('0' + (dd.getMonth() + 1)).slice(-2) + '-' + ('0' + dd.getDate()).slice(-2); return t; }
+function ktParse(f){
+  var q = S.kt; q.iErr = ''; q.iPrev = null; q.iRows = null;
+  var rd = new FileReader();
+  rd.onload = function(){ ensureXlsx().then(function(){
+    try {
+      var wb = window.XLSX.read(rd.result, { type: 'array' });
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      var rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, dateNF: 'yyyy-mm-dd' });
+      if (rows.length < 2) { q.iErr = 'الملف فاضي أو بدون صفوف بيانات'; return ktRender(); }
+      var head = rows[0], isM = q.iType === 'm', m = ktHMap(head, isM ? KT_MH : KT_DH);
+      if (m.id == null) { q.iErr = 'ما لقيتش عمود «معرّف سائق التوصيل» في الملف.'; return ktRender(); }
+      if (!isM && m.date == null) { q.iErr = 'ما لقيتش عمود «التاريخ» في الملف.'; return ktRender(); }
+      if (isM && !q.iMonth) { q.iErr = 'اختار الشهر الأول.'; return ktRender(); }
+      var out = [], keys = isM ? ['month','id','name','percentile','mandScore','onTime','completion','notTooEarly','volume'] : ['date','id','name','sup','veh','ctype','inShift','valid','onlineMin','validOnlineMin','peakMin','accepted','needRest','delivered','largeDone','rejected','rejDriver','rejAuto','cancelRate','completionRate','onTimeD','largeOnTime','avgDur','over55','late','veryLate'];
+      rows.slice(1).forEach(function(r){
+        if (!r || !r.length) return;
+        var o = {}; keys.forEach(function(k){ if (k === 'month') { o.month = q.iMonth; return; }
+          var ci = m[k]; if (ci == null) { o[k] = (k === 'date' || k === 'id' || k === 'name' || k === 'sup' || k === 'veh' || k === 'ctype') ? '' : 0; return; }
+          if (k === 'date') o[k] = ktDateV(r[ci]);
+          else if (k === 'id' || k === 'name' || k === 'sup' || k === 'veh' || k === 'ctype') o[k] = String(r[ci] == null ? '' : r[ci]).trim();
+          else o[k] = ktNumV(r[ci]); });
+        if (o.id) out.push(o);
+      });
+      q.iRows = out;
+      if (!out.length) { q.iErr = 'ما لقيتش صفوف فيها معرّف سائق.'; return ktRender(); }
+      srv(isM ? 'keetaMonthPreview' : 'keetaDailyPreview', [out], function(p){ q.iPrev = p; ktRender(); }, function(e){ q.iErr = String((e && e.message) || e); ktRender(); });
+    } catch (e) { q.iErr = 'مشكلة في قراءة الملف: ' + e.message; ktRender(); }
+    }).catch(function(){ q.iErr = 'مقدرتش أحمّل مكتبة قراءة الإكسل — اتأكد من النت.'; ktRender(); });
+  };
+  rd.readAsArrayBuffer(f);
+}
+function ktCommit(){
+  var q = S.kt; if (!q.iRows) return;
+  srv(q.iType === 'm' ? 'keetaMonthCommit' : 'keetaDailyCommit', [q.iRows], function(r){ q.iPrev = r; q.iDone = 1; q.day = null; q.mon = null; ktRender(); }, function(e){ alert(String((e && e.message) || e)); });
+}
+function ktImport(){
+  var q = S.kt, own = window.ME && ME.role === 'owner';
+  if (!own) return '<div class="warn">الاستيراد للمالك فقط.</div>';
+  var h = '<div class="card"><div class="sub">استيراد تقرير كيتا الرسمي (Excel). اليومي: ملف الحضور والمهام اليومي (28 عمود). الشهري: ملف تصنيف المناديب الشهري. الأعمدة بتتعرّف تلقائيًا، والصفوف المكررة (نفس التاريخ/الشهر والمعرّف) بتتخطى.</div>';
+  h += '<div class="row"><label>نوع التقرير</label><select onchange="S.kt.iType=this.value;S.kt.iPrev=null;S.kt.iRows=null;S.kt.iErr=\'\';ktRender()"><option value="d"' + (q.iType !== 'm' ? ' selected' : '') + '>يومي (حضور ومهام)</option><option value="m"' + (q.iType === 'm' ? ' selected' : '') + '>شهري (تصنيف المناديب)</option></select>';
+  if (q.iType === 'm') h += '<label>الشهر</label><input type="month" value="' + esc(q.iMonth || '') + '" onchange="S.kt.iMonth=this.value">';
+  h += '</div><input type="file" accept=".xlsx,.xls,.csv" onchange="if(this.files[0])ktParse(this.files[0])"></div>';
+  if (q.iErr) h += '<div class="warn">' + esc(q.iErr) + '</div>';
+  if (q.iPrev) {
+    var p = q.iPrev;
+    h += '<div class="card"><b>' + (p.commit ? 'تم الاستيراد ✓' : 'معاينة الاستيراد') + '</b><div class="kpis">' + ktCard('صفوف الملف', p.total) + ktCard('صالحة', p.ok) + ktCard('مرفوضة', p.bad) + ktCard('جديدة', p.fresh) + ktCard('مكررة (اتخطت)', p.dupe) + '</div>';
+    if (!p.commit && p.fresh > 0) h += '<button class="btn" onclick="ktCommit()">تأكيد استيراد ' + n(p.fresh) + ' صف</button>';
+    if (!p.commit && !p.fresh) h += '<div class="sub">مفيش صفوف جديدة — كله مكرر أو مرفوض.</div>';
+    if (p.commit) h += '<div class="sub">اتضافت ' + n(p.fresh) + ' صف. شوفها في تبويب «' + (q.iType === 'm' ? 'شهري' : 'يومي') + '».</div>';
+    h += '</div>';
+  }
+  return h;
+}
+function ktRender(){ var q = S.kt = S.kt || {}; var tab = q.tab || 'day'; var own = window.ME && ME.role === 'owner';
+  $('sub').textContent = 'كيتا (غير مفعّلة حاليًا) — أداء وتصنيفات تقديرية';
+  var b = function(k, l){ return '<button class="' + (tab === k ? 'on' : '') + '" onclick="S.kt.tab=\'' + k + '\';ktRender()">' + l + '</button>'; };
+  $('view').innerHTML = '<div class="filters">' + b('day', 'يومي') + b('mon', 'شهري') + (own ? b('imp', 'استيراد') : '') + b('sum', 'الجاهزية') + b('set', 'إعدادات الجاهزية') + '</div>' +
+    (tab === 'mon' ? ktMonthly() : tab === 'imp' ? ktImport() : tab === 'sum' ? ktSummary() : tab === 'set' ? ktSettings() : ktDaily());
 }
 function rKeeta(){ S.kt = S.kt || {}; ktRender(); }
 function rRecon(){
