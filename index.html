@@ -2624,7 +2624,7 @@ function form(setup, canSignup, signup){
   g('lgP').onkeydown = function(e){ if (e.key === 'Enter') g('lgB').click(); };
 }
 window.pendRecheck = function(){ call('authMe', [AUTHTOK], function(x){ if (x.role === 'pending' || x.role === 'rejected') pendScreen(x); }, function(){ window.authShow(); }); };
-window.authShow = function(){ setTok(''); window.ME = ME = null; g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup, s.signup, false); }, msg); };
+window.authShow = function(){ setTok(''); window.ME = ME = null; try { scClear(); S.ccsync = 0; S.ccpay = undefined; localStorage.removeItem('ccSet'); } catch (e0) {} g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup, s.signup, false); }, msg); };
 function bar(){
   var t = document.querySelector('.topbar'); if (!t || document.querySelector('.abar')) return;
   var d = document.createElement('div'); d.className = 'abar';
@@ -6189,8 +6189,8 @@ var CC_DEF = { rate: 14.25, kRate: 14, salA: 2500, salS: 2200, iq: 800, sa: 300,
 var CC_EST = { med: 1, gov: 1, adm: 1, kRate: 1, fuel: 1 };
 var CC_LBL = { rate: 'سعر الطلب هنقرستيشن (ر.س)', kRate: 'سعر الطلب كيتا (ر.س)', salA: 'مرتب العربي', salS: 'مرتب الآسيوي', iq: 'الإقامة (شهري)', sa: 'السعودة (شهري)', ho: 'السكن (شهري)', carOld: 'إيجار السيارة القديمة', nOld: 'عدد السيارات القديمة', carNew: 'إيجار السيارة الجديدة', nNew: 'عدد السيارات الجديدة', fuel: 'بنزين يوم العمل', med: 'التأمين الطبي (شهري)', gov: 'اشتراك المنصات الحكومية (شهري)', adm: 'مصاريف إدارية (شهري)', tg: 'التارجت (طلب/شهر)', wd: 'أيام العمل المطلوبة/شهر', adj: 'زيادة أو خصم لكل طلب عن التارجت (ر.س)' };
 function ccGet(){ var c = {}; try { c = JSON.parse(localStorage.getItem('ccSet') || '{}') || {}; } catch (e) {} var o = {}; Object.keys(CC_DEF).forEach(function(k){ o[k] = (typeof c[k] === 'number' && !isNaN(c[k])) ? c[k] : CC_DEF[k]; }); return o; }
-function ccSet(k, v){ var c = {}; try { c = JSON.parse(localStorage.getItem('ccSet') || '{}') || {}; } catch (e) {} var x = parseFloat(String(v).replace(/[^0-9.]/g, '')); if (isNaN(x)) return; c[k] = x; try { localStorage.setItem('ccSet', JSON.stringify(c)); } catch (e) {} srv('ccCfgSet', [c], function(){}, function(){ alert('تعذر حفظ الإعداد على السيرفر'); }); ccDraw(); }
-function ccReset(){ try { localStorage.removeItem('ccSet'); } catch (e) {} srv('ccCfgSet', [{}], function(){}, function(){}); ccDraw(); }
+function ccSet(k, v){ var c = {}; try { c = JSON.parse(localStorage.getItem('ccSet') || '{}') || {}; } catch (e) {} var x = parseFloat(String(v).replace(/[^0-9.]/g, '')); if (isNaN(x)) return; c[k] = x; try { localStorage.setItem('ccSet', JSON.stringify(c)); } catch (e) {} srv('ccCfgSet', [(function(){ var o = {}; o[k] = x; return o; })()], function(){}, function(){ alert('تعذر حفظ الإعداد على السيرفر'); }); ccDraw(); }
+function ccReset(){ try { localStorage.removeItem('ccSet'); } catch (e) {} srv('ccCfgSet', [{ __reset: 1 }], function(){}, function(){}); ccDraw(); }
 function ccLoad(){ if (!S.ccsync) { S.ccsync = 1; return srv('ccCfgGet', [], function(c){ try { c = c || {}; if (Object.keys(c).length) localStorage.setItem('ccSet', JSON.stringify(c)); else { var l = localStorage.getItem('ccSet'); if (l && l !== '{}') srv('ccCfgSet', [JSON.parse(l)], function(){}, function(){}); } } catch (e) {} ccLoad(); }, function(){ ccLoad(); }); }
   if (S.ccpay !== undefined) return pgNeed(ccDraw); loading(); srv('getPayroll', [], function(d){ S.ccpay = d || null; pgNeed(ccDraw); }, function(){ S.ccpay = null; pgNeed(ccDraw); }); }
 function ccNk(v){ return String(v || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
