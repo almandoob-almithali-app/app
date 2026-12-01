@@ -6015,8 +6015,11 @@ function homeDraw(){
   var items = [];
   if (C.absent.length) items.push({ t: n(C.absent.length) + ' مناديب غايبين بدون إخطار (' + C.date.label + ')', b: 'عرض', fn: "homeToggle('hab')", ex: 'hab', list: C.absent });
   var cn = D.fl && D.fl.cnt; if (cn && (cn.susp || cn.maint)) items.push({ t: n((cn.susp || 0) + (cn.maint || 0)) + ' سيارة موقوفة أو في الصيانة', b: 'عرض', fn: "go('fleet')" });
-  var docs = D.doc && D.doc.docs ? D.doc.docs.filter(function(r){ return (r.key === 'expired' || r.key === 'alert' || r.key === 'soon') && r.days != null && r.days <= 14; }) : null;
-  if (docs && docs.length) items.push({ t: n(docs.length) + ' إقامات وأوراق تنتهي خلال 14 يوم أو منتهية', b: 'عرض', fn: "go('docs')" });
+  var dall = D.doc && D.doc.docs ? D.doc.docs.filter(function(r){ return r.days != null && r.days <= 60; }) : null;
+  if (dall) { var d7 = dall.filter(function(r){ return r.days <= 7; }), d30 = dall.filter(function(r){ return r.days > 7 && r.days <= 30; }), d60 = dall.filter(function(r){ return r.days > 30; });
+    if (d7.length) items.push({ t: n(d7.length) + ' إقامات وأوراق منتهية أو تنتهي خلال 7 أيام', b: 'عرض', fn: "go('docs')" });
+    if (d30.length) items.push({ t: n(d30.length) + ' أوراق تنتهي خلال 30 يوم', b: 'عرض', fn: "go('docs')" });
+    if (d60.length) items.push({ t: n(d60.length) + ' أوراق تنتهي خلال 60 يوم', b: 'عرض', fn: "go('docs')" }); }
   var hasErr = Object.keys(D.failed || {}).length;
   var red = '<div class="hred"><div class="htt">يحتاج تدخل الآن</div>' + (items.length ? items.map(function(it){ return '<div class="hrow"><span>' + esc(it.t) + '</span><button class="hbtn2" onclick="' + it.fn + '">' + it.b + '</button></div>' + (it.ex ? '<div id="' + it.ex + '" class="hlist" style="display:none">' + it.list.map(function(x){ return '<div>' + esc(x) + '</div>'; }).join('') + '</div>' : ''); }).join('') : '<div class="hrow"><span>مفيش حاجة تحتاج تدخل دلوقتي</span></div>') + (hasErr ? '<div class="hsub" style="margin-top:6px">بعض البنود ما اتحمّلتش دلوقتي. حدّث الصفحة.</div>' : '') + '</div>';
   // الفئات
@@ -6230,5 +6233,12 @@ function ccDraw(){
 }
 </script>
 
+<style>@media (max-width:900px){.btn,.nitem,.filters button{min-height:44px}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:92vw;background:#173f4a;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:15px;z-index:99999;box-shadow:0 4px 18px #0004;display:none;line-height:1.6}
+#toast.err{background:#b91c1c}</style>
+<script>
+(function(){ var tm = null; window.alert = function(m){ var t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'alert'); t.onclick = function(){ t.style.display = 'none'; }; document.body.appendChild(t); }
+  var x = String(m == null ? '' : m); t.textContent = x; t.className = /غلط|فشل|مش |خطأ|لازم|مطلوب|مينفعش|مقدرتش|error|fail/i.test(x) ? 'err' : ''; t.style.display = 'block'; clearTimeout(tm); tm = setTimeout(function(){ t.style.display = 'none'; }, 6000); }; })();
+</script>
 </body>
 </html>
