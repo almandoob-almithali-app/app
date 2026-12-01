@@ -270,8 +270,7 @@ var DKEY = { expired: 'منتهي', alert: 'وقت التنبيه', soon: 'قر�
 function dtag(key){ return '<span class="tag ' + (key === 'alert' ? 'alert-t' : key) + '">' + DKEY[key] + '</span>'; }
 function ddays(d){ return d.days == null ? '' : d.days < 0 ? 'منتهي من ' + n(-d.days) + ' يوم' : 'باقي ' + n(d.days) + ' يوم'; }
 
-var SUP_NAT = { 'riyad@almandoob.app': 'آسيوي', 'ahmed.mojtaba@almandoob.app': 'آسيوي', 'badr@almandoob.app': 'عربي', 'mokrem@almandoob.app': 'عربي' };
-function supNat(){ return (window.ME && ME.role === 'supervisor' && ME.email) ? (SUP_NAT[String(ME.email).toLowerCase()] || null) : null; }
+function supNat(){ return (window.ME && ME.role === 'supervisor' && ME.nat) ? ME.nat : null; }
 function fmtTm(ms){ try { return new Date(Number(ms)).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
 function supSignTxt(items){ var ok = items.filter(function(x){ return x.t; }), no = items.filter(function(x){ return !x.t; }); var s = ok.map(function(x){ return 'تمت المتابعة ✓ ' + x.name + ' ' + fmtTm(x.t); }).join(' · '); if (no.length) s += (s ? ' · ' : '') + 'لم تتم: ' + no.map(function(x){ return x.name; }).join('، '); return s; }
 function supSignLine(items){ return esc(supSignTxt(items)); }
@@ -2629,7 +2628,7 @@ function bar(){
   var d = document.createElement('div'); d.className = 'abar';
   d.innerHTML = '<button id="aPw">كلمة سري</button>' + (ME.role === 'owner' ? '<button id="aUs">المستخدمون<span id="aBd" style="display:none;background:#c0392b;color:#fff;border-radius:10px;padding:0 6px;margin-inline-start:4px;font-size:12px"></span></button>' : '') + '<button id="aOut">خروج</button>';
   t.appendChild(d);
-  g('aOut').onclick = function(){ window.authShow(); };
+  g('aOut').onclick = function(){ var f = function(){ window.authShow(); }; try { call('authLogout', [AUTHTOK], f, f); } catch (e) { f(); } };
   g('aPw').onclick = pwForm;
   if (g('aUs')) { g('aUs').onclick = users; pendBadge(ME.pend || 0); }
 }
@@ -2868,10 +2867,11 @@ var COS = [['', 'المندوب المثالي'], ['asora', 'طريق الاسط
 function coName(k){ for (var i = 0; i < COS.length; i++) if (COS[i][0] === k) return COS[i][1]; return ''; }
 function coCur(){ try { return localStorage.getItem('mg_co') || ''; } catch (e) { return ''; } }
 function coMatch(o){ return String(o.co || '') === coCur(); }
-var COC_PROPOSED = [['علاء', 'asora'], ['الشاذلي', 'asora'], ['محمد جلال', 'asora'], ['محمود طلعت سليمان', 'badr']];
+var COC_PROPOSED = [], COC_LOADED = 0;
 function cocLoad(cb){ srv('erpList', ['cocour'], function(d){ S.cocItems = d.items || []; S.cocour = {}; S.cocItems.forEach(function(x){ S.cocour[canonNm(x.courier)] = x.co || ''; }); cb(); }, function(e){ S.cocour = {}; S.cocItems = []; cb(); }); }
 function cocSave(name, co, cb, bad){ var ex = (S.cocItems || []).filter(function(x){ return canonNm(x.courier) === name; })[0], it = { courier: name, co: co }; if (ex) it.id = ex.id; srv('erpSave', ['cocour', it], cb, bad || function(e){ alert(String((e && e.message) || e)); }); }
-function rCoCour(){
+function rCoCour(){ if (COC_LOADED) return rCoCour0(); srv('cocProposed', [], function(r){ COC_PROPOSED = r || []; COC_LOADED = 1; rCoCour0(); }, function(){ COC_LOADED = 1; rCoCour0(); }); }
+function rCoCour0(){
   $('sub').textContent = 'مناديب الشركات (تخزين داخل التطبيق، مفيش كتابة في الشيت)'; loading();
   cocLoad(function(){
     var names = canonList(), pend = [], bad = [];
