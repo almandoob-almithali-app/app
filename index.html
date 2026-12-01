@@ -1090,7 +1090,7 @@ function loadCF(c){
     if (c.cat && c.cat !== '—') h += cfRow('الفئة', esc(c.cat)); else h += cfRow('الفئة', nz2 + ' (مش في تقرير الجودة)');
     h += cfRow('الطلبات', c.orders == null ? nz2 : n(c.orders)) + cfRow('الساعات', c.hrs == null ? nz2 : n(c.hrs, 1)) + cfRow('إنجاز التارجت', c.pct == null ? nz2 : n(c.pct) + '٪') + cfRow('المتوقع آخر الشهر', c.proj == null ? nz2 : n(c.proj)) +
       cfRow('التسليم في الوقت', c.ontime == null ? nz2 : n(c.ontime * 100, 1) + '٪') + cfRow('طلبات متأخرة', c.late == null ? nz2 : n(c.late)) + cfRow('الحالة', esc(c.tstat || '') || nz2);
-    var md = ''; try { var pc = S.pg && S.pg.cs.filter(function(q){ return q.name === c.name; })[0]; if (pc) { var L2 = S.pg.dates.length - 1, ms = S.pg.dates.filter(function(d, j){ return pc.o[j] == null && !(pc.susp); }).map(function(d){ return d.label; }); if (ms.length) md = cfRow('أيام بدون رقم', ms.slice(-6).join('، ') + (ms.length > 6 ? ' وغيرها' : '')); } } catch (e) { }
+    var md = ''; try { var pc = S.pg && S.pg.cs.filter(function(q){ return nmEq(q.name, c.name); })[0]; if (pc) { var L2 = S.pg.dates.length - 1, ms = S.pg.dates.filter(function(d, j){ return pc.o[j] == null && !(pc.susp); }).map(function(d){ return d.label; }); if (ms.length) md = cfRow('أيام بدون رقم', ms.slice(-6).join('، ') + (ms.length > 6 ? ' وغيرها' : '')); } } catch (e) { }
     h += md;
     PF.innerHTML = '<div class="card">' + h + '</div><div class="row"><button class="btn" onclick="openCP(\'' + esc(c.name).replace(/'/g, '') + '\')">تقرير الأداء الكامل (الأيام والتحليل)</button><button class="btn primary" onclick="openCStmt(\'' + esc(c.name).replace(/'/g, '') + '\')">كشف شهري للمندوب</button></div>';
     // مرتب
@@ -1119,8 +1119,9 @@ function loadCF(c){
     S2.innerHTML = f.st.length ? '<div class="card">' + f.st.map(function(s){ return '<div class="cfr"><span>' + esc(dayX(s.date)) + '</span><b class="dst ' + (s.t === 'إجازة' ? 'dl' : s.t === 'إيقاف' ? 'dp' : 'dn') + '" style="padding:2px 10px;border-radius:8px">' + esc(s.l) + '</b></div>'; }).join('') + '</div>' : '<div class="empty">مفيش أيام بحالة مسجلة</div>';
   }, function(e){ var el = $('cf_pay'); if (el) el.innerHTML = err(e); });
 }
-function openCP(name){ var go2 = function(){ var i = S.pg.cs.findIndex(function(x){ return x.name === name; }); if (i < 0) { alert('المندوب مش في جدول الأداء'); return; } S.cdetail = null; S.psel = i; S.tab = 'cperf'; tabs(); rPerf(); window.scrollTo(0, 0); }; if (S.pg) go2(); else srv('getPerfGrid', [], function(d){ S.pg = d; go2(); }); }
-function openSlip(name){ var go2 = function(){ var i = S.pay.rows.findIndex(function(x){ return x.name === name; }); if (i < 0) { alert('مفيش سطر مرتب للمندوب'); return; } S.paysel = i; go('pay'); }; if (S.pay) go2(); else srv('getPayroll', [], function(d){ S.pay = d; go2(); }); }
+function nmEq(a, b){ var n = function(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }; var na = n(a), nb = n(b); if (!na || !nb) return false; if (na === nb) return true; var ta = na.split(' '), tb = nb.split(' '), sub = function(s, l){ return s.every(function(t){ return l.indexOf(t) >= 0; }); }; return sub(ta, tb) || sub(tb, ta); }
+function openCP(name){ var go2 = function(){ var i = S.pg.cs.findIndex(function(x){ return nmEq(x.name, name); }); if (i < 0) { alert('المندوب مش في جدول الأداء'); return; } S.cdetail = null; S.psel = i; S.tab = 'cperf'; tabs(); rPerf(); window.scrollTo(0, 0); }; if (S.pg) go2(); else srv('getPerfGrid', [], function(d){ S.pg = d; go2(); }); }
+function openSlip(name){ var go2 = function(){ var i = S.pay.rows.findIndex(function(x){ return nmEq(x.name, name); }); if (i < 0) { alert('مفيش سطر مرتب للمندوب'); return; } S.paysel = i; go('pay'); }; if (S.pay) go2(); else srv('getPayroll', [], function(d){ S.pay = d; go2(); }); }
 /* ---- تعديل رقم يوم: معاينة ثم تأكيد ---- */
 function loadDayEd(name){
   var e = $('dayed'); if (e) e.innerHTML = '<div class="empty">جاري التحميل...</div>';
@@ -3317,7 +3318,7 @@ function openCStmt(name){
 }
 function stmtCalc(name, f){
   var g = S.pg, mny = !isSup();
-  var c = null; if (g) g.cs.forEach(function(x){ if (x.name === name) c = x; });
+  var c = null; if (g) g.cs.forEach(function(x){ if (nmEq(x.name, name)) c = x; });
   var M = g ? gMonth(g) : null, ml = M ? MONTHS_AR[M.m - 1] + ' ' + M.y : '';
   var o = 0, hh = 0, wk = 0, days = M ? M.ix.length : 0;
   if (c && M) M.ix.forEach(function(i){ var oo = c.o[i] || 0; o += oo; hh += c.h[i] || 0; if (oo > 0) wk++; });
