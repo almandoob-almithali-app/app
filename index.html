@@ -105,7 +105,7 @@ input[type=date],input[type=number],input[type=text],select,textarea{border-colo
 .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 @media(max-width:899px){.side{transform:translateX(100%);box-shadow:-6px 0 24px #0005}body.nav-open .side{transform:none}body.nav-open .scrim{display:block}.main{margin-right:0;padding:0 14px 80px}.burger{display:block}.topbar h1{font-size:18px}}
 .gridw{overflow-x:auto;background:#fff;border:1px solid #e3e8ea;border-radius:12px;margin-bottom:12px}
-.pgrid{border-collapse:collapse;font-size:13px;white-space:nowrap}.pgrid th,.pgrid td{border:1px solid #d9e0e3;padding:5px 8px;text-align:center;font-weight:700}
+.pgrid{border-collapse:collapse;font-size:13px;white-space:nowrap}.carst{font:inherit;font-size:12px;font-weight:700;padding:2px 4px;border:1px solid #b9c8cc;border-radius:8px;background:#fff;color:#173f4a;max-width:110px}.pgrid th,.pgrid td{border:1px solid #d9e0e3;padding:5px 8px;text-align:center;font-weight:700}
 .pgrid th{background:#e9f0f1;position:sticky;top:0;z-index:3}.pgrid tr.h2 th{top:var(--h1h,90px)}.gridw.pw{max-height:calc(100vh - 140px);overflow:auto}.pgrid th.stk{z-index:5;top:0}.pgrid th.lk{white-space:normal;min-width:110px}.pgrid th.sp{background:#f3dcd8}.cat{display:inline-block;background:#e0eef0;color:#173f4a;border-radius:8px;padding:0 7px;font-size:12px;text-decoration:none}.tile .alr{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #e6ecee}.tile .alr span{font-size:14px!important;color:#173f4a;font-weight:600}.bdg{display:inline-block;background:#a1291b;color:#fff;border-radius:8px;padding:0 7px;font-size:11px;text-decoration:none}.pgrid .stk{position:sticky;right:0;background:#fff;text-align:right;min-width:120px;z-index:1}.pgrid th.stk{background:#e9f0f1}
 .pgrid .lk{color:#1f6f8b;cursor:pointer;text-decoration:underline}.pgrid .na{color:#bbb}.pgrid .zr{color:#a1291b}.pgrid td.hl{background:#f9b9b2!important;color:#6b0f06!important;font-weight:800}.pgrid td.hd{background:#b3190f!important;color:#fff!important;font-weight:800}.pgrid td.fl{box-shadow:inset 0 0 0 3px #3b0a05}.pgrid td.uo{background:#ffd9a8!important;color:#7a3b00}.pgrid td.uh{background:#b9dcf6!important;color:#0b3f66}.pgrid td.uo.uh{}
 .dst.dl{background:#e2d6f5!important;color:#4a2a86}.dst.dp{background:#e0443a!important;color:#fff}
@@ -218,7 +218,7 @@ function srv0(fn, args, ok, bad){
 var SC = { mem: {}, fly: {} };
 var SCTTL = { getDashboard: 45e3, getPerfGrid: 60e3, getCouriers: 60e3, getFleet: 90e3, getDocuments: 60e3, getPayroll: 60e3, getTodayAlerts: 45e3, getQualitySheet: 120e3, getSupervisors: 300e3, hsList: 90e3, hsGet: 120e3, getCourierIds: 300e3, getMsgFacts: 60e3, getMonthContext: 120e3, getDailyReport: 60e3, getHunSummary: 120e3 };
 var SCPERSIST = { getCourierIds: 36e5, getSupervisors: 6e5 };
-var SCWRITE = /^(commit|save|erp(Save|Bulk|Del|VaultSave)|alertCfgSet|locRevoke|locSetRoles|asstAsk|hsPhoto|hsIngest|cNotice|auth)/;
+var SCWRITE = /^(commit|save|erp(Save|Bulk|Del|VaultSave)|alertCfgSet|locRevoke|locSetRoles|asstAsk|hsPhoto|hsIngest|cNotice|auth|setCarState)/;
 function scClear(){ SC.mem = {}; try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('scp_') === 0) localStorage.removeItem(k); }); } catch (e) {} }
 function srv(fn, args, ok, bad){
   var ttl = SCTTL[fn];
@@ -852,7 +852,7 @@ function ivCommit(){
 
 /* ---------- لوحة الأداء ---------- */
 var DF = [['all','الكل'],['late','متأخر عن التارجت'],['follow','يحتاج متابعة'],['top','الأفضل']];
-function loadDash(){ loading(); srv('getDashboard', [], function(d){ S.dash = d; if (S.tab !== 'dash') return; if (S.docs) return rDash(); srv('getDocuments', [], function(q){ S.docs = q; if (S.tab === 'dash') rDash(); }, function(){ S.docs = { docs: [], err: 1 }; if (S.tab === 'dash') rDash(); }); }); }
+function loadDash(){ loading(); if (!S.pg) srv('getPerfGrid', [], function(g){ S.pg = g; if (S.tab === 'dash' && S.dash) rDash(); }, function(){}); srv('getDashboard', [], function(d){ S.dash = d; if (S.tab !== 'dash') return; if (S.docs) return rDash(); srv('getDocuments', [], function(q){ S.docs = q; if (S.tab === 'dash') rDash(); }, function(){ S.docs = { docs: [], err: 1 }; if (S.tab === 'dash') rDash(); }); }); }
 function alertsCard(){
   var q = S.docs; if (!q) return '';
   if (q.err) return '<div class="card"><b>التنبيهات</b><div class="sub">مقدرتش أقرا المستندات دلوقتي.</div></div>';
@@ -875,7 +875,7 @@ function rDash(){
   $('sub').textContent = 'ملخص الشركة · آخر يوم مُدخل ' + d.last + ' · متبقي ' + n(d.daysLeft) + ' يوم';
   var tile = function(ic, v, l, x){ return '<div class="tile' + (x || '') + '"><div class="ic">' + ic + '</div><b>' + v + '</b><span>' + l + '</span></div>'; };
   $('view').innerHTML = supSignCard() + '<button class="btn" onclick="refresh()">تحديث</button>' + fresh(d.last) + '<div class="big">' +
-    tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>', n(d.total), 'إجمالي الطلبات') + tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>', n(d.fleetPct) + '٪', 'إنجاز الأسطول من التارجت') + tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="18" cy="9" r="2.4"/><path d="M16 20c0-2.5 1.5-4.4 3.8-4.8"/></svg>', n(R.length), 'عدد المناديب النشطين') +
+    tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>', n(d.total), 'إجمالي الطلبات') + tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>', (S.pg && fleetAch(S.pg) != null ? n(fleetAch(S.pg)) : n(d.fleetPct)) + '٪', 'إنجاز الأسطول من التارجت') + tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="18" cy="9" r="2.4"/><path d="M16 20c0-2.5 1.5-4.4 3.8-4.8"/></svg>', n(R.length), 'عدد المناديب النشطين') +
     tile('<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/></svg>', n(tgt), 'التارجت الشهري للأسطول') + '</div>' +
     '<div class="big">' + '<a class="tile map" href="#" onclick="go(\'live\');return false"><div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></div><b>خريطة المناديب</b><span>شوف المناديب على الخريطة جوه التطبيق</span></a>' + '</div>' +
     '<div class="big"><div class="tile wide"><div class="ic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2a7183" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></div><span style="font-size:17px;color:#173f4a">حالة المناديب من التارجت</span><div style="display:flex;height:18px;border-radius:99px;overflow:hidden;margin:10px 0;background:#eee">' +
@@ -911,7 +911,7 @@ function rPerf(){
     return '<tr><td class="stk">' + WD_AR[wkDow(d.iso)] + ' ' + d.label + '</td>' + g.cs.map(function(c, ci){ var s = c.s && c.s[j], rf = AK[ci + '|' + j]; if (s && c.o[j] == null && c.h[j] == null) return '<td colspan="2" class="dst ' + (rf ? 'rdf ' : '') + (s.t === 'إجازة' ? 'dl' : s.t === 'إيقاف' ? 'dp' : 'dn') + '">' + esc(s.l) + '</td>'; var x = cell(c.o[j], 0, LM.o) + cell(c.h[j], 1, LM.h); return rf ? x.replace(/class="/g, 'class="fl ') : x; }).join('') + '<td class="tt">' + n(g.tO[j]) + '</td><td class="tt">' + n(g.tH[j], 1) + '</td></tr>';
   }).join('');
   var foot = '<tr class="ft"><td class="stk">الإجمالي</td>' + g.cs.map(function(c){ return '<td>' + n(c.to) + '</td><td>' + n(c.th, 1) + '</td>'; }).join('') + '<td>' + n(g.gO) + '</td><td>' + n(g.gH, 1) + '</td></tr>';
-  $('view').innerHTML = abs8Banner() + '<div class="kpis">' + k('إجمالي الطلبات', n(g.gO)) + k('إجمالي الساعات', n(g.gH, 1)) + k('إنجاز الأسطول من التارجت', g.fleetPct == null ? '-' : n(g.fleetPct) + '٪') + k('عدد المناديب', n(g.cs.length)) + '</div>' +
+  $('view').innerHTML = abs8Banner() + '<div class="kpis">' + k('إجمالي الطلبات', n(g.gO)) + k('إجمالي الساعات', n(g.gH, 1)) + k('إنجاز الأسطول من التارجت', fleetAch(g) != null ? n(fleetAch(g)) + '٪' : (g.fleetPct == null ? '-' : n(g.fleetPct) + '٪')) + k('عدد المناديب', n(g.cs.length)) + '</div>' +
     '<div class="filters"><button onclick="S.pg=null;show()">تحديث</button></div>' +
     '<div class="lgd"><span style="background:#ffd9a8">طلبات أقل من الحد' + (LM.o != null ? ' (' + n(LM.o) + ')' : '') + '</span><span style="background:#b9dcf6">ساعات أقل من الحد' + (LM.h != null ? ' (' + n(LM.h) + ')' : '') + '</span><span style="background:#e2d6f5">إجازة</span><span style="background:#e0443a;color:#fff">إيقاف</span></div>' +
     '<div class="sub"><span class="pgrid"><span style="padding:0 8px;border-radius:6px;background:#f9b9b2;color:#6b0f06;font-weight:800">أحمر فاتح</span></span> = ساعات أقل من 11 · <span style="padding:0 8px;border-radius:6px;background:#b3190f;color:#fff;font-weight:800">أحمر غامق</span> = أقل من 8 ساعات (كل الأيام). الإطار الداكن حوالين الخلية = يوم بخصم 500 ر.س محتمل (خميس/جمعة/سبت أو من 26 إلى 2). التفاصيل في «غياب بخصم».</div><div class="gridw pw"><table class="pgrid">' + h1 + h2 + body + foot + '</table></div>' + fleetAnalysis(); setTimeout(pH, 50); setTimeout(pH, 500);
@@ -1340,13 +1340,13 @@ function rMonthRep(){
   if (view === 'sum') {
     body = '<div class="sec">كل المناديب بالتفصيل</div><div class="gridw"><table class="pgrid"><thead><tr><th>المندوب</th><th>أيام الشغل</th><th>الطلبات</th><th>الإنجاز</th><th>طلب/يوم</th><th>الساعات</th><th>طلب/ساعة</th><th>في الوقت</th><th>المتوقع</th><th>الحالة</th></tr></thead><tbody>' +
       M.rows.map(function(r){ var t = tone(r.st.tstat); return '<tr><td>' + esc(fullNm(r.c.name)) + '</td><td>' + n(r.wd) + '/' + n(r.N) + '</td><td><b>' + n(r.to) + '</b></td><td>' + (r.st.pct == null ? 'ناقص' : n(r.st.pct) + '٪') + '</td><td>' + (r.avg == null ? 'ناقص' : n(r.avg, 1)) + '</td><td>' + n(r.th, 1) + '</td><td>' + (r.oph == null ? 'ناقص' : n(r.oph, 2)) + '</td><td>' + (r.st.ontime == null ? 'ناقص' : pct1(r.st.ontime)) + '</td><td>' + (r.st.proj == null ? 'ناقص' : n(r.st.proj)) + '</td><td class="' + (t === 'ok' ? 'g' : t === 'mid' ? 'y' : 'r al') + '">' + esc(r.st.tstat || 'ناقص') + '</td></tr>'; }).join('') +
-      '<tr class="ft"><td>الإجمالي (' + n(M.rows.length) + ' مندوب)</td><td>' + n(M.tw) + '</td><td>' + n(g.gO) + '</td><td>' + n(d.fleetPct) + '٪</td><td>' + (M.tw ? n(g.gO / M.tw, 1) : '-') + '</td><td>' + n(g.gH, 1) + '</td><td>' + (g.gH ? n(g.gO / g.gH, 2) : '-') + '</td><td>' + pct1(M.ot) + '</td><td></td><td></td></tr></tbody></table></div>';
+      '<tr class="ft"><td>الإجمالي (' + n(M.rows.length) + ' مندوب)</td><td>' + n(M.tw) + '</td><td>' + n(g.gO) + '</td><td>' + (fleetAch(g) != null ? n(fleetAch(g)) : n(d.fleetPct)) + '٪</td><td>' + (M.tw ? n(g.gO / M.tw, 1) : '-') + '</td><td>' + n(g.gH, 1) + '</td><td>' + (g.gH ? n(g.gO / g.gH, 2) : '-') + '</td><td>' + pct1(M.ot) + '</td><td></td><td></td></tr></tbody></table></div>';
   } else {
     body = '<div class="sec">تحليل كل مندوب ومشاكله وحلها</div>' + M.rows.map(function(r){ return '<div class="card"><div class="top"><span class="name">' + esc(fullNm(r.c.name)) + '</span>' + idTag(r.c.name) + (r.st.tstat ? '<span class="tag ' + tone(r.st.tstat) + '">' + esc(r.st.tstat) + '</span>' : '') + '</div><div class="meta"><span>أيام الشغل ' + n(r.wd) + ' من ' + n(r.N) + '</span><span>الطلبات ' + n(r.to) + '</span><span>الإنجاز ' + (r.st.pct == null ? 'ناقص' : n(r.st.pct) + '٪') + '</span><span>الساعات ' + n(r.th, 1) + '</span><span>طلب/يوم ' + (r.avg == null ? 'ناقص' : n(r.avg, 1)) + '</span><span>طلب/ساعة ' + (r.oph == null ? 'ناقص' : n(r.oph, 2)) + '</span><span>في الوقت ' + (r.st.ontime == null ? 'ناقص' : pct1(r.st.ontime)) + '</span></div><div class="prob">• ' + esc(r.prob || 'ناقص') + '</div><div class="sol">✓ ' + esc(r.sol || 'ناقص') + '</div></div>'; }).join('');
   }
   var dt = dl.length ? '<div class="sec">مستندات تحتاج متابعة (منتهية أو قريبة)</div><div class="gridw"><table class="pgrid"><thead><tr><th>صاحب المستند</th><th>النوع</th><th>الانتهاء</th><th>الحالة</th></tr></thead><tbody>' + dl.slice(0, 10).map(function(x){ return '<tr><td>' + esc(x.owner) + '</td><td>' + esc(x.type) + '</td><td>' + esc(x.expiry) + '</td><td class="r al">' + (x.days < 0 ? 'منتهي من ' + n(-x.days) + ' يوم' : 'باقي ' + n(x.days) + ' يوم') + '</td></tr>'; }).join('') + '</tbody></table></div>' + (dl.length > 10 ? '<div class="sub">+ ' + n(dl.length - 10) + ' مستند آخر في تاب المستندات</div>' : '') : '';
   $('view').innerHTML = repTabs() + '<div class="row noprint"><button class="btn ' + (view === 'sum' ? 'primary' : '') + '" onclick="S.mview=\'sum\';rMonthRep()">ملخص كل المناديب</button><button class="btn ' + (view === 'an' ? 'primary' : '') + '" onclick="S.mview=\'an\';rMonthRep()">تحليل المناديب والحلول</button><button class="btn" onclick="S.rep=null;S.pg=null;show()">تحديث</button></div>' +
-    '<div class="kpis">' + k('إجمالي الطلبات', n(g.gO)) + k('إنجاز الأسطول من التارجت', n(d.fleetPct) + '٪') + k('ساعات العمل', n(g.gH, 1)) + k('متوسط الطلبات يومياً للمندوب', M.tw ? n(g.gO / M.tw, 1) : 'ناقص') + k('طلب/ساعة', g.gH ? n(g.gO / g.gH, 2) : 'ناقص') + k('التسليم في الوقت (متوسط)', pct1(M.ot)) + k('التارجت الشهري للمندوب', n(d.target)) + k('على المسار', n(M.onT)) + k('متأخر عن التارجت', n(M.lateN)) + k('متبقي في الشهر (يوم)', n(d.daysLeft)) + '</div>' +
+    '<div class="kpis">' + k('إجمالي الطلبات', n(g.gO)) + k('إنجاز الأسطول من التارجت', fleetAch(g) != null ? n(fleetAch(g)) + '٪' : n(d.fleetPct) + '٪') + k('ساعات العمل', n(g.gH, 1)) + k('متوسط الطلبات يومياً للمندوب', M.tw ? n(g.gO / M.tw, 1) : 'ناقص') + k('طلب/ساعة', g.gH ? n(g.gO / g.gH, 2) : 'ناقص') + k('التسليم في الوقت (متوسط)', pct1(M.ot)) + k('التارجت الشهري للمندوب', n(d.target)) + k('على المسار', n(M.onT)) + k('متأخر عن التارجت', n(M.lateN)) + k('متبقي في الشهر (يوم)', n(d.daysLeft)) + '</div>' +
     '<div class="warn">' + esc(wkQNote({ g: g, w: { V: [], ix: [g.dates.length - 1] }, qEnd: wkQEnd(g) })) + '. الأرقام من شيت متابعة الشهر حتى ' + esc(d.last) + '. الحد الأدنى اليومي ' + n((g.lim && g.lim.o) || 18) + ' طلب / ' + n((g.lim && g.lim.h) || 11) + ' ساعة. الأيام الناقصة بتتعلّم «ناقص» ومش بتتخمّن.</div>' +
     head + topH + wt + stSec(g) + body + dt;
 }
@@ -1354,7 +1354,7 @@ function mDS(){
   var M = mData(), g = M.g, d = M.d, view = S.mview || 'sum', fm = function(r){ return fullNm(r.c.name); };
   if (view === 'sum') {
     var rows = M.rows.map(function(r){ return [fm(r), n(r.wd) + '/' + n(r.N), r.to, r.st.pct == null ? 'ناقص' : r.st.pct, r.avg == null ? 'ناقص' : Math.round(r.avg * 10) / 10, Math.round(r.th * 10) / 10, r.oph == null ? 'ناقص' : Math.round(r.oph * 100) / 100, r.st.ontime == null ? 'ناقص' : Math.round(r.st.ontime * 1000) / 10 + '٪', r.st.proj == null ? 'ناقص' : r.st.proj, r.st.tstat || 'ناقص']; });
-    rows.push(['الإجمالي (' + n(M.rows.length) + ' مندوب)', M.tw, g.gO, Math.round(d.fleetPct), M.tw ? Math.round(g.gO / M.tw * 10) / 10 : '', Math.round(g.gH * 10) / 10, g.gH ? Math.round(g.gO / g.gH * 100) / 100 : '', M.ot == null ? '' : Math.round(M.ot * 1000) / 10 + '٪', '', '']);
+    rows.push(['الإجمالي (' + n(M.rows.length) + ' مندوب)', M.tw, g.gO, (fleetAch(g) != null ? fleetAch(g) : Math.round(d.fleetPct)), M.tw ? Math.round(g.gO / M.tw * 10) / 10 : '', Math.round(g.gH * 10) / 10, g.gH ? Math.round(g.gO / g.gH * 100) / 100 : '', M.ot == null ? '' : Math.round(M.ot * 1000) / 10 + '٪', '', '']);
     return { title: 'التقرير الشهري للتشغيل', sub: M.mon + ' · بيانات حتى ' + d.last, cols: ['المندوب', 'أيام الشغل', 'الطلبات', 'الإنجاز ٪', 'طلب/يوم', 'الساعات', 'طلب/ساعة', 'في الوقت', 'المتوقع آخر الشهر', 'الحالة'], nameCol: 0, weights: [3.2, 1, 1, 1, 1, 1.1, 1.1, 1.1, 1.2, 1.5], imgIdx: [0, 2, 3, 4, 5, 7, 9], rows: rows };
   }
   return { title: 'التقرير الشهري: تحليل المناديب وحلول المشاكل', sub: M.mon + ' · بيانات حتى ' + d.last, cols: ['المندوب', 'الطلبات', 'الإنجاز ٪', 'طلب/يوم', 'طلب/ساعة', 'المشكلة', 'الحل'], nameCol: 0, wide: false, weights: [2.2, 0.9, 0.9, 0.9, 0.9, 3.4, 3.4],
@@ -1958,17 +1958,41 @@ function upCommit(){
   }, function(e){ S.busy = false; $('u_go').disabled = false; $('u_go').textContent = 'تأكيد والكتابة في الشيت'; $('u_out').innerHTML = err(e) + $('u_out').innerHTML; });
 }
 
+function fleetAch(g){
+  if (!g || !g.cs) return null;
+  var lim = (g.lim && g.lim.o) || 18, o = 0, cd = 0;
+  g.cs.forEach(function(c){ (c.o || []).forEach(function(v){ if (v > 0) { o += v; cd++; } }); });
+  return cd ? Math.round(o / (cd * lim) * 100) : null;
+}
+var CARST = ['مُسلّمة', 'موقوفة', 'في الصيانة'];
+function carStSel(c){
+  var opts = CARST.slice();
+  if (c.state && opts.indexOf(c.state) < 0) opts.unshift(c.state);
+  var h = '<select class="carst" data-plate="' + esc(c.plate) + '" data-old="' + esc(c.state || '') + '" onchange="carStSet(this)">';
+  opts.forEach(function(v){ h += '<option value="' + esc(v) + '"' + (v === c.state ? ' selected' : '') + '>' + esc(v) + '</option>'; });
+  return h + '</select>';
+}
+function carStSet(sel){
+  var plate = sel.getAttribute('data-plate'), oldSt = sel.getAttribute('data-old'), st = sel.value;
+  if (st === oldSt) return;
+  if (!confirm('تغيير حالة السيارة ' + plate + ' من «' + (oldSt || 'فاضية') + '» إلى «' + st + '»؟')) { sel.value = oldSt; return; }
+  sel.disabled = true;
+  srv('setCarState', [plate, st], function(){ S.fleet = null; show(); }, function(e){
+    sel.disabled = false; sel.value = oldSt;
+    alert('ما اتغيرتش: ' + ((e && e.message) || e));
+  });
+}
 function rFleet(){
-  var d = S.fleet, k2 = d.cnt, f = S.ff2 || (S.ff2 = 'all');
+  var d = S.fleet, k2 = d.cnt, f = S.ff2 || (S.ff2 = 'all'), own = !!(window.ME && ME.role === 'owner');
   $('sub').textContent = 'الأسطول · السيارات إيجار، والمعرض مسؤول عن التأمين والفحص والصيانة';
   if (!d.found) { $('view').innerHTML = '<div class="empty">مش لاقي جدول السيارات في تبويب الأسطول</div>'; return; }
   var list = d.cars.filter(function(c){ return f === 'all' || (f === 'susp' && c.state.indexOf('موقوفة') >= 0) || (f === 'maint' && c.state.indexOf('صيانة') >= 0) || (f === 'nofuel' && c.courier && !c.fuel) || (f === 'diff' && c.match.indexOf('مختلف') >= 0) || (f === 'regonly' && c.regOnly); });
   var F2 = [['all','الكل'],['nofuel','بدون كرت بنزين'],['diff','غير المسجلة'],['regonly','مسجّلة فقط'],['susp','موقوفة'],['maint','في الصيانة']];
   $('view').innerHTML = '<div class="kpis">' + k('إجمالي السيارات', n(k2.total)) + k('مُسلّمة وشغالة (من الشيت)', n(k2.delivered)) + k('مسجّلة على المناديب بس', n(k2.regOnly)) + k('سيارات المعرض الفعلية', (d.showroom && d.showroom.length) ? n(d.showroom.length) : '<span class="miss2">ناقص</span>') + k('موقوفة', n(k2.susp)) + k('في الصيانة (حالة بس)', n(k2.maint)) + k('مندوب بدون كرت بنزين', n(k2.nofuel)) + k('مسجّل عليهم سيارة مختلفة', n(k2.diff)) + '</div>' +
     '<div class="filters">' + F2.map(function(x){ return '<button class="' + (x[0] === f ? 'on' : '') + '" onclick="S.ff2=\'' + x[0] + '\';rFleet()">' + x[1] + '</button>'; }).join('') + '<button onclick="S.fleet=null;show()">تحديث</button></div>' +
-    '<div class="sub">كرت البنزين بيظهر مخفي (آخر 4). «ناقص» يعني مفيش بيانات في الشيت. التأمين والفحص والصيانة مش معروضين لأن المعرض هو المسؤول.</div>' +
+    '<div class="sub">كرت البنزين بيظهر مخفي (آخر 4). «ناقص» يعني مفيش بيانات في الشيت. التأمين والفحص والصيانة مش معروضين لأن المعرض هو المسؤول.' + (own ? ' تقدر تغيّر حالة أي سيارة من عمود الحالة (تعديل يدوي للمالك بس).' : '') + '</div>' +
     '<div class="gridw"><table class="pgrid"><thead><tr><th>اللوحة</th><th>الموديل</th><th>الحالة</th><th>المندوب الحالي</th><th>كرت البنزين</th><th>التسجيل</th><th>العداد (كم)</th><th>الملكية</th></tr></thead><tbody>' +
-    list.map(function(c){ return '<tr><td>' + esc(c.plate) + '</td><td>' + esc(c.model) + '</td><td>' + (c.regOnly ? '<span class="tag soon">مسجّلة فقط، مش شغالة</span>' : esc(c.state || '')) + '</td><td>' + (c.courier ? esc(c.courier) + '<br>' + idTag(c.courier) : '<span class="miss2">ناقص</span>') + '</td><td>' + (c.fuel ? esc(c.fuel) : '<span class="miss2">ناقص</span>') + '</td><td>' + esc(c.match || '') + '</td><td>' + (c.odo == null ? '<span class="miss2">ناقص</span>' : n(c.odo)) + '</td><td>' + esc(c.own) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    list.map(function(c){ return '<tr><td>' + esc(c.plate) + '</td><td>' + esc(c.model) + '</td><td>' + (c.regOnly ? '<span class="tag soon">مسجّلة فقط، مش شغالة</span>' : (own ? carStSel(c) : esc(c.state || ''))) + '</td><td>' + (c.courier ? esc(c.courier) + '<br>' + idTag(c.courier) : '<span class="miss2">ناقص</span>') + '</td><td>' + (c.fuel ? esc(c.fuel) : '<span class="miss2">ناقص</span>') + '</td><td>' + esc(c.match || '') + '</td><td>' + (c.odo == null ? '<span class="miss2">ناقص</span>' : n(c.odo)) + '</td><td>' + esc(c.own) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
     shSection() +
     (d.alerts.length ? '<div class="sec">تنبيهات الأسطول (' + n(d.alerts.length) + ')</div>' + d.alerts.map(function(a){ return '<div class="card"><div class="top"><span class="name">' + esc(a.courier || a.plate) + '</span><span class="tag mid">' + esc(a.why) + '</span></div>' + (a.courier ? '<div class="meta"><span>' + esc(a.plate) + '</span></div>' : '') + '</div>'; }).join('') : '');
 }
