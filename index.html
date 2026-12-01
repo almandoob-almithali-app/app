@@ -2514,6 +2514,7 @@ function xCanvases0(o, cb){
   if (o.weights) { var tw0 = o.weights.reduce(function(a, b){ return a + b; }, 0); ws = o.weights.map(function(x){ return cw * x / tw0; }); }
   else { ws = need.map(function(x){ return x * cw / Math.max(sumN, 1); }); }
   var fl = hdrMin.map(function(h){ return Math.max(40, h); });
+  for (var ic = 0; ic < ws.length; ic++) ws[ic] = Math.max(ws[ic], fl[ic]);
   for (var itf = 0; itf < 10; itf++) { var over = ws.reduce(function(a, b){ return a + b; }, 0) - cw; if (over <= 0) break; var flex = ws.reduce(function(a, w, i){ return a + Math.max(0, w - fl[i]); }, 0); if (flex <= 0) break; ws = ws.map(function(w, i){ return w - Math.max(0, w - fl[i]) * over / flex; }); }
   for (var itr = 0; itr < 14; itr++) { var defI = -1, defV = 1, slkI = -1, slkV = 0; ws.forEach(function(w, i){ if (need[i] - w > defV) { defV = need[i] - w; defI = i; } var sl = w - need[i]; if (sl > slkV) { slkV = sl; slkI = i; } }); if (defI < 0 || slkI < 0 || slkV < 8) break; var mv = Math.min(defV, slkV); ws[defI] += mv; ws[slkI] -= mv; }
   var xs = [], acc = 0; ws.forEach(function(w){ xs.push(acc); acc += w; });
