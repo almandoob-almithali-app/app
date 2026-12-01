@@ -1073,8 +1073,7 @@ function rCDetail(){
     (sup ? '' : '<div class="sec">المستندات</div>' +
     (c.docs.length ? c.docs.map(function(x){ return '<div class="dock ' + x.key + '"><div class="t"><span>' + esc(x.type) + '</span>' + dtag(x.key) + '</div><div class="d">ينتهي ' + esc(x.expiry) + ' · ' + ddays(x) + '</div></div>'; }).join('') : '<div class="empty">مفيش مستندات مسجلة</div>')) +
     '<details class="sect" open><summary>الأداء والفئة</summary><div id="cf_perf"><div class="empty">جاري التحميل...</div></div></details>' +
-    (sup ? '' : '<details class="sect" open><summary>المرتب</summary><div id="cf_pay"><div class="empty">جاري التحميل...</div></div></details>' +
-    '<details class="sect" open><summary>المعاملات المالية</summary><div id="cf_tx"></div></details>') +
+
     '<details class="sect" open><summary>المركبة وبطاقة الوقود والحساب البنكي</summary><div id="cf_car"></div></details>' +
     '<details class="sect" open><summary>أيام بحالة (إجازة / إيقاف / ملاحظة)</summary><div id="cf_st"></div></details>' +
     (sup ? '' : '<details class="sect"><summary>أرقام الأيام (تعديل يوم)</summary><div id="dayed"></div></details>');
@@ -1676,14 +1675,24 @@ function rDedFc(){
 /* ---------- المرتبات (قراءة فقط) ---------- */
 function loadPay(){ loading(); srv('getPayroll', [], function(d){ S.pay = d; rPay(); }); }
 function money(x){ return x == null ? '-' : n(x, Math.abs(x - Math.round(x)) < 0.005 ? 0 : 2); }
+function payFinalGet(p){ try { return localStorage.getItem('payFinal|' + p) === '1'; } catch (e) { return false; } }
+function payFinalSet(p, v){ try { v ? localStorage.setItem('payFinal|' + p, '1') : localStorage.removeItem('payFinal|' + p); } catch (e) {} rPay(); }
+function payPending(d){
+  var t = d.total || {}, rates = d.rates && Object.keys(d.rates).length;
+  return [['خصومات المحفظة', 'لم تُدخل في الشيت'], ['خصم الأيام غير المكتملة', 'لم يُدخل في الشيت'], ['خصم الفئات', rates ? 'في معدلات محددة بس الخصم مش محسوب في الشيت' : 'لم يُدخل في الشيت'], ['السلف', t.adv ? 'في بيانات (' + money(t.adv) + ' ر.س) — راجع اكتمالها' : 'لم تُدخل بعد'], ['المخالفات', t.vio ? 'في بيانات (' + money(t.vio) + ' ر.س) — راجع اكتمالها' : 'لم تُدخل بعد']];
+}
+function payBanner(d){
+  if (payFinalGet(d.period)) return '<div class="card" style="border-right:4px solid #14594f"><b>كشف معتمد ✓</b><div class="sub">الصافي ده نهائي باعتماد المالك. <a href="#" onclick="payFinalSet(S.pay.period,false);return false">إلغاء الاعتماد</a></div></div>';
+  return '<div class="warn"><b>الصافي مبدئي — لم تكتمل الخصومات.</b><br>البنود الناقصة: ' + payPending(d).map(function(p){ return esc(p[0]) + ' (' + esc(p[1]) + ')'; }).join('، ') + '.<br>لما تكتمل كل البنود: <a href="#" onclick="payFinalSet(S.pay.period,true);return false"><b>اعتماد الكشف نهائي</b></a></div>';
+}
 function rPay(){
   var d = S.pay;
   if (S.paysel != null) return rSlip();
   $('sub').textContent = 'كشف المستحقات · ' + d.period;
   var prov = d.periodEnd && d.today < d.periodEnd;
   var list = d.rows.map(function(r, i){ r._i = i; return r; });
-  $('view').innerHTML = '<div class="row"><button class="btn" onclick="S.pay=null;show()">تحديث</button></div>' +
-        '<div class="kpis">' + k('إجمالي الصافي المستحق', money(d.total && d.total.net) + ' ر.س') + k('إجمالي الطلبات', n(d.total && d.total.orders)) +
+  $('view').innerHTML = '<div class="row"><button class="btn" onclick="S.pay=null;show()">تحديث</button></div>' + payBanner(d) +
+        '<div class="kpis">' + k('إجمالي الصافي المستحق' + (payFinalGet(d.period) ? '' : ' (مبدئي)'), money(d.total && d.total.net) + ' ر.س') + k('إجمالي الطلبات', n(d.total && d.total.orders)) +
     k('إجمالي السلف', money(d.total && d.total.adv)) + k('إجمالي سلف الهاتف', money(d.total && d.total.phone)) + '</div>' +
     '<div class="sub">قاعدة الحساب من الشيت: أساسي عربي ' + money(d.set.arab) + '، آسيوي ' + money(d.set.asian) + '، تارجت ' + n(d.set.target) + ' طلب، ' + n(d.set.rate) + ' ر.س للطلب فوق/تحت التارجت.</div>' +
     list.map(function(r){
@@ -1721,11 +1730,12 @@ function rSlip(){
     '<tr><td>المرتب الأساسي</td><td>' + m(r.base) + '</td></tr><tr><td>زيادة التارجت (' + n(d.set.rate) + ' ر.س × الطلبات الزائدة)</td><td>' + m(c.excess) + '</td></tr><tr><td>الحوافز</td><td>' + m(r.inc) + '</td></tr>' +
     '<tr><th>إجمالي المستحقات</th><th>' + money(c.gross) + '</th></tr></table>' +
     '<h3>الخصومات</h3><table><tr><th>البند</th><th>المبلغ (ر.س)</th></tr>' +
-    [['نقص التارجت (' + n(d.set.rate) + ' ر.س × الطلبات الناقصة)', c.short], ['خصم الطلبات المرفوضة', +x.rej], ['خصم المحفظة', +x.wallet], ['خصم الأيام غير المكتملة', +x['inc_days']], ['السلف', r.adv], ['المخالفات', r.vio], ['خصم الفئة (' + (+x.cat ? n(+x.cat, 2) + ' ر.س × ' + n(r.orders) + ' طلب' : 'غير محدد') + ')', (+x.cat || 0) * (r.orders || 0)], ['سلفة الهاتف', r.phone], ['خصومات أخرى', r.ded]].map(function(l){ return '<tr><td>' + l[0] + '</td><td>' + m(l[1]) + '</td></tr>'; }).join('') +
+    [['نقص التارجت (' + n(d.set.rate) + ' ر.س × الطلبات الناقصة)', c.short], ['خصم الطلبات المرفوضة', +x.rej, 1], ['خصم المحفظة', +x.wallet, 1], ['خصم الأيام غير المكتملة', +x['inc_days'], 1], ['السلف', r.adv], ['المخالفات', r.vio], ['خصم الفئة (' + (+x.cat ? n(+x.cat, 2) + ' ر.س × ' + n(r.orders) + ' طلب' : 'غير محدد') + ')', (+x.cat || 0) * (r.orders || 0), 1], ['سلفة الهاتف', r.phone], ['خصومات أخرى', r.ded]].map(function(l){ return '<tr><td>' + l[0] + '</td><td>' + (l[2] && !l[1] ? '<span style="color:#b3261e;font-weight:700">لم يُدخل بعد</span>' : m(l[1])) + '</td></tr>'; }).join('') +
     '<tr><th>إجمالي الخصومات</th><th>' + money(c.ded) + '</th></tr></table>' +
-    '<table style="margin-top:8px"><tr><td class="' + (c.net < 0 ? 'al' : 'g') + '" style="font-size:16px">صافي المرتب المستحق (ريال)</td><td class="' + (c.net < 0 ? 'al' : 'g') + '" style="font-size:18px">' + (c.net < 0 ? '−' : '') + money(Math.abs(c.net)) + '</td></tr></table>' +
+    '<table style="margin-top:8px"><tr><td class="' + (c.net < 0 ? 'al' : 'g') + '" style="font-size:16px">صافي المرتب المستحق (ريال)' + (payFinalGet(d.period) ? ' — معتمد ✓' : ' — مبدئي، لم تكتمل الخصومات') + '</td><td class="' + (c.net < 0 ? 'al' : 'g') + '" style="font-size:18px">' + (c.net < 0 ? '−' : '') + money(Math.abs(c.net)) + '</td></tr></table>' +
     (r.note ? '<div style="margin-top:5px">' + esc(r.note) + '</div>' : '') +
     (prov ? '<div class="warn" style="margin-top:6px">المبلغ مؤقت لحد نهاية الشهر، والطلبات محسوبة لحد آخر يوم مُدخل.</div>' : '') +
+    (!payFinalGet(d.period) ? '<div class="warn" style="margin-top:6px">الصافي مبدئي: لم تكتمل كل الخصومات (المحفظة، الأيام غير المكتملة، خصم الفئات، والسلف والمخالفات قيد المراجعة). مش نهائي لحد ما المالك يعتمد الكشف من شاشة المرتبات.</div>' : '') +
     '<p style="margin-top:14px;font-size:13px">أقر أنا المذكور أعلاه باستلام صافي مرتبي عن شهر ' + esc(monthLabel(d.period)) + ' كاملاً، وأنه لا مطالبات لي بعد ذلك.</p>' +
     '<div class="sign"><span>توقيع المندوب: ....................</span><span>توقيع الإدارة / الاعتماد: ....................</span></div>' +
     '<div style="margin-top:14px;font-size:13px">التاريخ: ....... / ....... / ' + esc(String(d.period).slice(0, 4)) + '</div></div>';
@@ -2363,7 +2373,7 @@ function XD0(){
     } else if (t === 'docs' && S.docs) {
       ds = { title: 'المستندات', cols: ['المالك', 'نوع المستند', 'تاريخ الانتهاء', 'المتبقي', 'الحالة'], rows: S.docs.docs.filter(function(d){ return d.key !== 'superseded'; }).map(function(d){ return [d.owner, d.type, d.expiry, ddays(d), DKEY[d.key] || '']; }) };
     } else if (t === 'pay' && S.pay && S.paysel == null) {
-      ds = { title: 'المرتبات', sub: S.pay.period, cols: ['المندوب', 'الجنسية', 'الطلبات', 'الأساسي', 'السلف', 'الخصومات', 'الصافي'],
+      ds = { title: 'المرتبات', sub: S.pay.period + (payFinalGet(S.pay.period) ? '' : ' — الصافي مبدئي، لم تكتمل الخصومات'), cols: ['المندوب', 'الجنسية', 'الطلبات', 'الأساسي', 'السلف', 'الخصومات', 'الصافي'],
         rows: S.pay.rows.filter(function(r){ return !r.excluded; }).map(function(r){ return [r.name, r.nat, r.orders == null ? '' : r.orders, r.base == null ? '' : r.base, (r.adv || 0) + (r.phone || 0), (r.ded || 0) + (r.vio || 0), r.net == null ? '' : r.net]; }) };
     } else if (t === 'fin' && S.fin && S.fin.rows) {
       ds = finDS();
@@ -2393,7 +2403,7 @@ function XD0(){
       else { var dq = S.dq || ''; ds = { title: 'حالة المستندات', sub: 'حتى ' + S.docs.today, cols: dcols, rows: S.docs.docs.filter(function(x){ return ((S.dofilter || 'all') === 'all' ? true : x.key === S.dofilter) && (!dq || x.owner === dq); }).map(dmap) }; }
     } else if (t === 'pay' && S.pay && S.paysel != null) {
       var pd = S.pay, pr = pd.rows[S.paysel], px = pxGet(S.paysel), pc = slipCalc(pr, pd, px), pm = function(v){ return v ? money(v) : '-'; };
-      ds = { title: 'مسير راتب: ' + pr.name, sub: 'عن شهر ' + monthLabel(pd.period), cols: ['البند', 'المبلغ (ر.س)'], noPrint: true, rows: [['الطلبات المكتملة', pr.orders == null ? 'ناقص' : String(pr.orders)], ['المرتب الأساسي', pm(pr.base)], ['زيادة التارجت', pm(pc.excess)], ['الحوافز', pm(pr.inc)], ['إجمالي المستحقات', money(pc.gross)], ['نقص التارجت', pm(pc.short)], ['السلف', pm(pr.adv)], ['المخالفات', pm(pr.vio)], ['سلفة الهاتف', pm(pr.phone)], ['خصومات أخرى', pm(pr.ded)], ['إجمالي الخصومات', money(pc.ded)], ['صافي المرتب المستحق', (pc.net < 0 ? '−' : '') + money(Math.abs(pc.net))]] };
+      ds = { title: 'مسير راتب: ' + pr.name, sub: 'عن شهر ' + monthLabel(pd.period) + (payFinalGet(pd.period) ? '' : ' — مبدئي، لم تكتمل الخصومات'), cols: ['البند', 'المبلغ (ر.س)'], noPrint: true, rows: [['الطلبات المكتملة', pr.orders == null ? 'ناقص' : String(pr.orders)], ['المرتب الأساسي', pm(pr.base)], ['زيادة التارجت', pm(pc.excess)], ['الحوافز', pm(pr.inc)], ['إجمالي المستحقات', money(pc.gross)], ['نقص التارجت', pm(pc.short)], ['السلف', pm(pr.adv)], ['المخالفات', pm(pr.vio)], ['سلفة الهاتف', pm(pr.phone)], ['خصومات أخرى', pm(pr.ded)], ['إجمالي الخصومات', money(pc.ded)], ['صافي المرتب المستحق' + (payFinalGet(pd.period) ? '' : ' (مبدئي)'), (pc.net < 0 ? '−' : '') + money(Math.abs(pc.net))]] };
     } else if (t === 'inv' && S.inv && S.iv && S.iv.view === 'paper' && S.ivf) {
       var vf = S.ivf, vq = Number(vf.qty) || 0, vx = Number(vf.excl) || 0;
       ds = { title: 'فاتورة ضريبية رقم ' + String(vf.no).padStart(6, '0'), sub: 'تاريخ الفاتورة ' + dmy(vf.date), cols: ['البند', 'القيمة'], noPrint: true, rows: [['الوصف', vf.desc || ('عمولة توصيل عن شهر ' + MONTHS_AR[+vf.mon] + ' ' + vf.year)], ['الكمية', String(vq)], ['الإجمالي قبل الضريبة', fx(vx)], ['الضريبة 15%', fx(Number(vf.vat) || 0)], ['الإجمالي بعد الضريبة', fx(Number(vf.total) || 0)], ['المدفوع', fx(Number(vf.paid) || 0)], ['الرصيد المستحق', fx(ivDue(vf))]] };
@@ -3318,26 +3328,7 @@ function stmtCalc(name, f){
   if (st.pct != null) rows.push(['الأداء', 'إنجاز التارجت', st.pct + '٪', '']);
   if (st.ontime != null) rows.push(['الأداء', 'التسليم في الوقت', Math.round(st.ontime * 1000) / 10 + '٪', '']);
   if (st.late != null) rows.push(['الأداء', 'طلبات متأخرة', st.late, '']);
-  var r = f.pay;
-  if (mny && r) {
-    rows.push(['المرتب', 'الراتب الأساسي', r.base, '']);
-    if (r.diff != null) rows.push(['المرتب', 'فرق الطلبات عن التارجت', (r.diff >= 0 ? '+' : '−') + Math.abs(r.diff), '']);
-    rows.push(['المرتب', 'بعد العلاوة/الخصم', r.after, '']);
-    if (r.inc) rows.push(['المرتب', 'الحوافز', r.inc, '']);
-    if (r.adv) rows.push(['المرتب', 'السلفة (تُخصم)', r.adv, '']);
-    if (r.ded) rows.push(['المرتب', 'الخصومات (تُخصم)', r.ded, '']);
-    if (r.vio) rows.push(['المرتب', 'المخالفات (تُخصم)', r.vio, '']);
-    if (r.phone) rows.push(['المرتب', 'سلفة الهاتف (تُخصم)', r.phone, '']);
-    if (r.net != null) rows.push(['المرتب', 'الصافي المستحق', r.net, 'شامل بدل النت والتحمل حسب كشف المستحقات']);
-  }
-  (f.tx || []).forEach(function(q){
-    var d = dayX(q.date);
-    if (q.inc) rows.push(['حافز', d, q.inc, '']);
-    if (q.adv) rows.push(['سلفة', d, q.adv, '']);
-    if (q.ded) rows.push(['خصم', d, q.ded, '']);
-    if (q.vio) rows.push(['مخالفة', d, q.vio, '']);
-    if (q.phone) rows.push(['سلفة هاتف', d, q.phone, '']);
-  });
+  var r = null; // المرتب بيتعرض في قسم المالية بس (قرار المالك 20:35)
   (f.st || []).forEach(function(x){ rows.push(['أيام بحالة', dayX(x.date), x.l, '']); });
   return { rows: rows, ml: ml, o: o, hh: hh, wk: wk, days: days, st: st, r: r, mny: mny, g: g };
 }
@@ -3367,20 +3358,10 @@ function rCStmt(){
     (st.pct != null ? row('إنجاز التارجت', n(st.pct) + '٪') : '') +
     (st.ontime != null ? row('التسليم في الوقت', n(st.ontime * 100, 1) + '٪') : '') +
     (st.late != null ? row('طلبات متأخرة', n(st.late)) : '') +
-    (mny && r ? sec('المرتب') +
-      row('الراتب الأساسي', m(r.base)) +
-      (r.diff != null ? row('فرق الطلبات عن التارجت', (r.diff >= 0 ? '+' : '−') + n(Math.abs(r.diff))) : '') +
-      row('بعد العلاوة/الخصم', m(r.after)) +
-      (r.inc ? row('الحوافز', m(r.inc)) : '') +
-      (r.adv ? row('السلفة (تُخصم)', m(r.adv)) : '') +
-      (r.ded ? row('الخصومات (تُخصم)', m(r.ded)) : '') +
-      (r.vio ? row('المخالفات (تُخصم)', m(r.vio)) : '') +
-      (r.phone ? row('سلفة الهاتف (تُخصم)', m(r.phone)) : '') +
-      '<tr><td style="padding:7px 10px;background:#e6f4ee;font-weight:900">الصافي المستحق</td><td style="padding:7px 10px;background:#e6f4ee;font-weight:900;text-align:left">' + (r.net == null ? '-' : money(r.net) + ' ر.س') + '</td></tr>' +
-      '<tr><td colspan="2" style="padding:4px 10px;font-size:12px;color:#555">الصافي شامل بدل النت والتحمل حسب كشف المستحقات. الإيجار مش بيتحسم من مرتب المندوب.</td></tr>' : '') +
+
     ((f.st || []).length ? sec('أيام بحالة') + f.st.map(function(x){ return row(dayX(x.date), esc(x.l)); }).join('') : '') +
     '</table>' +
-    '<div style="font-size:11.5px;color:#777;margin-top:8px">صادر من نظام ' + ORG + ' · ' + xToday() + '</div></div>';
+    '<div style="font-size:11.5px;color:#777;margin-top:8px">كشف أداء فقط — بدون أي بيانات مرتب. صادر من نظام ' + ORG + ' · ' + xToday() + '</div></div>';
   $('view').innerHTML = '<button class="btn back noprint" onclick="S.stmtName=null;S.stmtDs=null;show()">رجوع</button>' +
     '<div class="sub noprint" style="margin:4px 0 8px">الكشف جاهز — استخدم أزرار الطباعة/التنزيل/المشاركة فوق: صورة للواتساب، PDF، أو Excel. المندوب بياخد كشفه كصورة أو PDF.</div>' + pv;
 }
@@ -6298,7 +6279,7 @@ function homeDraw(){
   var ck = Object.keys(P.cats).sort(), av = ck.map(function(k){ return P.cats[k].o / P.cats[k].d; }), mx = Math.max.apply(null, av.concat([1])), mn = Math.min.apply(null, av);
   var bars = ck.map(function(k, i){ var v = av[i], w = Math.round(v / mx * 100), weak = ck.length > 1 && v === mn; return '<div class="hbar"><span class="hbl">فئة ' + esc(k) + ' <span class="hsub">(' + n(P.cats[k].n) + ' مندوب)</span></span><div class="htrk"><div class="hfill' + (weak ? ' weak' : '') + '" style="width:' + w + '%"></div></div><b>' + n(v, 1) + '</b></div>'; }).join('') || '<div class="hsub">لا توجد بيانات</div>';
   var dues = '';
-  if (pay) dues = '<div class="hdue"><span>صافي مرتبات المناديب (' + esc(D.pay.period || 'فترة الكشف') + ')</span><b>' + fx(pay.net, 0) + ' ر.س</b></div><div class="hdue"><span>سلف وخصومات ومخالفات مخصومة</span><b>' + fx((pay.adv || 0) + (pay.ded || 0) + (pay.vio || 0) + (pay.phone || 0), 0) + ' ر.س</b></div><div class="hdue"><span>حوافز</span><b>' + fx(pay.inc || 0, 0) + ' ر.س</b></div>';
+  if (pay) dues = '<div class="hdue"><span>صافي مرتبات المناديب (' + esc(D.pay.period || 'فترة الكشف') + (payFinalGet(D.pay.period) ? '' : ' — مبدئي') + ')</span><b>' + fx(pay.net, 0) + ' ر.س</b></div><div class="hdue"><span>سلف وخصومات ومخالفات مخصومة</span><b>' + fx((pay.adv || 0) + (pay.ded || 0) + (pay.vio || 0) + (pay.phone || 0), 0) + ' ر.س</b></div><div class="hdue"><span>حوافز</span><b>' + fx(pay.inc || 0, 0) + ' ر.س</b></div>';
   else dues = '<div class="hsub">مقدرتش أقرا كشف المستحقات دلوقتي.</div>';
   var kc = function(lbl, big, small, click){ return '<div class="hcard"' + (click ? ' style="cursor:pointer" onclick="' + click + '"' : '') + '><div class="hlbl">' + lbl + '</div>' + big + '<div class="hsm">' + small + '</div></div>'; };
   var estCards = '', settleCard = '';
@@ -6318,7 +6299,7 @@ function homeDraw(){
     '<div class="hsub" style="margin:-4px 0 10px">الفترة: ' + esc(P.from) + (P.from === P.to ? '' : ' إلى ' + esc(P.to)) + '</div>' +
     '<div class="hgrid">' + kc('الطلبات المكتملة', '<div class="hbig">' + n(P.orders) + '</div>', cmp, "go('cperf')") +
     kc('المناديب الشغالين', '<div class="hbig">' + n(P.workers) + ' <small>/ ' + n(C.roster) + '</small></div>', '<span class="hsub">من المناديب المسجلين هذا الشهر</span>', "go('couriers')") +
-    kc('صافي مرتبات' + (payMon || ' الفترة'), '<div class="hbig" style="font-size:28px">' + (pnet == null ? '-' : fx(pnet, 0)) + '</div>', '<span class="hsub">ر.س — اضغط للتفاصيل</span>', "homeTgl(['duesCard'])") +
+    kc('صافي مرتبات' + (payMon || ' الفترة') + (D.pay && D.pay.period && payFinalGet(D.pay.period) ? '' : ' — مبدئي'), '<div class="hbig" style="font-size:28px">' + (pnet == null ? '-' : fx(pnet, 0)) + '</div>', '<span class="hsub">ر.س — اضغط للتفاصيل</span>', "homeTgl(['duesCard'])") +
     kc('نسبة الإنجاز', '<div class="hbig">' + (P.pct == null ? '-' : n(P.pct) + '%') + '</div>', tg + '<div class="hsub">المستهدف ' + n(C.lim) + ' طلب للمندوب في اليوم — اضغط للتفاصيل</div>', "homeTgl(['catsCard'])") + estCards + settleCard + '</div>' +
     '<div class="hwide">' + homeEst(C, D, f) + homeTrend(C, D) + '</div>' +
     '<div class="hcols">' +
