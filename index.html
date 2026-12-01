@@ -1678,8 +1678,11 @@ function money(x){ return x == null ? '-' : n(x, Math.abs(x - Math.round(x)) < 0
 function payFinalGet(p){ try { return localStorage.getItem('payFinal|' + p) === '1'; } catch (e) { return false; } }
 function payFinalSet(p, v){ try { v ? localStorage.setItem('payFinal|' + p, '1') : localStorage.removeItem('payFinal|' + p); } catch (e) {} rPay(); }
 function payPending(d){
-  var t = d.total || {}, rates = d.rates && Object.keys(d.rates).length;
-  return [['خصومات المحفظة', 'لم تُدخل في الشيت'], ['خصم الأيام غير المكتملة', 'لم يُدخل في الشيت'], ['خصم الفئات', rates ? 'في معدلات محددة بس الخصم مش محسوب في الشيت' : 'لم يُدخل في الشيت'], ['السلف', t.adv ? 'في بيانات (' + money(t.adv) + ' ر.س) — راجع اكتمالها' : 'لم تُدخل بعد'], ['المخالفات', t.vio ? 'في بيانات (' + money(t.vio) + ' ر.س) — راجع اكتمالها' : 'لم تُدخل بعد']];
+  var t = d.total || {}, rows = d.rows || [], rates = d.rates && Object.keys(d.rates).length;
+  var any = function(k){ return rows.some(function(r){ return r[k] != null; }); };
+  var sum = function(k){ var s = 0; rows.forEach(function(r){ if (typeof r[k] === 'number') s += r[k]; }); return s; };
+  var f = function(k){ return any(k) ? 'في بيانات (' + money(sum(k)) + ' ر.س) — راجع اكتمالها' : 'لم يُدخل في الشيت بعد'; };
+  return [['خصومات المحفظة', f('wallet')], ['خصم الطلبات المرفوضة', f('rej')], ['خصم الأيام غير المكتملة', f('incDays')], ['خصم الفئات', (rates || any('catAmt')) ? 'في بيانات (' + money(sum('catAmt')) + ' ر.س) — راجع اكتمالها' : 'لم يُدخل في الشيت بعد'], ['السلف', t.adv ? 'في بيانات (' + money(t.adv) + ' ر.س) — راجع اكتمالها' : 'لم تُدخل بعد'], ['المخالفات', t.vio ? 'في بيانات (' + money(t.vio) + ' ر.س) — راجع اكتمالها' : 'لم تُدخل بعد']];
 }
 function payBanner(d){
   if (payFinalGet(d.period)) return '<div class="card" style="border-right:4px solid #14594f"><b>كشف معتمد ✓</b><div class="sub">الصافي ده نهائي باعتماد المالك. <a href="#" onclick="payFinalSet(S.pay.period,false);return false">إلغاء الاعتماد</a></div></div>';
@@ -1705,7 +1708,7 @@ function rPay(){
 var MN = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function monthLabel(p){ var m = String(p || '').match(/(\d{4})-(\d{2})/); return m ? MN[+m[2] - 1] + ' ' + m[1] : p; }
 var PX_KEYS = [['cat','خصم الفئة (ر.س لكل طلب)'],['wallet','خصم المحفظة'],['rej','خصم الطلبات المرفوضة'],['inc_days','خصم الأيام غير المكتملة']];
-function pxGet(i){ S.px = S.px || {}; var sv = S.pay && S.pay.rates ? S.pay.rates[S.pay.rows[i].name] : null; return S.px[i] || (S.px[i] = { cat: sv == null ? '' : String(sv), wallet: '', rej: '', inc_days: '' }); }
+function pxGet(i){ S.px = S.px || {}; var r0 = S.pay.rows[i], sv = S.pay && S.pay.rates ? S.pay.rates[r0.name] : null; var dv = function(v){ return v == null ? '' : String(v); }; return S.px[i] || (S.px[i] = { cat: dv(sv), wallet: dv(r0.wallet), rej: dv(r0.rej), inc_days: dv(r0.incDays) }); }
 function pxSet(i, k, v){ pxGet(i)[k] = v; rSlip(); }
 function slipCalc(r, d, x){
   var rate = d.set.rate || 0, diff = r.diff || 0, f = function(v){ return Number(v) || 0; };
@@ -1721,7 +1724,7 @@ function rSlip(){
   var m = function(v){ return v ? money(v) : '-'; };
   var inp = PX_KEYS.map(function(p){ return '<div><label>' + p[1] + (p[0] === 'cat' ? '' : ' (ر.س)') + '</label><input type="number" value="' + esc(x[p[0]]) + '" onchange="pxSet(' + i + ',\'' + p[0] + '\',this.value)"></div>'; }).join('');
   $('view').innerHTML = '<div class="row"><button class="btn back" onclick="S.paysel=null;rPay()">رجوع</button><button class="btn primary" onclick="window.print()">طباعة / حفظ PDF</button></div>' +
-    '<div class="card noprint"><div class="sec" style="margin-top:0">بنود من خارج الشيت (اختياري، للطباعة فقط ومش بتتحفظ)</div><div class="warn">خصم الفئة (مبلغ لكل طلب بتحدده انت لكل مندوب) وخصم المحفظة والمرفوضة والأيام غير المكتملة: مش في الشيت. اكتبها يدوي لو عايز تظهر في الكشف، وسيبها فاضية لو لا.</div><div class="kpis">' + inp + '</div></div>' +
+    '<div class="card noprint"><div class="sec" style="margin-top:0">بنود الخصومات الإضافية (بتتقرأ من كشف المستحقات)</div><div class="warn">خصم المحفظة والمرفوضة والأيام غير المكتملة وخصم الفئة بتتقرأ من الشيت (أعمدة S..V في كشف المستحقات). اللي فاضي في الشيت يظهر «لم يُدخل بعد». تعديل القيم هنا للطباعة بس ومش بيتحفظ — التعديل الدائم يكون في الشيت.</div><div class="kpis">' + inp + '</div></div>' +
     '<div class="paper"><div style="text-align:center"><h2>مسير راتب مندوب</h2><div style="font-size:13px">عن شهر ' + esc(monthLabel(d.period)) + ' · الفترة ' + esc(d.period) + '</div></div>' +
     '<table style="margin-top:8px"><tr><th>الاسم</th><td colspan="3">' + esc(r.name) + '</td></tr>' +
     '<tr><th>الجنسية</th><td>' + esc(r.nat) + '</td><th>الطلبات المكتملة</th><td>' + n(r.orders) + '</td></tr>' +
