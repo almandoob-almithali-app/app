@@ -386,6 +386,7 @@ function rMonth(){
 }
 function mAct(action, month, item){
   S.mmsg = ''; S.merr = ''; var q = { action: action, month: month, item: item || '' };
+  if (action === 'unlock') { var why = window.prompt('سبب فتح الشهر المقفول (بيتسجل في سجل التغييرات):', ''); if (!why || String(why).trim().length < 5) { S.merr = 'لازم تكتب سبب فتح الشهر (5 حروف على الأقل)'; return rMonth(); } q.reason = String(why).trim().slice(0, 200); }
   srv('previewMonth', [q], function(r){ S.mpend = r; S.mq = q; rMonth(); }, function(e){ S.merr = e.message || e; rMonth(); });
 }
 function mConfirm(){
