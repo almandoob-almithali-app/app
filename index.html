@@ -447,16 +447,17 @@ function finList(){
 function finDS(){
   var rs = finRows(), t = finTot(rs), R = t.r, z = function(v){ return v ? v : ''; }, ty = fTy();
   var cols = [['adv','السلفة',1.4],['phone','سلفة الهاتف',1.4],['ded','الخصم',1.1],['vio','المخالفة',1.2],['inc','الحوافز',1.2]].filter(function(c){ return ty.indexOf(c[0]) >= 0; });
+  cols = cols.filter(function(c){ return rs.some(function(r){ return r[c[0]]; }); }); if (!cols.length) cols = [['adv','السلفة',1.4]];
   var dedCols = cols.filter(function(c){ return c[0] !== 'inc'; }).length > 0;
   rs = rs.slice().sort(function(a, b){ return String(a.name).localeCompare(String(b.name), 'ar') || (fIso(a.date) < fIso(b.date) ? -1 : fIso(a.date) > fIso(b.date) ? 1 : 0); });
   var rows = [], grp = {}; rs.forEach(function(r){ (grp[r.name] = grp[r.name] || []).push(r); });
   var rowOf = function(r){ var a = [r.name, dayX(r.date)]; cols.forEach(function(c){ a.push(z(r[c[0]])); }); if (dedCols) a.push(z(R(finRowAll(r)))); return a; };
-  Object.keys(grp).forEach(function(nm, gi){ var g = grp[nm]; g.forEach(function(r){ rows.push(rowOf(r)); }); if (!S.ffl && Object.keys(grp).length > 1 || g.length > 1) { var gt = finTot(g), sr = ['إجمالي ' + nm, '']; cols.forEach(function(c){ sr.push(R(gt[c[0]])); }); if (dedCols) sr.push(R(gt.all)); rows.push(sr); } });
+  Object.keys(grp).forEach(function(nm, gi){ var g = grp[nm]; g.forEach(function(r){ rows.push(rowOf(r)); }); if (g.length > 1) { var gt = finTot(g), sr = ['إجمالي ' + nm, '']; cols.forEach(function(c){ sr.push(R(gt[c[0]])); }); if (dedCols) sr.push(R(gt.all)); rows.push(sr); } });
   var tot = ['الإجمالي', '']; cols.forEach(function(c){ tot.push(R(t[c[0]])); }); if (dedCols) tot.push(R(t.all)); rows.push(tot);
   var head = ['المندوب', 'التاريخ'].concat(cols.map(function(c){ return c[1]; })); if (dedCols) head.push('إجمالي المخصوم');
-  var w = [6, 2.2].concat(cols.map(function(c){ return c[2]; })); if (dedCols) w.push(1.6);
+  var w = [4.6, 3.2].concat(cols.map(function(c){ return c[2]; })); if (dedCols) w.push(1.7);
   var sub = S.fin.period + (S.ffl ? ' · ' + S.ffl : '') + (S.fd1 || S.fd2 ? ' · من ' + (S.fd1 ? dayAr(S.fd1) + ' ' + S.fd1.split('-').reverse().join('/') : 'البداية') + ' إلى ' + (S.fd2 ? dayAr(S.fd2) + ' ' + S.fd2.split('-').reverse().join('/') : 'النهاية') : '') + (ty.length < FTY.length ? ' · ' + FTY.filter(function(x){ return ty.indexOf(x[0]) >= 0; }).map(function(x){ return x[1]; }).join('، ') : '');
-  return { title: 'المعاملات المالية', sub: sub, foot: dedCols ? ['إجمالي المخصوم = السلفة + سلفة الهاتف + الخصم + المخالفة (حسب الأنواع المختارة)'] : [], cols: head, rows: rows, weights: w };
+  return { title: 'المعاملات المالية', sub: sub, foot: dedCols ? ['إجمالي المخصوم = السلفة + سلفة الهاتف + الخصم + المخالفة (حسب الأنواع المختارة)'] : [], cols: head, rows: rows, weights: w, W: 1300, a4: true };
 }
 function fPreview(){
   var f = fread(), p = { name: f.name, kind: f.kind, amount: f.amount, date: f.kind === 'catrate' ? '' : f.date, reason: f.kind === 'catrate' ? '' : f.reason };
@@ -2477,13 +2478,13 @@ function xCanvases0(o, cb){
   var rows = o.rows.map(function(r, ri){ var cells = r.map(function(v){ return typeof v === 'number' ? xn(v) : (v == null || v === '' ? '' : String(v)); }); var w = wrapRow(cells, '700 ' + FS + 'px ' + FONT); w.i = ri; w.tot = cells.some(function(c){ return String(c).indexOf('الإجمالي') === 0; }); return w; });
   tg.font = '700 28px ' + FONT; var headL = []; (o.head || []).forEach(function(t){ headL = headL.concat(xWrap(tg, t, cw)); });
   var footL = []; (o.foot || []).forEach(function(t){ footL = footL.concat(xWrap(tg, t, cw)); });
-  var topH = 176, headH = headL.length ? headL.length * 40 + 24 : 0, footH = footL.length ? footL.length * 40 + 40 : 40, MAXH = 2700;
+  var topH = 176, headH = headL.length ? headL.length * 40 + 24 : 0, footH = footL.length ? footL.length * 40 + 40 : 40, MAXH = o.a4 ? Math.round(W * 1.4142) - 120 : 2700;
   var pages = [], cur = [], used = topH + headH + hdr.h;
   rows.forEach(function(r){ if (cur.length && used + r.h > MAXH) { pages.push(cur); cur = []; used = topH + hdr.h; } cur.push(r); used += r.h; });
   pages.push(cur);
   var blobs = [], done = 0;
   pages.forEach(function(pr, pi){
-    var last = pi === pages.length - 1, H = topH + (pi === 0 ? headH : 0) + hdr.h + pr.reduce(function(a, r){ return a + r.h; }, 0) + (last ? footH : 50) + 16;
+    var last = pi === pages.length - 1, H = topH + (pi === 0 ? headH : 0) + hdr.h + pr.reduce(function(a, r){ return a + r.h; }, 0) + (last ? footH : 50) + 16; if (o.a4) H = Math.max(H, Math.round(W * 1.4142));
     var c = document.createElement('canvas'); c.width = W * SC; c.height = H * SC; var g = c.getContext('2d'); g.scale(SC, SC);
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#2a7183'; g.fillRect(0, 0, W, 150);
@@ -2533,7 +2534,7 @@ function xDlImg(ds, share){
       xCanvases(o, function(bl){ all = all.concat(bl); nx(); }); })(); return; }
   var wide = !!ds.wide, o = { title: ds.title, sub: (ds.sub ? ds.sub + ' · ' : '') + 'تاريخ التصدير ' + xToday(), cols: ds.cols, rows: ds.rows };
   if (ds.imgIdx) { var ix = ds.imgIdx, pk = function(a){ return ix.map(function(i){ return a[i]; }); }; o.cols = pk(ds.cols); o.rows = ds.rows.map(pk); if (ds.weights) o.weights = pk(ds.weights); } else if (ds.weights) o.weights = ds.weights;
-  if (ds.foot) o.foot = ds.foot; if (ds.W) o.W = ds.W;
+  if (ds.foot) o.foot = ds.foot; if (ds.W) o.W = ds.W; if (ds.a4) o.a4 = true;
   if (wide) o.weights = ds.cols.map(function(c, i){ return i === ds.cols.length - 1 ? 4 : 1; });
   if (ds.goal) { o.bg = function(ri, ci){ var v = ds.rows[ri][ci]; return ds.goal[ci] != null && typeof v === 'number' && String(ds.rows[ri][1]).indexOf('الإجمالي') !== 0 && String(ds.rows[ri][0]).indexOf('الإجمالي') !== 0 ? (v >= ds.goal[ci] ? '#d9f0e3' : '#f8d3cf') : null; }; o.foot = ds.goalTxt || ['أخضر = حقق الحد الأدنى (' + xn(ds.goal[2]) + ' طلب / ' + xn(ds.goal[3]) + ' ساعة)', 'أحمر = تحت الحد الأدنى']; }
   if (ds.tint) o.bg = function(ri, ci){ var v = ds.rows[ri][ci]; return ds.tint[ci] && typeof v === 'number' && v > 0 ? ds.tint[ci] : null; };
