@@ -219,6 +219,7 @@ var TABS = [['dash','الأداء'],['couriers','المناديب'],['docs','ا�
 var S = { px: null, up: null, tab: 'dash', dash: null, dfilter: 'all', cour: null, cfilter: 'all', cdetail: null, docs: null, dofilter: 'all', entry: null, rep: null, pay: null, paysel: null, preview: null, entryMsg: null, busy: false };
 var $ = function(id){ return document.getElementById(id); };
 function n(x, d){ return x == null ? '-' : Number(x).toLocaleString('ar-EG', {maximumFractionDigits: d == null ? 0 : d}); }
+function escJ(s){ return esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n\u2028\u2029]/g, ' ')); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function tone(s){ return s === 'على المسار' || s === 'تحقق التارجت' ? 'ok' : s === 'قريب' ? 'mid' : 'bad'; }
 function idTag(nm){ if (!S.ids) return ''; var id = S.ids[String(nm || '').trim()]; return '<span class="cid">' + (id ? 'رقم ' + esc(id) : 'الرقم: <span class="miss2">ناقص</span>') + '</span>'; }
@@ -1013,7 +1014,7 @@ function rPerfC(){ setTimeout(tbH, 0); setTimeout(tbH, 400); setTimeout(pH, 50);
   var ro = 0, rh = 0, rwk = 0; rix.forEach(function(i){ var oo = c.o[i] || 0; ro += oo; rh += c.h[i] || 0; if (oo > 0) rwk++; });
   var rows = rix.map(function(i){ var d = g.dates[i]; var o = c.o[i], h = c.h[i], s = c.s && c.s[i]; if (s && o == null && h == null) return '<tr><td>' + WD_AR[wkDow(d.iso)] + ' ' + d.label + '</td><td colspan="3" class="dst ' + (s.t === 'إجازة' ? 'dl' : s.t === 'إيقاف' ? 'dp' : 'dn') + '">' + esc(s.l) + '</td></tr>'; var fk = AKc[cic + '|' + i] ? ' fl' : '', hk = h != null && h < 8 ? ' hd' : (h != null && h < 11 ? ' hl' : ''); return '<tr><td>' + WD_AR[wkDow(d.iso)] + ' ' + d.label + '</td><td class="' + (o == null ? 'na' : o === 0 ? 'zr' : '') + fk + '">' + (o == null ? '-' : n(o)) + '</td><td class="' + (h == null ? 'na' : h === 0 ? 'zr' : '') + hk + fk + '">' + (h == null ? '-' : n(h, 1)) + '</td><td>' + (o != null && h ? n(o / h, 2) : '-') + '</td></tr>'; }).join('');
   $('view').innerHTML = '<button class="btn back" onclick="S.psel=null;rPerf()">رجوع لجدول المناديب</button>' +
-    '<div class="row noprint" style="margin:6px 0"><button class="btn primary" onclick="openCStmt(\'' + esc(c.name).replace(/'/g, '') + '\')">كشف شهري للمندوب (PDF/Excel/صورة)</button></div>' +
+    '<div class="row noprint" style="margin:6px 0"><button class="btn primary" onclick="openCStmt(\'' + escJ(c.name) + '\')">كشف شهري للمندوب (PDF/Excel/صورة)</button></div>' +
     '<div class="filters noprint">' + [['day', 'اليوم'], ['week', 'الأسبوع'], ['month', 'الشهر'], ['all', 'كل الفترة']].map(function(p){ return '<button class="' + (rng === p[0] ? 'on' : '') + '" onclick="S.prng=\'' + p[0] + '\';rPerf()">' + p[1] + '</button>'; }).join('') + '</div>' +
     '<div class="card pstk"><div class="top"><span class="name">' + esc(c.name) + '</span>' + (st ? '<span class="tag ' + tone(st.tstat) + '">' + esc(st.tstat) + '</span>' : '') + '</div><div class="meta">' + idTag(c.name) + (st && st.cat ? '<span>الفئة ' + esc(st.cat) + (S.pg && S.pg.qRange && st.cat !== '—' ? ' · تقرير الجودة ' + esc(S.pg.qRange) : '') + '</span>' : '') + '</div></div>' +
     '<div class="kpis">' + k('إجمالي الطلبات', n(ro)) + k('إجمالي الساعات', n(rh, 1)) + k('أيام الشغل', n(rwk) + ' من ' + n(rix.length)) + (c.sl || c.ss || c.so ? k('أيام بحالة', (c.sl ? 'إجازة ' + n(c.sl) : '') + (c.sl && c.ss ? ' · ' : '') + (c.ss ? 'إيقاف ' + n(c.ss) : '') + (c.so ? ((c.sl || c.ss) ? ' · ' : '') + 'ملاحظة ' + n(c.so) : '')) : '') + k('متوسط الطلبات في يوم الشغل', rwk ? n(ro / rwk, 1) : '-') + k('طلب في الساعة', rh ? n(ro / rh, 2) : '-') +
@@ -1090,16 +1091,16 @@ function loadCF(c){
     if (c.cat && c.cat !== '—') h += cfRow('الفئة', esc(c.cat)); else h += cfRow('الفئة', nz2 + ' (مش في تقرير الجودة)');
     h += cfRow('الطلبات', c.orders == null ? nz2 : n(c.orders)) + cfRow('الساعات', c.hrs == null ? nz2 : n(c.hrs, 1)) + cfRow('إنجاز التارجت', c.pct == null ? nz2 : n(c.pct) + '٪') + cfRow('المتوقع آخر الشهر', c.proj == null ? nz2 : n(c.proj)) +
       cfRow('التسليم في الوقت', c.ontime == null ? nz2 : n(c.ontime * 100, 1) + '٪') + cfRow('طلبات متأخرة', c.late == null ? nz2 : n(c.late)) + cfRow('الحالة', esc(c.tstat || '') || nz2);
-    var md = ''; try { var pc = S.pg && S.pg.cs.filter(function(q){ return nmEq(q.name, c.name); })[0]; if (pc) { var L2 = S.pg.dates.length - 1, ms = S.pg.dates.filter(function(d, j){ return pc.o[j] == null && !(pc.susp); }).map(function(d){ return d.label; }); if (ms.length) md = cfRow('أيام بدون رقم', ms.slice(-6).join('، ') + (ms.length > 6 ? ' وغيرها' : '')); } } catch (e) { }
+    var md = ''; try { var pc = S.pg && S.pg.cs[nmFind(S.pg.cs, c.name)]; if (pc) { var L2 = S.pg.dates.length - 1, ms = S.pg.dates.filter(function(d, j){ return pc.o[j] == null && !(pc.susp); }).map(function(d){ return d.label; }); if (ms.length) md = cfRow('أيام بدون رقم', ms.slice(-6).join('، ') + (ms.length > 6 ? ' وغيرها' : '')); } } catch (e) { }
     h += md;
-    PF.innerHTML = '<div class="card">' + h + '</div><div class="row"><button class="btn" onclick="openCP(\'' + esc(c.name).replace(/'/g, '') + '\')">تقرير الأداء الكامل (الأيام والتحليل)</button><button class="btn primary" onclick="openCStmt(\'' + esc(c.name).replace(/'/g, '') + '\')">كشف شهري للمندوب</button></div>';
+    PF.innerHTML = '<div class="card">' + h + '</div><div class="row"><button class="btn" onclick="openCP(\'' + escJ(c.name) + '\')">تقرير الأداء الكامل (الأيام والتحليل)</button><button class="btn primary" onclick="openCStmt(\'' + escJ(c.name) + '\')">كشف شهري للمندوب</button></div>';
     // مرتب
     if (P) {
     if (f.pay) {
       var r = f.pay;
       P.innerHTML = '<div class="card">' + cfRow('الجنسية', esc(r.nat) || nz2) + cfRow('الراتب الأساسي', m(r.base)) + cfRow('الطلبات', r.orders == null ? nz2 : n(r.orders)) + cfRow('فرق الطلبات عن التارجت', r.diff == null ? nz2 : (r.diff >= 0 ? '+' : '−') + n(Math.abs(r.diff))) + cfRow('بعد العلاوة/الخصم', m(r.after)) +
         cfRow('الحوافز', m(r.inc)) + cfRow('السلفة', m(r.adv)) + cfRow('الخصم', m(r.ded)) + cfRow('المخالفة', m(r.vio)) + cfRow('سلفة الهاتف', m(r.phone)) + cfRow('الصافي المستحق', r.net == null ? nz2 : money(r.net) + ' ر.س') +
-        (f.rates != null ? cfRow('خصم الفئة (لكل طلب)', money(f.rates) + ' ر.س') : '') + (r.note ? cfRow('ملاحظة', esc(r.note)) : '') + (f.period ? '<div class="sub">' + esc(f.period) + '</div>' : '') + '</div><div class="row"><button class="btn" onclick="openSlip(\'' + esc(c.name).replace(/'/g, '') + '\')">كشف المرتب (للطباعة)</button></div>';
+        (f.rates != null ? cfRow('خصم الفئة (لكل طلب)', money(f.rates) + ' ر.س') : '') + (r.note ? cfRow('ملاحظة', esc(r.note)) : '') + (f.period ? '<div class="sub">' + esc(f.period) + '</div>' : '') + '</div><div class="row"><button class="btn" onclick="openSlip(\'' + escJ(c.name) + '\')">كشف المرتب (للطباعة)</button></div>';
     } else P.innerHTML = '<div class="card">' + nz2 + ' مفيش له سطر في كشف المستحقات</div>';
     }
     // معاملات
@@ -1119,9 +1120,11 @@ function loadCF(c){
     S2.innerHTML = f.st.length ? '<div class="card">' + f.st.map(function(s){ return '<div class="cfr"><span>' + esc(dayX(s.date)) + '</span><b class="dst ' + (s.t === 'إجازة' ? 'dl' : s.t === 'إيقاف' ? 'dp' : 'dn') + '" style="padding:2px 10px;border-radius:8px">' + esc(s.l) + '</b></div>'; }).join('') + '</div>' : '<div class="empty">مفيش أيام بحالة مسجلة</div>';
   }, function(e){ var el = $('cf_pay'); if (el) el.innerHTML = err(e); });
 }
+function nmN(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
+function nmFind(list, name){ var nn = nmN(name); if (!nn) return -1; var ex = -1; list.forEach(function(x, i){ if (ex < 0 && nmN(x.name) === nn) ex = i; }); if (ex >= 0) return ex; var hits = []; list.forEach(function(x, i){ if (nmEq(x.name, name)) hits.push(i); }); return hits.length === 1 ? hits[0] : -1; }
 function nmEq(a, b){ var n = function(s){ return String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }; var na = n(a), nb = n(b); if (!na || !nb) return false; if (na === nb) return true; var ta = na.split(' '), tb = nb.split(' '), sub = function(s, l){ return s.every(function(t){ return l.indexOf(t) >= 0; }); }; return sub(ta, tb) || sub(tb, ta); }
-function openCP(name){ var go2 = function(){ var i = S.pg.cs.findIndex(function(x){ return nmEq(x.name, name); }); if (i < 0) { alert('المندوب مش في جدول الأداء'); return; } S.cdetail = null; S.psel = i; S.tab = 'cperf'; tabs(); rPerf(); window.scrollTo(0, 0); }; if (S.pg) go2(); else srv('getPerfGrid', [], function(d){ S.pg = d; go2(); }); }
-function openSlip(name){ var go2 = function(){ var i = S.pay.rows.findIndex(function(x){ return nmEq(x.name, name); }); if (i < 0) { alert('مفيش سطر مرتب للمندوب'); return; } S.paysel = i; go('pay'); }; if (S.pay) go2(); else srv('getPayroll', [], function(d){ S.pay = d; go2(); }); }
+function openCP(name){ var go2 = function(){ var i = nmFind(S.pg.cs, name); if (i < 0) { alert('المندوب مش في جدول الأداء'); return; } S.cdetail = null; S.psel = i; S.tab = 'cperf'; tabs(); rPerf(); window.scrollTo(0, 0); }; if (S.pg) go2(); else srv('getPerfGrid', [], function(d){ S.pg = d; go2(); }); }
+function openSlip(name){ var go2 = function(){ var i = nmFind(S.pay.rows, name); if (i < 0) { alert('مفيش سطر مرتب للمندوب'); return; } S.paysel = i; go('pay'); }; if (S.pay) go2(); else srv('getPayroll', [], function(d){ S.pay = d; go2(); }); }
 /* ---- تعديل رقم يوم: معاينة ثم تأكيد ---- */
 function loadDayEd(name){
   var e = $('dayed'); if (e) e.innerHTML = '<div class="empty">جاري التحميل...</div>';
@@ -2038,7 +2041,7 @@ function stBox(r){
   var u = S.up; u.st = u.st || {}; var h = '<div class="sec">مناديب مش في الملف: اختار حالة اليوم (اختياري)</div><div class="sub">لو مندوب مالوش صف في الملف، اختار «إجازة» أو «إيقاف» أو اكتب المشكلة. الاختيار بيتسجل لليوم ده بس، ومش بيتحسب غياب ولا بيغيّر التارجت ولا المرتب.</div>';
   r.missing.forEach(function(m){
     h += '<div class="card"><b>' + esc(dmy(m.date)) + '</b>' + m.couriers.map(function(c){
-      var x = u.st[stKey(m.date, c.name)] || { t: '', n: '' }, a = esc(m.date).replace(/'/g, ''), nm = esc(c.name).replace(/'/g, '');
+      var x = u.st[stKey(m.date, c.name)] || { t: '', n: '' }, a = escJ(m.date), nm = escJ(c.name);
       if (c.has) return '<div class="strow"><span>' + esc(c.name) + '</span><span class="tag mid">مسجل: ' + esc(c.has) + '</span></div>';
       return '<div class="strow"><span>' + esc(c.name) + '</span><select onchange="stSet(\'' + a + '\',this.dataset.nm,\'t\',this.value)" data-nm="' + esc(c.name) + '"><option value="">سيبه فاضي</option>' + ['إجازة', 'إيقاف', 'ملاحظة'].map(function(o){ return '<option value="' + o + '"' + (x.t === o ? ' selected' : '') + '>' + (o === 'ملاحظة' ? 'ملاحظة / مشكلة (نص حر)' : o) + '</option>'; }).join('') + '</select>' +
         (x.t === 'ملاحظة' ? '<input type="text" maxlength="200" placeholder="اكتب المشكلة" value="' + esc(x.n) + '" data-nm="' + esc(c.name) + '" oninput="stSet(\'' + a + '\',this.dataset.nm,\'n\',this.value)">' : '') + '</div>';
@@ -2106,7 +2109,7 @@ function carFieldEdit(plate, field, cur, label){
 }
 function edtCell(plate, field, cur, label, extra){
   if (!(window.ME && ME.role === 'owner')) return cur ? esc(cur) + (extra || '') : '<span class="miss2">ناقص</span>';
-  return '<span class="edt" title="اضغط للتعديل" onclick="carFieldEdit(\'' + esc(plate) + '\',\'' + field + '\',\'' + esc(cur || '') + '\',\'' + label + '\')">' + (cur ? esc(cur) : '<span class="miss2">ناقص</span>') + ' ✎' + (extra || '') + '</span>';
+  return '<span class="edt" title="اضغط للتعديل" onclick="carFieldEdit(\'' + escJ(plate) + '\',\'' + field + '\',\'' + escJ(cur || '') + '\',\'' + label + '\')">' + (cur ? esc(cur) : '<span class="miss2">ناقص</span>') + ' ✎' + (extra || '') + '</span>';
 }
 function editActLabel(a){
   var m = {setCarField: 'تعديل يدوي لسيارة', setCarState: 'تغيير حالة سيارة', attSetOffice: 'تغيير موقع المكتب', commitSales: 'بيانات البائع', commitDoc: 'مستند', commitEntry: 'إدخال بيانات', commitFuel: 'بنزين', adminFixCar1711: 'تصحيح 1711'};
@@ -2131,7 +2134,7 @@ function rFleet(){
     '<div class="filters">' + F2.map(function(x){ return '<button class="' + (x[0] === f ? 'on' : '') + '" onclick="S.ff2=\'' + x[0] + '\';rFleet()">' + x[1] + '</button>'; }).join('') + '<button onclick="S.fleet=null;show()">تحديث</button></div>' +
     '<div class="sub">كرت البنزين بيظهر مخفي (آخر 4). «ناقص» يعني مفيش بيانات في الشيت. التأمين والفحص والصيانة مش معروضين لأن المعرض هو المسؤول.' + (own ? ' تقدر تغيّر حالة أي سيارة من عمود الحالة (تعديل يدوي للمالك بس).' : '') + '</div>' +
     '<div class="gridw"><table class="pgrid"><thead><tr><th>اللوحة</th><th>الموديل</th><th>الحالة</th><th>المندوب الحالي</th><th>كرت البنزين</th><th>التسجيل</th><th>العداد (كم)</th><th>الملكية</th></tr></thead><tbody>' +
-    list.map(function(c){ return '<tr><td>' + (own ? edtCell(c.plate, 'plate', c.plate, 'اللوحة') : esc(c.plate)) + '</td><td>' + (own ? edtCell(c.plate, 'model', c.model, 'الموديل') : esc(c.model)) + '</td><td>' + (c.regOnly ? '<span class="tag soon">مسجّلة فقط، مش شغالة</span>' : (own ? carStSel(c) : esc(c.state || ''))) + '</td><td>' + (own ? edtCell(c.plate, 'courier', c.courier, 'المندوب الحالي', (c.courier ? '<br>' + idTag(c.courier) : '')) : (c.courier ? esc(c.courier) + '<br>' + idTag(c.courier) : '<span class="miss2">ناقص</span>')) + '</td><td>' + (own ? (c.fuel ? '<span class="edt" title="اضغط للتعديل" onclick="carFieldEdit(\'' + esc(c.plate) + '\',\'fuel\',\'\',\'كرت البنزين (الحالي ' + esc(c.fuel) + ')\')">' + esc(c.fuel) + ' ✎</span>' : edtCell(c.plate, 'fuel', '', 'كرت البنزين')) : (c.fuel ? esc(c.fuel) : '<span class="miss2">ناقص</span>')) + '</td><td>' + esc(c.match || '') + '</td><td>' + (c.odo == null ? '<span class="miss2">ناقص</span>' : n(c.odo)) + '</td><td>' + esc(c.own) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    list.map(function(c){ return '<tr><td>' + (own ? edtCell(c.plate, 'plate', c.plate, 'اللوحة') : esc(c.plate)) + '</td><td>' + (own ? edtCell(c.plate, 'model', c.model, 'الموديل') : esc(c.model)) + '</td><td>' + (c.regOnly ? '<span class="tag soon">مسجّلة فقط، مش شغالة</span>' : (own ? carStSel(c) : esc(c.state || ''))) + '</td><td>' + (own ? edtCell(c.plate, 'courier', c.courier, 'المندوب الحالي', (c.courier ? '<br>' + idTag(c.courier) : '')) : (c.courier ? esc(c.courier) + '<br>' + idTag(c.courier) : '<span class="miss2">ناقص</span>')) + '</td><td>' + (own ? (c.fuel ? '<span class="edt" title="اضغط للتعديل" onclick="carFieldEdit(\'' + escJ(c.plate) + '\',\'fuel\',\'\',\'كرت البنزين (الحالي ' + esc(c.fuel) + ')\')">' + esc(c.fuel) + ' ✎</span>' : edtCell(c.plate, 'fuel', '', 'كرت البنزين')) : (c.fuel ? esc(c.fuel) : '<span class="miss2">ناقص</span>')) + '</td><td>' + esc(c.match || '') + '</td><td>' + (c.odo == null ? '<span class="miss2">ناقص</span>' : n(c.odo)) + '</td><td>' + esc(c.own) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
     shSection() +
     (d.alerts.length ? '<div class="sec">تنبيهات الأسطول (' + n(d.alerts.length) + ')</div>' + d.alerts.map(function(a){ return '<div class="card"><div class="top"><span class="name">' + esc(a.courier || a.plate) + '</span><span class="tag mid">' + esc(a.why) + '</span></div>' + (a.courier ? '<div class="meta"><span>' + esc(a.plate) + '</span></div>' : '') + '</div>'; }).join('') : '') + editLogSection();
 }
@@ -3318,7 +3321,7 @@ function openCStmt(name){
 }
 function stmtCalc(name, f){
   var g = S.pg, mny = !isSup();
-  var c = null; if (g) g.cs.forEach(function(x){ if (nmEq(x.name, name)) c = x; });
+  var c = null; if (g) { var ci_ = nmFind(g.cs, name); if (ci_ >= 0) c = g.cs[ci_]; }
   var M = g ? gMonth(g) : null, ml = M ? MONTHS_AR[M.m - 1] + ' ' + M.y : '';
   var o = 0, hh = 0, wk = 0, days = M ? M.ix.length : 0;
   if (c && M) M.ix.forEach(function(i){ var oo = c.o[i] || 0; o += oo; hh += c.h[i] || 0; if (oo > 0) wk++; });
