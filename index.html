@@ -285,14 +285,14 @@ function supSignFill(){
   }, function(e){ el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; });
 }
 function supSignDo(){ srv('signOffSet', [], function(){ supSignFill(); }, function(e){ var el = $('supsign'); if (el) el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }); }
-var SUP_HIDE_ = {}; ['fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
+var SUP_HIDE_ = {}; ['fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
 function isSup(){ return !!(window.ME && ME.role === 'supervisor'); }
 var NAV = [['',[['home','لوحة المالك'],['dash','الرئيسية'],['asst','اطلب من المساعد']]],
   ['التشغيل',[['glance','اليوم في نظرة'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['couriers','ملف المندوب'],['fleet','الأسطول'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['talerts','تنبيهات اليوم'],['sups','رسائل المشرفين'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات']]],
   ['',[['att','الحضور والانصراف']]],
   ['الجودة والمنصة',[['qual','الجودة'],['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا (جاهزية)']]],
   ['إدخال البيانات (نسخة التطبيق · تشغيل موازي)',[['nday','تسجيل اليوم (كل المناديب)'],['ndaily','سجل الأداء اليومي'],['nadv','السلف'],['nded','الخصومات'],['nvio','المخالفات'],['ninc','الحوافز'],['nphone','خصم الجوال'],['ncmp','مقارنة بالشيت']]],
-  ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر']]],
+  ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل']]],
   ['تقارير هنقرستيشن',[['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الموارد والمحاسبة',[['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند'],['perms','صلاحيات الأقسام']]],
   ['السيارات والموارد البشرية',[['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['hrrec','سجلات الموارد البشرية'],['subs','المندوب البديل والعمولة'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة'],['cocour','مناديب الشركات']]],
@@ -334,6 +334,7 @@ function show(){
   if (S.tab === 'cperf') return S.pg ? rPerf() : loadPerf();
   if (S.tab === 'glance') return pgNeed(rGlance);
   if (S.tab === 'goal') return pgNeed(rGoal);
+  if (S.tab === 'ccost') return ccLoad();
   if (S.tab === 'dedfc') return pgNeed(rDedFc);
   if (S.tab === 'qual') return loadQual();
   if (S.tab === 'hs') return loadHs();
@@ -6182,5 +6183,57 @@ function homeTrend(C, D){
 function homeWrapCols(inner){ return '<div class="hcols">' + inner + '</div>'; }
 
 </script>
+<script>
+/* تكلفة المندوب ونقطة التعادل: أرقام قابلة للتعديل، التقديرات معلّمة */
+var CC_DEF = { rate: 14.25, kRate: 14, salA: 2500, salS: 2200, iq: 800, sa: 300, ho: 200, carOld: 1150, carNew: 1700, nOld: 24, nNew: 8, fuel: 45, med: 58, gov: 35, adm: 200, tg: 500, wd: 28 };
+var CC_EST = { med: 1, gov: 1, adm: 1, kRate: 1, fuel: 1 };
+var CC_LBL = { rate: 'سعر الطلب هنقرستيشن (ر.س)', kRate: 'سعر الطلب كيتا (ر.س)', salA: 'مرتب العربي', salS: 'مرتب الآسيوي', iq: 'الإقامة (شهري)', sa: 'السعودة (شهري)', ho: 'السكن (شهري)', carOld: 'إيجار السيارة القديمة', nOld: 'عدد السيارات القديمة', carNew: 'إيجار السيارة الجديدة', nNew: 'عدد السيارات الجديدة', fuel: 'بنزين يوم العمل', med: 'التأمين الطبي (شهري)', gov: 'اشتراك المنصات الحكومية (شهري)', adm: 'مصاريف إدارية (شهري)', tg: 'التارجت (طلب/شهر)', wd: 'أيام العمل المطلوبة/شهر' };
+function ccGet(){ var c = {}; try { c = JSON.parse(localStorage.getItem('ccSet') || '{}') || {}; } catch (e) {} var o = {}; Object.keys(CC_DEF).forEach(function(k){ o[k] = (typeof c[k] === 'number' && !isNaN(c[k])) ? c[k] : CC_DEF[k]; }); return o; }
+function ccSet(k, v){ var c = {}; try { c = JSON.parse(localStorage.getItem('ccSet') || '{}') || {}; } catch (e) {} var x = parseFloat(String(v).replace(/[^0-9.]/g, '')); if (isNaN(x)) return; c[k] = x; try { localStorage.setItem('ccSet', JSON.stringify(c)); } catch (e) {} ccDraw(); }
+function ccReset(){ try { localStorage.removeItem('ccSet'); } catch (e) {} ccDraw(); }
+function ccLoad(){ if (S.ccpay !== undefined) return pgNeed(ccDraw); loading(); srv('getPayroll', [], function(d){ S.ccpay = d || null; pgNeed(ccDraw); }, function(){ S.ccpay = null; pgNeed(ccDraw); }); }
+function ccNk(v){ return String(v || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
+function ccDraw(){
+  var g = S.pg, M = gMonth(g), E = ccGet(), N = g.dates.length, j = N - 1, lastD = +g.dates[j].iso.slice(8, 10);
+  var carAvg = (E.carOld * E.nOld + E.carNew * E.nNew) / Math.max(1, E.nOld + E.nNew);
+  var fixedBase = E.iq + E.sa + E.ho + carAvg + E.med + E.gov + E.adm;
+  var pm = {}; if (S.ccpay && S.ccpay.rows) S.ccpay.rows.forEach(function(r){ pm[ccNk(r.name)] = r; });
+  function sal(nm){ var r = pm[ccNk(nm)]; if (r && r.base > 0) return { v: r.base, nat: r.nat || (r.base <= 2200 ? 'آسيوي' : 'عربي'), real: 1 }; return { v: (E.salA + E.salS) / 2, nat: '-', real: 0 }; }
+  var rows = [], T = { o: 0, rev: 0, cost: 0, net: 0 }, lose = 0, idleCost = 0, idleD = 0;
+  g.cs.forEach(function(c){
+    if (!gOK(c)) return; var f = -1;
+    for (var q = 0; q < M.ix.length; q++) { var i = M.ix[q]; if ((c.o[i] || 0) > 0 || (c.h[i] || 0) > 0) { f = q; break; } }
+    if (f < 0) return;
+    var o = 0, wk = 0, idle = 0;
+    M.ix.forEach(function(i, q){ var oo = c.o[i] || 0; o += oo; if (oo > 0) wk++; else if (q > f && !(c.h[i] > 0)) { var s = c.s && c.s[i]; if (!(s && (s.t === 'إيقاف' || s.t === 'إجازة'))) idle++; } });
+    var fd = +g.dates[M.ix[f]].iso.slice(8, 10), avail = Math.max(1, lastD - fd + 1), S0 = sal(c.name);
+    var cost = (S0.v + fixedBase) * avail / 30 + E.fuel * wk, rev = o * E.rate, net = rev - cost;
+    var dayFix = (E.iq + E.sa + E.ho + carAvg + E.med + E.gov + E.adm) / 30;
+    idleCost += idle * dayFix; idleD += idle;
+    var be = Math.ceil(((S0.v + fixedBase) * avail / 30 + E.fuel * Math.min(avail, E.wd * avail / 30)) / E.rate);
+    rows.push({ nm: c.name, nat: S0.nat, o: o, wk: wk, avail: avail, rev: rev, cost: cost, net: net, be: be, idle: idle });
+    T.o += o; T.rev += rev; T.cost += cost; T.net += net; if (net < 0) lose++;
+  });
+  rows.sort(function(a, b){ return a.net - b.net; });
+  function costFull(s, ord){ return s + fixedBase + E.fuel * E.wd; }
+  var cA = costFull(E.salA), cS = costFull(E.salS);
+  function inp(k){ return '<label style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #eef2f3"><span>' + CC_LBL[k] + (CC_EST[k] ? ' <span style="color:#8a6d00;font-size:.8em">(تقدير)</span>' : '') + '</span><input type="number" step="any" value="' + E[k] + '" onchange="ccSet(\'' + k + '\',this.value)" style="width:90px;padding:5px;border:1px solid #cbd5dc;border-radius:8px;text-align:center"></label>'; }
+  var per = [300, 400, 500].map(function(x){ return '<tr><td>' + n(x) + ' طلب</td><td>' + fx(cA / x, 2) + '</td><td>' + fx(cS / x, 2) + '</td><td>' + fx(Math.min(E.rate, E.rate) - cA / x, 2) + '</td></tr>'; }).join('');
+  var plat = [['هنقرستيشن', E.rate], ['كيتا', E.kRate + E.kRate * 0]].map(function(p){ return '<tr><td>' + p[0] + (p[0] === 'كيتا' ? ' <span style="color:#8a6d00;font-size:.8em">(تقدير)</span>' : '') + '</td><td>' + fx(p[1], 2) + '</td><td>' + n(Math.ceil(cA / p[1])) + '</td><td>' + n(Math.ceil(cS / p[1])) + '</td></tr>'; }).join('');
+  var sty = 'width:100%;border-collapse:collapse;font-weight:700;font-size:.95em', th = 'background:#2a7183;color:#fff;padding:7px;text-align:center', td = 'padding:6px;text-align:center;border-bottom:1px solid #e3e8ea';
+  var css = '<style>.cct td{padding:6px;text-align:center;border-bottom:1px solid #e3e8ea}.cct th{background:#2a7183;color:#fff;padding:7px;text-align:center}.cct{width:100%;border-collapse:collapse;font-weight:700;font-size:.95em}.ccg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}.ccb{background:#fff;border:1px solid #cbd5dc;border-radius:12px;padding:10px;text-align:center}.ccb b{display:block;font-size:1.5em;color:#0b1b2b}.ccb span{font-size:.85em;color:#4b5563}</style>';
+  var box = function(l, v, c){ return '<div class="ccb"><span>' + l + '</span><b' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</b></div>'; };
+  var h = css + '<div class="ccg">' + box('تكلفة المندوب العربي شهريًا', fx(cA, 0), '') + box('تكلفة المندوب الآسيوي شهريًا', fx(cS, 0), '') + box('تعادل المندوب (هنقرستيشن)', n(Math.ceil(cA / E.rate)) + ' / ' + n(Math.ceil(cS / E.rate)) + ' طلب', '#b45309') + box('مناديب تحت التعادل', n(lose) + ' من ' + n(rows.length), lose ? '#b91c1c' : '#0f766e') + box('صافي الشهر لحد الآن (تقدير)', (T.net < 0 ? '-' : '') + fx(Math.abs(Math.round(T.net)), 0), T.net >= 0 ? '#0f766e' : '#b91c1c') + box('تكلفة أيام الغياب', fx(Math.round(idleCost), 0), '#b91c1c') + '</div>';
+  h += '<div class="warn">كل الأرقام من إعداداتك أدناه. المعلّم «تقدير» أرقام مبدئية لحد ما تدخل الفعلي. تكلفة المندوب = مرتب + إقامة + سعودة + سكن + سيارة (متوسط ' + fx(carAvg, 0) + ') + تأمين طبي + اشتراك حكومي + إدارية + بنزين ' + n(E.wd) + ' يوم. التأمين والصيانة على المعرض.</div>';
+  h += '<div class="sec">التكلفة على الطلب حسب عدد الطلبات</div><table class="cct"><thead><tr><th>الطلبات شهريًا</th><th>تكلفة الطلب (عربي)</th><th>تكلفة الطلب (آسيوي)</th><th>ربح الطلب هنقرستيشن (عربي)</th></tr></thead><tbody>' + per + '</tbody></table>';
+  h += '<div class="sec">نقطة التعادل لكل منصة (طلب/شهر للمندوب)</div><table class="cct"><thead><tr><th>المنصة</th><th>سعر الطلب</th><th>تعادل عربي</th><th>تعادل آسيوي</th></tr></thead><tbody>' + plat + '</tbody></table>';
+  h += '<div class="sec">أثر الغياب</div><div class="warn">' + n(idleD) + ' يوم بدون طلبات بعد أول يوم شغل (من غير إجازة أو إيقاف) = ' + fx(Math.round(idleCost), 0) + ' ر.س تكلفة ثابتة (إقامة وسعودة وسكن وسيارة وغيرها) بدون إنتاج.</div>';
+  h += '<div class="sec">المندوبين: الإيراد والتكلفة والصافي (من أول يوم لكل مندوب، لحد ' + dayAr(g.dates[j].iso) + ')</div><div class="gridw"><table class="cct"><thead><tr><th>#</th><th>المندوب</th><th>الجنسية</th><th>الطلبات</th><th>أيام العمل</th><th>الإيراد</th><th>التكلفة</th><th>الصافي</th><th>أيام غياب</th></tr></thead><tbody>' + rows.map(function(r, i){ return '<tr><td>' + (i + 1) + '</td><td style="text-align:right">' + esc(r.nm) + '</td><td>' + esc(r.nat) + '</td><td>' + n(r.o) + '</td><td>' + n(r.wk) + '</td><td>' + fx(r.rev, 0) + '</td><td>' + fx(r.cost, 0) + '</td><td style="color:' + (r.net >= 0 ? '#0f766e' : '#b91c1c') + '">' + (r.net < 0 ? '-' : '') + fx(Math.abs(r.net), 0) + '</td><td>' + n(r.idle) + '</td></tr>'; }).join('') + '<tr style="background:#f4f7f8"><td></td><td style="text-align:right">الإجمالي</td><td></td><td>' + n(T.o) + '</td><td></td><td>' + fx(T.rev, 0) + '</td><td>' + fx(T.cost, 0) + '</td><td>' + (T.net < 0 ? '-' : '') + fx(Math.abs(T.net), 0) + '</td><td>' + n(idleD) + '</td></tr></tbody></table></div>';
+  h += '<div class="sec">الإعدادات (قابلة للتعديل، محفوظة على هذا الجهاز)</div><div class="card">' + Object.keys(CC_DEF).map(inp).join('') + '<div style="margin-top:8px"><button class="btn" onclick="ccReset()">رجّع الأرقام الافتراضية</button></div></div>';
+  $('sub').textContent = 'تكلفة المندوب ونقطة التعادل · تقديري';
+  $('view').innerHTML = h;
+}
+</script>
+
 </body>
 </html>
