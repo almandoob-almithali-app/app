@@ -2495,7 +2495,9 @@ function xCanvases0(o, cb){
   var PAD = 12, FS = 27, LH = 40;
   var tc = document.createElement('canvas'), tg = tc.getContext('2d');
   var cw = W - 2 * M;
+  var hdrMin = [];
   var measure = function(fsz){
+    hdrMin = o.cols.map(function(c){ var m = 0; tg.font = '800 ' + fsz + 'px ' + FONT; String(c).split(/\s+/).forEach(function(w){ m = Math.max(m, tg.measureText(w).width); }); return Math.min(m + 2 * PAD + 4, cw * 0.3); });
     return o.cols.map(function(c, i){
       var m = 0;
       tg.font = '800 ' + fsz + 'px ' + FONT;
@@ -2511,7 +2513,8 @@ function xCanvases0(o, cb){
   var ws;
   if (o.weights) { var tw0 = o.weights.reduce(function(a, b){ return a + b; }, 0); ws = o.weights.map(function(x){ return cw * x / tw0; }); }
   else { ws = need.map(function(x){ return x * cw / Math.max(sumN, 1); }); }
-  for (var itf = 0; itf < 10; itf++) { var over = ws.reduce(function(a, b){ return a + b; }, 0) - cw; if (over <= 0) break; var flex = ws.reduce(function(a, w){ return a + Math.max(0, w - 46); }, 0); if (flex <= 0) break; ws = ws.map(function(w){ return w - Math.max(0, w - 46) * over / flex; }); }
+  var fl = hdrMin.map(function(h){ return Math.max(40, h); });
+  for (var itf = 0; itf < 10; itf++) { var over = ws.reduce(function(a, b){ return a + b; }, 0) - cw; if (over <= 0) break; var flex = ws.reduce(function(a, w, i){ return a + Math.max(0, w - fl[i]); }, 0); if (flex <= 0) break; ws = ws.map(function(w, i){ return w - Math.max(0, w - fl[i]) * over / flex; }); }
   for (var itr = 0; itr < 14; itr++) { var defI = -1, defV = 1, slkI = -1, slkV = 0; ws.forEach(function(w, i){ if (need[i] - w > defV) { defV = need[i] - w; defI = i; } var sl = w - need[i]; if (sl > slkV) { slkV = sl; slkI = i; } }); if (defI < 0 || slkI < 0 || slkV < 8) break; var mv = Math.min(defV, slkV); ws[defI] += mv; ws[slkI] -= mv; }
   var xs = [], acc = 0; ws.forEach(function(w){ xs.push(acc); acc += w; });
   var wrapRow = function(cells, font){ tg.font = font; var ls = cells.map(function(c, i){ return xWrap(tg, c, ws[i] - 2 * PAD); }), mx = 1; ls.forEach(function(l){ if (l.length > mx) mx = l.length; }); return { ls: ls, h: mx * LH + 2 * PAD - 6 }; };
@@ -2533,7 +2536,7 @@ function xCanvases0(o, cb){
     g.direction = ltr ? 'ltr' : 'rtl'; g.textAlign = ltr ? 'left' : 'right'; g.textBaseline = 'alphabetic';
     var ex = ltr ? M : W - M, LGS = 124, tx0 = ltr ? M : M + LGS + 24, tw0 = W - 2 * M - LGS - 24;
     g.fillStyle = '#f78610'; g.fillRect(0, 150, W, 7); if (window.__lg) { var lx = ltr ? W - M - LGS : M; g.fillStyle = '#fff'; g.fillRect(lx, 13, LGS, LGS); g.drawImage(window.__lg, lx + 6, 19, LGS - 12, LGS - 12); }
-    g.fillStyle = '#fff'; g.font = '800 44px ' + FONT; g.fillText(o.title, ex, 58);
+    g.fillStyle = '#fff'; var tfs = 44; g.font = '800 ' + tfs + 'px ' + FONT; while (tfs > 22 && g.measureText(o.title).width > tw0) { tfs -= 2; g.font = '800 ' + tfs + 'px ' + FONT; } g.fillText(o.title, ex, 58);
     g.font = '700 23px ' + FONT; g.fillStyle = '#e3f0f4'; var subL = xWrap(g, (o.sub || '') + (pages.length > 1 ? (ltr ? ' · Page ' : ' · صفحة ') + xn(pi + 1) + '/' + xn(pages.length) : ''), tw0).slice(0, 3); subL.forEach(function(t, k){ g.fillText(t, ex, 92 + k * 28); });
     var y = topH - 14;
     if (pi === 0 && headL.length) { g.fillStyle = '#000'; g.font = '700 28px ' + FONT; headL.forEach(function(t){ g.fillText(t, ex, y + 30); y += 40; }); y += 24; }
