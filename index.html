@@ -5914,7 +5914,7 @@ function homeDraw(){
     kc('المناديب الشغالين', '<div class="hbig">' + n(P.workers) + ' <small>/ ' + n(C.roster) + '</small></div>', '<span class="hsub">من المناديب المسجلين هذا الشهر</span>', "go('couriers')") +
     kc('صافي مرتبات الفترة', '<div class="hbig" style="font-size:28px">' + (pnet == null ? '-' : fx(pnet, 0)) + '</div>', '<span class="hsub">ر.س (الربح الصافي غير متاح: لا يوجد إيراد منصات في الشيت)</span>', "go('pay')") +
     kc('نسبة الإنجاز', '<div class="hbig">' + (P.pct == null ? '-' : n(P.pct) + '%') + '</div>', tg + '<div class="hsub">المستهدف ' + n(C.lim) + ' طلب للمندوب في اليوم</div>', "go('goal')") + '</div>' +
-    '<div class="hwide">' + homeEst(C, D, f) + '</div>' +
+    '<div class="hwide">' + homeEst(C, D, f) + homeTrend(C, D) + '</div>' +
     '<div class="hcols">' +
     red +
     '<div class="hsec"><div class="htt2">طلبات المندوب الواحد حسب الفئة (متوسط يومي)</div>' + bars + '</div>' +
@@ -5956,16 +5956,15 @@ var HOME_EST = {
 (function(){ '4407432,4407449,4407490,4407499,4408615,4408655,4408812,4408823,4408857,4409624,4604967'.split(',').forEach(function(i){ HOME_EST.co[i] = 'badr'; });
   '4982805,4982836,4982878,4982936,4982942,4985307,4987868,4987908,5014449,5014469'.split(',').forEach(function(i){ HOME_EST.co[i] = 'alm'; });
   '4604193,4604232,4604282,4728910'.split(',').forEach(function(i){ HOME_EST.co[i] = 'leg'; }); })();
-function homeEst(C, D, f){
-  if (!C.ok) return '';
-  var g = D.pg, E = HOME_EST, P = C.per[f];
+function homeEstCalc(C, D){
+  var g = D.pg, E = HOME_EST;
   function nk2(v){ return String(v || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
   var payByName = {};
   if (D.pay && D.pay.rows) D.pay.rows.forEach(function(r){ payByName[nk2(r.name)] = r; });
   var seniors = /^(محمود طلعت|محمد جلال|الشاذلي|علاء حمدي)/;
   var roster = g.cs.filter(function(c){ return (c.to || 0) > 0 && !/^محمود السيد عطيه/.test(String(c.name).trim()); });
-  function est(a, b){
-    var d = b - a + 1, rev = 0, pay = 0, cd = 0, wk = 0, noPay = 0, newCo = 0;
+  return function est(a, b){
+    var d = b - a + 1, rev = 0, pay = 0, basePay = 0, cd = 0, wk = 0, noPay = 0, newCo = 0;
     roster.forEach(function(c){
       var o = 0, cdays = 0;
       for (var i = a; i <= b; i++) { var oo = c.o[i] || 0; if (oo > 0) { o += oo; cdays++; } }
@@ -5978,20 +5977,33 @@ function homeEst(C, D, f){
       var base = pr ? (pr.base != null && pr.base > 0 ? pr.base : (pr.nat === 'آسيوي' ? 2200 : 2500)) : 0;
       if (!base) { noPay++; return; }
       var tg = seniors.test(String(c.name).trim()) ? 470 : E.target;
+      basePay += base * d / 30;
       pay += base * d / 30 + (o - tg * d / 30) * E.rate;
     });
     var fuel = E.fuel * cd;
     var fixed = E.fixed * d / 30 * wk;
     var lease = 0;
     for (var k = a; k <= b; k++) { var iso = g.dates[k].iso; lease += E.leaseOld / 30 + (iso >= E.leaseNewFrom ? E.leaseNew / 30 : 0); }
-    return { rev: rev, pay: pay, fuel: fuel, fixed: fixed, lease: lease, cd: cd, wk: wk, noPay: noPay, newCo: newCo, profit: rev - pay - fuel - fixed - lease };
-  }
+    return { rev: rev, pay: pay, basePay: basePay, fuel: fuel, fixed: fixed, lease: lease, cd: cd, wk: wk, noPay: noPay, newCo: newCo, profit: rev - pay - fuel - fixed - lease };
+  };
+}
+function homeEst(C, D, f){
+  if (!C.ok) return '';
+  var g = D.pg, E = HOME_EST, P = C.per[f];
+  var est = homeEstCalc(C, D);
   var span = f === 'day' ? [C.j, C.j] : f === 'week' ? [Math.max(0, C.j - 6), C.j] : [0, C.j];
   var cur = est(span[0], span[1]);
-  var pspan = f === 'day' ? (C.j >= 7 ? [C.j - 7, C.j - 7] : null) : f === 'week' ? (C.j >= 13 ? [C.j - 13, C.j - 7] : null) : null;
-  var prev = pspan ? est(pspan[0], pspan[1]) : null;
+  var cmpLine = function(prev, lbl){ var dl = cur.profit - prev.profit; return '<div class="hsm" style="margin-bottom:4px"><span class="' + (dl >= 0 ? 'hup' : 'hdn') + '">' + (dl >= 0 ? '+' : '-') + fx(Math.abs(Math.round(dl)), 0) + ' ر.س</span> <span class="hsub">' + lbl + ' (' + fx(Math.round(prev.profit), 0) + ')</span></div>'; };
   var cmp = '';
-  if (prev) { var dl = cur.profit - prev.profit; cmp = '<div class="hsm" style="margin-bottom:6px"><span class="' + (dl >= 0 ? 'hup' : 'hdn') + '">' + (dl >= 0 ? '+' : '-') + fx(Math.abs(Math.round(dl)), 0) + ' ر.س</span> <span class="hsub">عن ' + (f === 'day' ? 'نفس اليوم الأسبوع الماضي (' + fx(Math.round(prev.profit), 0) + ')' : 'الأسبوع الماضي (' + fx(Math.round(prev.profit), 0) + ')') + '</span></div>'; }
+  if (f === 'day' && C.j >= 1) cmp += cmpLine(est(C.j - 1, C.j - 1), 'عن اليوم اللي قبله');
+  if (f === 'day' && C.j >= 7) cmp += cmpLine(est(C.j - 7, C.j - 7), 'عن نفس اليوم الأسبوع الماضي');
+  if (f === 'week' && C.j >= 13) cmp += cmpLine(est(C.j - 13, C.j - 7), 'عن الأسبوع الماضي');
+  var days = span[1] - span[0] + 1;
+  var costBE = cur.basePay + cur.fuel + cur.fixed + cur.lease;
+  var perCD = cur.cd ? costBE / cur.cd : 0;
+  var beC = perCD / 14.25;
+  var costDay = days ? costBE / days : 0;
+  var beF = costDay / 14.25;
   var pc = function(v){ return '<b>' + fx(Math.round(v), 0) + '</b>'; };
   return '<div class="hsec"><div class="htt2">الربح التقديري · ' + (f === 'day' ? 'اليوم' : f === 'week' ? 'الأسبوع' : 'الشهر حتى الآن') + ' <span class="hsub">(تقدير — يتطابق مع التسوية الفعلية لما توصل)</span></div>' +
     '<div class="hbig" style="color:' + (cur.profit >= 0 ? '#0f766e' : '#b91c1c') + ';margin-bottom:2px">' + (cur.profit < 0 ? '-' : '') + fx(Math.abs(Math.round(cur.profit)), 0) + ' <small>ر.س</small></div>' +
@@ -6001,7 +6013,33 @@ function homeEst(C, D, f){
     '<div class="hdue"><span>بنزين (' + n(cur.cd) + ' يوم عمل × 45)</span>' + pc(-cur.fuel) + '</div>' +
     '<div class="hdue"><span>إقامات وسعودة وسكن (' + n(cur.wk) + ' مندوب)</span>' + pc(-cur.fixed) + '</div>' +
     '<div class="hdue"><span>إيجار السيارات</span>' + pc(-cur.lease) + '</div>' +
+    '<div class="hdue" style="border-top:1px solid #e3e8ea;margin-top:6px;padding-top:8px"><span>تكلفة يوم عمل المندوب <span class="hsub">(أساسي + بنزين + ثوابت + نصيب الإيجار)</span></span><b>' + fx(Math.round(perCD), 0) + ' ر.س</b></div>' +
+    '<div class="hdue"><span>نقطة تعادل المندوب</span><b>' + fx(beC, 1) + ' طلب/يوم</b></div>' +
+    '<div class="hdue"><span>تعادل الشركة <span class="hsub">(تكلفة يومية ' + fx(Math.round(costDay), 0) + ' ر.س)</span></span><b>' + fx(Math.round(beF), 0) + ' طلب/يوم</b></div>' +
     '<div class="hsub" style="margin-top:6px">سعر الطلب موحد ١٤٫٢٥ ر.س — متوسط عقد المندوب المثالي من تسوية أكتوبر. التأمين والصيانة على المعرض.' + (cur.noPay ? ' ' + n(cur.noPay) + ' بدون مرتب مسجل استُبعدوا من المرتبات.' : '') + '</div></div>';
+}
+function homeTrend(C, D){
+  if (!C.ok || C.j < 0) return '';
+  var g = D.pg, est = homeEstCalc(C, D), J = C.j;
+  var vals = [], mx = 1, i;
+  for (i = 0; i <= J; i++){ var v = est(i, i).profit; vals.push(v); if (Math.abs(v) > mx) mx = Math.abs(v); }
+  var W = 560, H = 132, mid = 66, pad = 4, bw = (W - pad * 2) / vals.length;
+  var bars = '', lbls = '';
+  for (i = 0; i < vals.length; i++){
+    var v2 = vals[i], h = Math.max(2, Math.abs(v2) / mx * (H / 2 - 16));
+    var x = pad + i * bw + 1, y = v2 >= 0 ? mid - h : mid;
+    bars += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + Math.max(2, bw - 2).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + (v2 >= 0 ? '#0f766e' : '#b91c1c') + '"><title>' + esc(g.dates[i].label) + ': ' + fx(Math.round(v2), 0) + ' ر.س</title></rect>';
+    if (i % 5 === 0 || i === vals.length - 1) lbls += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 2) + '" font-size="9" fill="#6b7280" text-anchor="middle">' + (i + 1) + '</text>';
+  }
+  var n1 = Math.min(7, vals.length), n2 = Math.max(0, Math.min(7, vals.length - 7)), s1 = 0, s2 = 0;
+  for (i = vals.length - n1; i < vals.length; i++) s1 += vals[i];
+  for (i = vals.length - n1 - n2; i < vals.length - n1; i++) s2 += vals[i];
+  var a1 = s1 / n1, a2 = n2 ? s2 / n2 : null;
+  var dir = a2 == null ? '' : ' — الشركة ' + (a1 >= a2 ? '<span class="hup">طالعة</span>' : '<span class="hdn">نازلة</span>');
+  return '<div class="hsec"><div class="htt2">اتجاه الربح التقديري اليومي <span class="hsub">(كل يوم بار — فوق الصفر ربح، تحته خسارة)</span></div>' +
+    '<div style="direction:ltr"><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;display:block">' +
+    '<line x1="0" y1="' + mid + '" x2="' + W + '" y2="' + mid + '" stroke="#cbd5dc" stroke-width="1"/>' + bars + lbls + '</svg></div>' +
+    '<div class="hsm">متوسط آخر ' + n(n1) + ' أيام: <span class="' + (a1 >= 0 ? 'hup' : 'hdn') + '">' + fx(Math.round(a1), 0) + ' ر.س/يوم</span>' + (a2 == null ? '' : ' <span class="hsub">(الأسبوع اللي قبله: ' + fx(Math.round(a2), 0) + ')</span>' + dir) + '</div></div>';
 }
 function homeWrapCols(inner){ return '<div class="hcols">' + inner + '</div>'; }
 
