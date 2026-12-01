@@ -2507,7 +2507,7 @@ function xCanvases0(o, cb){
   };
   var need = measure(FS), sumN = need.reduce(function(a, b){ return a + b; }, 0);
   if (sumN > cw) { var fsc = Math.max(14, Math.floor(FS * cw / sumN)); if (fsc < FS) { FS = fsc; LH = Math.round(40 * FS / 27); need = measure(FS); sumN = need.reduce(function(a, b){ return a + b; }, 0); } }
-  if (!o.weights && o.cols.length > 3) { need[0] = Math.min(need[0] * 1.9, cw * 0.35); sumN = need.reduce(function(a, b){ return a + b; }, 0); }
+  if (!o.weights && o.cols.length > 3) { var ni = (o.nm != null && o.nm < need.length) ? o.nm : 0; need[ni] = Math.min(need[ni] * 2.6, cw * 0.32); if (ni !== 0 && o.cols.length <= 10) need[0] = Math.min(need[0] * 1.4, cw * 0.2); sumN = need.reduce(function(a, b){ return a + b; }, 0); }
   var ws;
   if (o.weights) { var tw0 = o.weights.reduce(function(a, b){ return a + b; }, 0); ws = o.weights.map(function(x){ return cw * x / tw0; }); }
   else { ws = need.map(function(x){ return x * cw / Math.max(sumN, 1); }); }
@@ -2576,6 +2576,7 @@ function xDlImg(ds, share){
       o.foot = ['فاتح = أقل من 11 ساعة · غامق = أقل من 8 ساعات · بنفسجي = إجازة · وردي = إيقاف', 'الإطار الغامق = يوم بخصم 500 ر.س محتمل (خميس/جمعة/سبت أو من 26 إلى 2)'];
       xCanvases(o, function(bl){ all = all.concat(bl); nx(); }); })(); return; }
   var wide = !!ds.wide, o = { title: ds.title, sub: (ds.sub ? ds.sub + ' · ' : '') + 'تاريخ التصدير ' + xToday(), cols: ds.cols, rows: ds.rows };
+  if (ds.nameCol != null) o.nm = ds.nameCol;
   if (ds.cols.length > 8) { o.W = 1500; o.a4 = true; o.land = true; }
   if (ds.imgIdx) { var ix = ds.imgIdx, pk = function(a){ return ix.map(function(i){ return a[i]; }); }; o.cols = pk(ds.cols); o.rows = ds.rows.map(pk); if (ds.weights) o.weights = pk(ds.weights); } else if (ds.weights) o.weights = ds.weights;
   if (ds.foot) o.foot = ds.foot; if (ds.W) o.W = ds.W; if (ds.a4) o.a4 = true;
