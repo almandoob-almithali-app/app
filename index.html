@@ -315,7 +315,7 @@ function tabs(){ var sb = document.getElementById('sbtn'); if (sb) sb.style.disp
   }).join('') + '<div style="padding:10px 8px"><button class="btn" style="width:100%" onclick="S.navEdit=!S.navEdit;tabs()">' + (ed ? 'تم' : 'تعديل القايمة (إخفاء/إظهار)' + (nh ? ' · مخفي ' + nh : '')) + '</button></div>';
   $('ttl').textContent = lab || 'مؤسسة المندوب المثالي';
 }
-function go(t){ if (t === 'track') t = 'live'; if (t === 'home' && !(window.ME && (ME.role === 'owner' || ME.role === 'manager'))) t = 'dash'; if (isSup() && (t === 'hs' || String(t).indexOf('hs_') === 0)) t = 'dash'; if (isSup() && SUP_HIDE_[t]) t = 'dash'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; S.stmtName = null; S.stmtDs = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
+function go(t){ if (t === 'track') t = 'live'; if (t === 'home' && !(window.ME && (ME.role === 'owner' || ME.role === 'manager'))) t = 'dash'; if (isSup() && (t === 'hs' || String(t).indexOf('hs_') === 0)) t = 'dash'; if (isSup() && SUP_HIDE_[t]) t = 'dash'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; S.stmtName = null; S.stmtDs = null; S.cExpDs = null; S.cExpName = null; S.perfRep = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
 function show(){
   if (coBlocked()) return;
   if (S.tab === 'vault') return rVault();
@@ -921,6 +921,7 @@ function loadPerf(){ pgNeed(rPerf); }
 function pSum(a){ var s = 0; a.forEach(function(x){ s += x || 0; }); return s; }
 function rPerf(){
   if (S.psel != null) return rPerfC();
+  if (S.perfRep) return rPerfSum();
   var g = S.pg;
   $('sub').textContent = 'المناديب × التواريخ · آخر يوم مُدخل ' + g.last;
   var LM = g.lim || {}, cell = function(x, dd, lm){ return '<td class="' + (x == null ? 'na' : x === 0 ? 'zr' : '') + (dd ? (x != null && x < 8 ? ' hd' : x != null && x < 11 ? ' hl' : '') : (x != null && lm != null && x < lm ? ' uo' : '')) + '">' + (x == null ? '-' : n(x, dd)) + '</td>'; };
@@ -932,11 +933,29 @@ function rPerf(){
   }).join('');
   var foot = '<tr class="ft"><td class="stk">الإجمالي</td>' + g.cs.map(function(c){ return '<td>' + n(c.to) + '</td><td>' + n(c.th, 1) + '</td>'; }).join('') + '<td>' + n(g.gO) + '</td><td>' + n(g.gH, 1) + '</td></tr>';
   $('view').innerHTML = abs8Banner() + '<div class="kpis">' + k('إجمالي الطلبات', n(g.gO)) + k('إجمالي الساعات', n(g.gH, 1)) + k('إنجاز الأسطول من التارجت', fleetAch(g) != null ? n(fleetAch(g)) + '٪' : (g.fleetPct == null ? '-' : n(g.fleetPct) + '٪')) + k('عدد المناديب', n(g.cs.length)) + '</div>' +
-    '<div class="filters"><button onclick="S.pg=null;show()">تحديث</button></div>' +
+    '<div class="filters"><button onclick="S.pg=null;show()">تحديث</button><button onclick="S.perfRep=1;rPerf()">كشف ملخص أداء المناديب (للطباعة)</button></div>' +
     '<div class="lgd"><span style="background:#ffd9a8">طلبات أقل من الحد' + (LM.o != null ? ' (' + n(LM.o) + ')' : '') + '</span><span style="background:#b9dcf6">ساعات أقل من الحد' + (LM.h != null ? ' (' + n(LM.h) + ')' : '') + '</span><span style="background:#e2d6f5">إجازة</span><span style="background:#e0443a;color:#fff">إيقاف</span></div>' +
     '<div class="sub"><span class="pgrid"><span style="padding:0 8px;border-radius:6px;background:#f9b9b2;color:#6b0f06;font-weight:800">أحمر فاتح</span></span> = ساعات أقل من 11 · <span style="padding:0 8px;border-radius:6px;background:#b3190f;color:#fff;font-weight:800">أحمر غامق</span> = أقل من 8 ساعات (كل الأيام). الإطار الداكن حوالين الخلية = يوم بخصم 500 ر.س محتمل (خميس/جمعة/سبت أو من 26 إلى 2). التفاصيل في «غياب بخصم».</div><div class="gridw pw"><table class="pgrid">' + h1 + h2 + body + foot + '</table></div>' + fleetAnalysis(); setTimeout(pH, 50); setTimeout(pH, 500);
 }
-function openP(i){ S.psel = i; rPerf(); window.scrollTo(0, 0); }
+function perfSumDs(){
+  var g = S.pg; if (!g) return null;
+  var LM2 = g.lim || {};
+  return { title: 'أداء المناديب', sub: 'آخر يوم مُدخل ' + g.last, cols: ['المندوب', 'رقم المندوب', 'الفئة', 'الطلبات', 'الساعات', 'أيام تحت حد الطلبات' + (LM2.o != null ? ' (' + LM2.o + ')' : ''), 'أيام تحت حد الساعات' + (LM2.h != null ? ' (' + LM2.h + ')' : ''), 'أيام إجازة', 'أيام إيقاف', 'إنجاز التارجت ٪', 'الحالة'],
+    tint: { 5: '#ffd9a8', 6: '#b9dcf6', 7: '#e2d6f5', 8: '#f0a39d' },
+    legend: [['#ffd9a8', 'أيام طلباتها أقل من الحد'], ['#b9dcf6', 'أيام ساعاتها أقل من الحد'], ['#e2d6f5', 'أيام إجازة'], ['#f0a39d', 'أيام إيقاف']],
+    rows: g.cs.map(function(c){ var q = c.st || {}, uo = 0, uh = 0, lv = 0, sp = 0;
+      g.dates.forEach(function(d, j){ var st = c.s && c.s[j]; if (st && c.o[j] == null && c.h[j] == null) { if (st.t === 'إجازة') lv++; else if (st.t === 'إيقاف') sp++; return; } if (c.o[j] != null && LM2.o != null && c.o[j] < LM2.o) uo++; if (c.h[j] != null && LM2.h != null && c.h[j] < LM2.h) uh++; });
+      return [c.name, xid(c.name), (c.st && c.st.cat && c.st.cat !== '—') ? c.st.cat : 'بدون فئة', c.to, Math.round((c.th || 0) * 10) / 10, uo, uh, lv, sp, q.pct == null ? '' : q.pct, c.susp ? 'موقوف' : (q.tstat || '')]; }) };
+}
+function rPerfSum(){
+  var ds = perfSumDs(); if (!ds) { S.perfRep = null; rPerf(); return; }
+  $('sub').textContent = 'ملخص أداء المناديب · آخر يوم مُدخل ' + S.pg.last;
+  var th = ds.cols.map(function(c){ return '<th>' + esc(c) + '</th>'; }).join('');
+  var trs = ds.rows.map(function(r){ return '<tr>' + r.map(function(v, i){ var bg = ds.tint && ds.tint[i] && typeof v === 'number' && v > 0 ? ' style="background:' + ds.tint[i] + '"' : ''; return '<td' + bg + '>' + (typeof v === 'number' ? n(v) : esc(String(v == null ? '' : v))) + '</td>'; }).join('') + '</tr>'; }).join('');
+  $('view').innerHTML = '<button class="btn back noprint" onclick="S.perfRep=null;rPerf()">رجوع لجدول المناديب</button><div class="sub noprint" style="margin:4px 0 8px">ده كشف الملخص اللي بيطلع من أزرار الطباعة والتنزيل والمشاركة فوق: كل مندوب في سطر، والأعمدة كلها ظاهرة.</div><div class="gridw pw"><table class="pgrid"><thead><tr>' + th + '</tr></thead><tbody>' + trs + '</tbody></table></div>' +
+    '<div class="lgd">' + ds.legend.map(function(l){ return '<span style="background:' + l[0] + '">' + esc(l[1]) + '</span>'; }).join('') + '</div>';
+}
+function openP(i){ S.psel = i; S.cExpDs = null; S.cExpName = null; rPerf(); window.scrollTo(0, 0); }
 function perfAnalysis(c, g){
   var mx = 0; g.tA.forEach(function(x){ if (x > mx) mx = x; });
   var V = []; g.dates.forEach(function(d, i){ if (g.tA[i] >= mx * 0.5) V.push(i); });
@@ -1006,6 +1025,7 @@ function rPerfC(){ setTimeout(tbH, 0); setTimeout(tbH, 400); setTimeout(pH, 50);
     '<div class="sec">توصيات للمشرف</div><div class="card">' + a.P.map(function(x){ return '<div class="sol"><b>قول للمندوب:</b> «' + esc(x.say) + '»</div><div class="sol" style="color:#173f4a"><b>المتابعة:</b> ' + esc(x.fu) + '</div><hr style="border:0;border-top:1px solid #eef1f2">'; }).join('') + '</div>' +
     '<div class="sec">' + (rng === 'all' ? 'كل الأيام' : 'أيام الفترة المختارة') + '</div><div class="gridw"><table class="pgrid"><tr><th>اليوم</th><th>الطلبات</th><th>الساعات</th><th>طلب/ساعة</th></tr>' + rows +
     '<tr class="ft"><td>الإجمالي</td><td>' + n(ro) + '</td><td>' + n(rh, 1) + '</td><td>' + (rh ? n(ro / rh, 2) : '-') + '</td></tr></table></div>';
+  prepCExp(c.name);
 }
 function card(r, target, click, extra){
   var t = tone(r.tstat), cl = (click !== false && click != null);
@@ -2317,7 +2337,9 @@ function XD0(){
       var f = S.ff2 || 'all';
       r = S.fleet.cars.filter(function(c){ return f === 'all' || (f === 'susp' && c.state.indexOf('موقوفة') >= 0) || (f === 'maint' && c.state.indexOf('صيانة') >= 0) || (f === 'nofuel' && c.courier && !c.fuel) || (f === 'diff' && c.match.indexOf('مختلف') >= 0); });
       ds = { title: 'الأسطول', cols: ['اللوحة', 'الموديل', 'الحالة', 'المندوب الحالي', 'كرت البنزين', 'العداد (كم)'], rows: r.map(function(c){ return [c.plate, c.model, c.regOnly ? 'مسجّلة فقط' : (c.state || ''), xv(c.courier), xv(c.fuel), c.odo == null ? 'ناقص' : c.odo]; }) };
-    } else if (t === 'cperf' && S.pg && S.psel == null) {
+    } else if (t === 'cperf' && S.pg && S.psel != null) {
+      ds = S.cExpDs || null;
+    } else if (t === 'cperf' && S.pg && !S.perfRep) {
       var G = S.pg, AKx = absKey(G), NJ = G.dates.length;
       var colr = function(v){ if (typeof v === 'number') return v < 8 ? ['#b3190f', '#fff', 4] : v < 11 ? ['#f9b9b2', '#6b0f06', 3] : null; if (v === 'إجازة') return ['#e2d6f5', '#000', 5]; if (v === 'إيقاف') return ['#f0a39d', '#000', 6]; return null; };
       ds = { title: 'أداء المناديب: الساعات اليومية', sub: 'آخر يوم مُدخل ' + G.last, fs: 8.5, pad: 3, nameCol: 0, nowrap0: true,
@@ -2328,14 +2350,8 @@ function XD0(){
       ds.cellBg = function(ri, ci){ if (ci < 1 || ci > NJ) return null; var k = colr(ds.rows[ri][ci]); return k ? k[0] : null; };
       ds.cellFg = function(ri, ci){ if (ci < 1 || ci > NJ) return null; var k = colr(ds.rows[ri][ci]); return k ? k[1] : null; };
       ds.cellFill = function(ri, ci){ if (ci < 1 || ci > NJ) return 0; var k = colr(ds.rows[ri][ci]); return k ? k[2] : 0; };
-    } else if (t === 'cperf' && S.pg) {
-      var LM2 = S.pg.lim || {};
-      ds = { title: 'أداء المناديب', sub: 'آخر يوم مُدخل ' + S.pg.last, cols: ['المندوب', 'رقم المندوب', 'الفئة', 'الطلبات', 'الساعات', 'أيام تحت حد الطلبات' + (LM2.o != null ? ' (' + LM2.o + ')' : ''), 'أيام تحت حد الساعات' + (LM2.h != null ? ' (' + LM2.h + ')' : ''), 'أيام إجازة', 'أيام إيقاف', 'إنجاز التارجت ٪', 'الحالة'],
-        tint: { 5: '#ffd9a8', 6: '#b9dcf6', 7: '#e2d6f5', 8: '#f0a39d' },
-        legend: [['#ffd9a8', 'أيام طلباتها أقل من الحد'], ['#b9dcf6', 'أيام ساعاتها أقل من الحد'], ['#e2d6f5', 'أيام إجازة'], ['#f0a39d', 'أيام إيقاف']],
-        rows: S.pg.cs.map(function(c){ var q = c.st || {}, uo = 0, uh = 0, lv = 0, sp = 0;
-          S.pg.dates.forEach(function(d, j){ var st = c.s && c.s[j]; if (st && c.o[j] == null && c.h[j] == null) { if (st.t === 'إجازة') lv++; else if (st.t === 'إيقاف') sp++; return; } if (c.o[j] != null && LM2.o != null && c.o[j] < LM2.o) uo++; if (c.h[j] != null && LM2.h != null && c.h[j] < LM2.h) uh++; });
-          return [c.name, xid(c.name), (c.st && c.st.cat && c.st.cat !== '—') ? c.st.cat : 'بدون فئة', c.to, Math.round((c.th || 0) * 10) / 10, uo, uh, lv, sp, q.pct == null ? '' : q.pct, c.susp ? 'موقوف' : (q.tstat || '')]; }) };
+    } else if (t === 'cperf' && S.pg && S.perfRep) {
+      ds = perfSumDs();
     } else if (t === 'dash' && S.dash) {
       ds = { title: 'ملخص الشركة', sub: 'آخر يوم مُدخل ' + S.dash.last, cols: ['المندوب', 'رقم المندوب', 'الفئة', 'الطلبات', 'إنجاز التارجت ٪', 'المتوقع آخر الشهر', 'المطلوب يومياً', 'الحالة'],
         rows: S.dash.rows.map(function(c){ return [c.name, xid(c.name), c.cat || '', c.orders, c.pct, c.proj, c.need == null ? '' : Math.round(c.need * 10) / 10, c.tstat || '']; }) };
@@ -2426,8 +2442,9 @@ function xMsg(t){ var e = $('xmsg'); if (e) e.textContent = t || ''; }
 function xPrint(){
   var ds = XD(); if (!ds) return; if (!ds.rows.length) { xMsg('حدد تنبيه واحد على الأقل'); return; }
   var p = document.createElement('div'); p.className = 'paper xp'; p.innerHTML = xTable(ds);
+  var stL = null; if (ds.cols.length > 8) { stL = document.createElement('style'); stL.textContent = '@page{size:A4 landscape;margin:0}'; document.head.appendChild(stL); }
   $('view').appendChild(p);
-  var done = function(){ if (p.parentNode) p.parentNode.removeChild(p); window.removeEventListener('afterprint', done); };
+  var done = function(){ if (p.parentNode) p.parentNode.removeChild(p); if (stL && stL.parentNode) stL.parentNode.removeChild(stL); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   setTimeout(function(){ window.print(); setTimeout(done, 60000); }, 100);
 }
@@ -2447,7 +2464,7 @@ function xDl(kind, share){
   var fmt = kind === 'xlsx' ? 'xlsx' : 'pdf';
   if (fmt === 'xlsx') { xMsg('جاري التجهيز...'); xSave(xlsx(ds), xFname(ds, 'xlsx'), share); xMsg('اتحفظ الملف'); return; }
   xMsg('جاري تجهيز الـPDF...');
-  var html = '<html dir="rtl"><head><meta charset="utf-8"><style>@page{size:A4;margin:10mm}body{margin:0;font-family:Arial,sans-serif}</style></head><body>' + xTable(ds, true) + '</body></html>';
+  var html = '<html dir="rtl"><head><meta charset="utf-8"><style>@page{size:A4' + (ds.cols.length > 8 ? ' landscape' : '') + ';margin:10mm}body{margin:0;font-family:Arial,sans-serif}</style></head><body>' + xTable(ds, true) + '</body></html>';
   srv('exportPdf', [html], function(b64){
     var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     xSave(new Blob([u], { type: 'application/pdf' }), xFname(ds, 'pdf'), share); xMsg('اتحفظ الملف');
@@ -2474,26 +2491,41 @@ function xWrap(g, t, mw){
 }
 function xCanvases(o, cb){ xLogo(function(img){ window.__lg = img; xCanvases0(o, cb); }); }
 function xCanvases0(o, cb){
-  var W = o.W || 1080, SC = 2, M = 28, LH = 40, FS = 27, ltr = !!o.ltr, FONT = 'Arial,Tahoma,sans-serif';
-  var tc = document.createElement('canvas'), tg = tc.getContext('2d'); tg.font = '700 ' + FS + 'px ' + FONT;
-  var cw = W - 2 * M, wt = o.weights || o.cols.map(function(c, i){ return i === 0 ? 2.2 : 1; }), tw = wt.reduce(function(a, b){ return a + b; }, 0), ws = wt.map(function(x){ return cw * x / tw; });
+  var W = o.W || 1080, SC = 2, M = 28, ltr = !!o.ltr, FONT = 'Arial,Tahoma,sans-serif';
+  var PAD = 12, FS = 27, LH = 40;
+  var tc = document.createElement('canvas'), tg = tc.getContext('2d');
+  var cw = W - 2 * M;
+  var measure = function(fsz){
+    return o.cols.map(function(c, i){
+      var m = 0;
+      tg.font = '800 ' + fsz + 'px ' + FONT;
+      String(c).split(/\s+/).forEach(function(w){ m = Math.max(m, tg.measureText(w).width); });
+      tg.font = '700 ' + fsz + 'px ' + FONT;
+      o.rows.forEach(function(r){ String(r[i] == null ? '' : (typeof r[i] === 'number' ? xn(r[i]) : r[i])).split(/\s+/).forEach(function(w){ m = Math.max(m, tg.measureText(w).width); }); });
+      return Math.min(m + 2 * PAD + 4, cw * 0.5);
+    });
+  };
+  var need = measure(FS), sumN = need.reduce(function(a, b){ return a + b; }, 0);
+  if (sumN > cw) { var fsc = Math.max(14, Math.floor(FS * cw / sumN)); if (fsc < FS) { FS = fsc; LH = Math.round(40 * FS / 27); need = measure(FS); sumN = need.reduce(function(a, b){ return a + b; }, 0); } }
+  var ws;
+  if (o.weights) { var tw0 = o.weights.reduce(function(a, b){ return a + b; }, 0); ws = o.weights.map(function(x){ return cw * x / tw0; }); }
+  else { ws = need.map(function(x){ return x * cw / Math.max(sumN, 1); }); }
+  for (var itf = 0; itf < 10; itf++) { var over = ws.reduce(function(a, b){ return a + b; }, 0) - cw; if (over <= 0) break; var flex = ws.reduce(function(a, w){ return a + Math.max(0, w - 46); }, 0); if (flex <= 0) break; ws = ws.map(function(w){ return w - Math.max(0, w - 46) * over / flex; }); }
+  for (var itr = 0; itr < 14; itr++) { var defI = -1, defV = 1, slkI = -1, slkV = 0; ws.forEach(function(w, i){ if (need[i] - w > defV) { defV = need[i] - w; defI = i; } var sl = w - need[i]; if (sl > slkV) { slkV = sl; slkI = i; } }); if (defI < 0 || slkI < 0 || slkV < 8) break; var mv = Math.min(defV, slkV); ws[defI] += mv; ws[slkI] -= mv; }
   var xs = [], acc = 0; ws.forEach(function(w){ xs.push(acc); acc += w; });
-  var PAD = 12;
-  var need = o.cols.map(function(c, i){ var m = 0; tg.font = '800 ' + FS + 'px ' + FONT; String(c).split(/\s+/).forEach(function(w){ m = Math.max(m, tg.measureText(w).width); }); tg.font = '700 ' + FS + 'px ' + FONT; o.rows.forEach(function(r){ String(r[i] == null ? '' : (typeof r[i] === 'number' ? xn(r[i]) : r[i])).split(/\s+/).forEach(function(w){ m = Math.max(m, tg.measureText(w).width); }); }); return Math.min(m + 2 * PAD + 4, cw * 0.6); });
-  for (var it = 0; it < 6; it++) { var df = 0; ws.forEach(function(w, i){ if (w < need[i]) { df += need[i] - w; ws[i] = need[i]; } }); if (!df) break; var big = 0; ws.forEach(function(w, i){ if (w - need[i] > ws[big] - need[big]) big = i; }); ws[big] -= df; }
-  xs = []; acc = 0; ws.forEach(function(w){ xs.push(acc); acc += w; });
   var wrapRow = function(cells, font){ tg.font = font; var ls = cells.map(function(c, i){ return xWrap(tg, c, ws[i] - 2 * PAD); }), mx = 1; ls.forEach(function(l){ if (l.length > mx) mx = l.length; }); return { ls: ls, h: mx * LH + 2 * PAD - 6 }; };
   var hdr = wrapRow(o.cols, '800 ' + FS + 'px ' + FONT);
   var rows = o.rows.map(function(r, ri){ var cells = r.map(function(v){ return typeof v === 'number' ? xn(v) : (v == null || v === '' ? '' : String(v)); }); var w = wrapRow(cells, '700 ' + FS + 'px ' + FONT); w.i = ri; w.tot = cells.some(function(c){ return String(c).indexOf('الإجمالي') === 0; }); return w; });
   tg.font = '700 28px ' + FONT; var headL = []; (o.head || []).forEach(function(t){ headL = headL.concat(xWrap(tg, t, cw)); });
   var footL = []; (o.foot || []).forEach(function(t){ footL = footL.concat(xWrap(tg, t, cw)); });
-  var topH = 176, headH = headL.length ? headL.length * 40 + 24 : 0, footH = footL.length ? footL.length * 40 + 40 : 40, MAXH = o.a4 ? Math.round(W * 1.4142) - 120 : 2700;
+  var PH = o.a4 ? Math.round(W * (o.land ? 1 / 1.4142 : 1.4142)) : 0;
+  var topH = 176, headH = headL.length ? headL.length * 40 + 24 : 0, footH = footL.length ? footL.length * 40 + 40 : 40, MAXH = o.a4 ? PH - 120 : 2700;
   var pages = [], cur = [], used = topH + headH + hdr.h;
   rows.forEach(function(r){ if (cur.length && used + r.h > MAXH) { pages.push(cur); cur = []; used = topH + hdr.h; } cur.push(r); used += r.h; });
   pages.push(cur);
   var blobs = [], done = 0;
   pages.forEach(function(pr, pi){
-    var last = pi === pages.length - 1, H = topH + (pi === 0 ? headH : 0) + hdr.h + pr.reduce(function(a, r){ return a + r.h; }, 0) + (last ? footH : 50) + 16; if (o.a4) H = Math.max(H, Math.round(W * 1.4142));
+    var last = pi === pages.length - 1, H = topH + (pi === 0 ? headH : 0) + hdr.h + pr.reduce(function(a, r){ return a + r.h; }, 0) + (last ? footH : 50) + 16; if (o.a4) H = Math.max(H, PH);
     var c = document.createElement('canvas'); c.width = W * SC; c.height = H * SC; var g = c.getContext('2d'); g.scale(SC, SC);
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#2a7183'; g.fillRect(0, 0, W, 150);
@@ -2536,12 +2568,14 @@ function xDlImg(ds, share){
     var all = [], idx = 0; (function nx(){ if (idx >= parts.length) { xSaveMany(all, xFname(ds, 'x').replace(/\.x$/, ''), share); xMsg('اتجهزت ' + xn(all.length) + ' صور'); return; }
       var pr = parts[idx], last = idx === parts.length - 1, ix = [0]; for (var q = pr[0]; q <= pr[1]; q++) ix.push(q); if (last) ix.push(nD + 1, nD + 2); idx++; if (pr[1] < pr[0]) { /* totals only */ }
       var o = { title: ds.title, sub: (ds.sub ? ds.sub + ' · ' : '') + 'جزء ' + xn(idx) + ' من ' + xn(parts.length) + ' · تاريخ التصدير ' + xToday(), cols: ix.map(function(c){ return ds.cols[c]; }), rows: ds.rows.map(function(r){ return ix.map(function(c){ return r[c]; }); }), weights: ix.map(function(c){ return c === 0 ? 6 : 1; }) };
+      if (ds.cols.length > 8) { o.W = 1500; o.a4 = true; o.land = true; }
       o.bg = function(ri, ci){ return ds.cellBg(ri, ix[ci]); };
       o.fg = function(ri, ci){ return ds.cellFg(ri, ix[ci]); };
       o.box = function(ri, ci){ return ds.flag(ri, ix[ci]); };
       o.foot = ['فاتح = أقل من 11 ساعة · غامق = أقل من 8 ساعات · بنفسجي = إجازة · وردي = إيقاف', 'الإطار الغامق = يوم بخصم 500 ر.س محتمل (خميس/جمعة/سبت أو من 26 إلى 2)'];
       xCanvases(o, function(bl){ all = all.concat(bl); nx(); }); })(); return; }
   var wide = !!ds.wide, o = { title: ds.title, sub: (ds.sub ? ds.sub + ' · ' : '') + 'تاريخ التصدير ' + xToday(), cols: ds.cols, rows: ds.rows };
+  if (ds.cols.length > 8) { o.W = 1500; o.a4 = true; o.land = true; }
   if (ds.imgIdx) { var ix = ds.imgIdx, pk = function(a){ return ix.map(function(i){ return a[i]; }); }; o.cols = pk(ds.cols); o.rows = ds.rows.map(pk); if (ds.weights) o.weights = pk(ds.weights); } else if (ds.weights) o.weights = ds.weights;
   if (ds.foot) o.foot = ds.foot; if (ds.W) o.W = ds.W; if (ds.a4) o.a4 = true;
   if (wide) o.weights = ds.cols.map(function(c, i){ return i === ds.cols.length - 1 ? 4 : 1; });
@@ -3262,8 +3296,8 @@ function openCStmt(name){
   var run = function(){ srv('getCourierFile', [name], function(f){ S.stmtName = name; S.stmtF = f; rCStmt(); window.scrollTo(0, 0); }, function(e){ alert(String((e && e.message) || e)); }); };
   if (S.pg) run(); else srv('getPerfGrid', [], function(d){ S.pg = d; run(); }, function(e){ alert(String((e && e.message) || e)); });
 }
-function rCStmt(){
-  var name = S.stmtName, f = S.stmtF || {}, g = S.pg, mny = !isSup();
+function stmtCalc(name, f){
+  var g = S.pg, mny = !isSup();
   var c = null; if (g) g.cs.forEach(function(x){ if (x.name === name) c = x; });
   var M = g ? gMonth(g) : null, ml = M ? MONTHS_AR[M.m - 1] + ' ' + M.y : '';
   var o = 0, hh = 0, wk = 0, days = M ? M.ix.length : 0;
@@ -3299,7 +3333,21 @@ function rCStmt(){
     if (q.phone) rows.push(['سلفة هاتف', d, q.phone, '']);
   });
   (f.st || []).forEach(function(x){ rows.push(['أيام بحالة', dayX(x.date), x.l, '']); });
-  S.stmtDs = { title: 'كشف المندوب الشهري — ' + name, sub: 'شهر ' + ml, cols: ['القسم', 'البند', 'القيمة', 'ملاحظة'], rows: rows, wide: true, nameCol: 1 };
+  return { rows: rows, ml: ml, o: o, hh: hh, wk: wk, days: days, st: st, r: r, mny: mny, g: g };
+}
+function buildStmtDs(name, f){ var q = stmtCalc(name, f); return { title: 'كشف المندوب الشهري — ' + name, sub: 'شهر ' + q.ml, cols: ['القسم', 'البند', 'القيمة', 'ملاحظة'], rows: q.rows, wide: true, nameCol: 1 }; }
+function prepCExp(name){
+  if (S.cExpDs && S.cExpDs.__nm === name) return;
+  if (S.cExpName === name) return;
+  S.cExpDs = null; S.cExpName = name;
+  var mk = function(f){ if (S.cExpName === name) S.cExpName = null; if (S.tab !== 'cperf' || S.psel == null || !S.pg || !S.pg.cs[S.psel] || S.pg.cs[S.psel].name !== name) return; S.cExpDs = buildStmtDs(name, f || {}); S.cExpDs.__nm = name; try { xBar(); } catch (e) {} };
+  if (S.stmtF && S.stmtName === name) { mk(S.stmtF); return; }
+  srv('getCourierFile', [name], mk, function(){ if (S.cExpName === name) S.cExpName = null; });
+}
+function rCStmt(){
+  var name = S.stmtName, f = S.stmtF || {};
+  var q = stmtCalc(name, f), g = q.g, mny = q.mny, ml = q.ml, o = q.o, hh = q.hh, wk = q.wk, days = q.days, st = q.st, r = q.r;
+  S.stmtDs = buildStmtDs(name, f);
   $('sub').textContent = 'كشف المندوب الشهري';
   var sec = function(t){ return '<tr><td colspan="2" style="background:#2a7183;color:#fff;font-weight:900;padding:6px 10px">' + t + '</td></tr>'; };
   var row = function(a, b){ return '<tr><td style="padding:5px 10px;border-bottom:1px solid #e6ebee">' + a + '</td><td style="padding:5px 10px;border-bottom:1px solid #e6ebee;font-weight:900;text-align:left">' + b + '</td></tr>'; };
