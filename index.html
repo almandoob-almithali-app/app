@@ -1994,9 +1994,17 @@ function edtCell(plate, field, cur, label, extra){
   if (!(window.ME && ME.role === 'owner')) return cur ? esc(cur) + (extra || '') : '<span class="miss2">ناقص</span>';
   return '<span class="edt" title="اضغط للتعديل" onclick="carFieldEdit(\'' + esc(plate) + '\',\'' + field + '\',\'' + esc(cur || '') + '\',\'' + label + '\')">' + (cur ? esc(cur) : '<span class="miss2">ناقص</span>') + ' ✎' + (extra || '') + '</span>';
 }
+function editActLabel(a){
+  var m = {setCarField: 'تعديل يدوي لسيارة', setCarState: 'تغيير حالة سيارة', attSetOffice: 'تغيير موقع المكتب', commitSales: 'بيانات البائع', commitDoc: 'مستند', commitEntry: 'إدخال بيانات', commitFuel: 'بنزين', adminFixCar1711: 'تصحيح 1711'};
+  if (m[a]) return m[a];
+  if (/sales|بائع/i.test(a)) return 'بيانات البائع';
+  if (/doc|مستند/i.test(a)) return 'مستند';
+  return a;
+}
 function editLogSection(){
   var L = S.editLog && S.editLog.rows;
   if (!L || !L.length) return '';
+  L = L.map(function(r){ r = Object.assign({}, r); r.action = editActLabel(r.action); return r; });
   return '<div class="sec">آخر التعديلات اليدوية (' + n(L.length) + ')</div>' + L.slice(0, 8).map(function(r){ return '<div class="card"><div class="top"><span class="name">' + esc(r.action) + '</span><span class="tag ' + (r.status === 'تم' ? 'ok' : 'mid') + '">' + esc(r.status) + '</span></div><div class="meta"><span>' + esc(r.at) + '</span><span>' + esc(r.who) + '</span></div>' + (r.detail ? '<div class="sub">' + esc(r.detail) + '</div>' : '') + '</div>'; }).join('');
 }
 function rFleet(){
