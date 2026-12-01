@@ -5948,7 +5948,7 @@ function homeToggle(id){ var e = document.getElementById(id); if (e) e.style.dis
 
 // الربح التقديري المباشر — يتحدث مع فلتر اليوم/الأسبوع/الشهر، ويُطابَق مع التسوية الفعلية لما توصل
 var HOME_EST = {
-  rates: { alm: 14.25, badr: 11.84, leg: 13.82, avg: 12.90 }, // متوسط سعر الطلب قبل الضريبة من تسويات أكتوبر
+  rates: { alm: 14.25, badr: 14.25, leg: 14.25, avg: 14.25 }, // سعر موحد 14.25 بطلب المالك — متوسط عقد المندوب المثالي قبل الضريبة من تسوية أكتوبر
   co: {}, fuel: 45, fixed: 1300, // إقامة 800 + سعودة 300 + سكن 200 لكل مندوب في الشهر
   leaseOld: 27600, leaseNew: 13600, leaseNewFrom: '2026-11-27', // 24×1150 + 8×1700 (السيارات الجديدة من ~27 نوفمبر)
   target: 500, rate: 5
@@ -5996,12 +5996,12 @@ function homeEst(C, D, f){
   return '<div class="hsec"><div class="htt2">الربح التقديري · ' + (f === 'day' ? 'اليوم' : f === 'week' ? 'الأسبوع' : 'الشهر حتى الآن') + ' <span class="hsub">(تقدير — يتطابق مع التسوية الفعلية لما توصل)</span></div>' +
     '<div class="hbig" style="color:' + (cur.profit >= 0 ? '#0f766e' : '#b91c1c') + ';margin-bottom:2px">' + (cur.profit < 0 ? '-' : '') + fx(Math.abs(Math.round(cur.profit)), 0) + ' <small>ر.س</small></div>' +
     cmp +
-    '<div class="hdue"><span>الإيراد التقديري (' + n(P.orders) + ' طلب × سعر العقد)</span>' + pc(cur.rev) + '</div>' +
+    '<div class="hdue"><span>الإيراد التقديري (' + n(P.orders) + ' طلب × ١٤٫٢٥ ر.س)</span>' + pc(cur.rev) + '</div>' +
     '<div class="hdue"><span>مرتبات مستحقة للفترة</span>' + pc(-cur.pay) + '</div>' +
     '<div class="hdue"><span>بنزين (' + n(cur.cd) + ' يوم عمل × 45)</span>' + pc(-cur.fuel) + '</div>' +
     '<div class="hdue"><span>إقامات وسعودة وسكن (' + n(cur.wk) + ' مندوب)</span>' + pc(-cur.fixed) + '</div>' +
     '<div class="hdue"><span>إيجار السيارات</span>' + pc(-cur.lease) + '</div>' +
-    '<div class="hsub" style="margin-top:6px">سعر الطلب من تسوية أكتوبر لكل عقد (١٤٫٢٥ / ١١٫٨٤ / ١٣٫٨٢)، والمناديب الجدد بالمتوسط ١٢٫٩٠. التأمين والصيانة على المعرض.' + (cur.newCo ? ' ' + n(cur.newCo) + ' مندوب جديد بالمتوسط.' : '') + (cur.noPay ? ' ' + n(cur.noPay) + ' بدون مرتب مسجل استُبعدوا من المرتبات.' : '') + '</div></div>';
+    '<div class="hsub" style="margin-top:6px">سعر الطلب موحد ١٤٫٢٥ ر.س — متوسط عقد المندوب المثالي من تسوية أكتوبر. التأمين والصيانة على المعرض.' + (cur.noPay ? ' ' + n(cur.noPay) + ' بدون مرتب مسجل استُبعدوا من المرتبات.' : '') + '</div></div>';
 }
 function homeWrapCols(inner){ return '<div class="hcols">' + inner + '</div>'; }
 
