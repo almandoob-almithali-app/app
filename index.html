@@ -1329,7 +1329,9 @@ function mData(){
     var a = perfAnalysis(c, g), wd = a.N - a.off; tw += wd; var st = c.st || {};
     if (st.ontime != null) ot.push(st.ontime);
     if (st.tstat === 'على المسار' || st.tstat === 'تحقق التارجت') onT++; if (st.tstat === 'متأخر') lateN++;
-    return { c: c, a: a, wd: wd, N: a.N, st: st, to: c.to, th: c.th, avg: a.od, oph: a.oph, prob: a.probs.join(' | ').replace(/الشهر ده/g, 'الشهر'), sol: a.sols.join(' | '), ok: a.P.length === 1 && a.P[0].code === 'ok' };
+    var dimM = new Date(Date.UTC(+g.dates[g.dates.length - 1].iso.slice(0, 4), +g.dates[g.dates.length - 1].iso.slice(5, 7), 0)).getUTCDate(), sd = null; for (var q0 = 0; q0 < g.dates.length; q0++) { if ((c.o[q0] || 0) > 0 || (c.h[q0] || 0) > 0) { sd = +g.dates[q0].iso.slice(8, 10); break; } }
+    var av = sd == null ? null : dimM - sd + 1, rq = av == null ? null : Math.round(28 * av / dimM * 10) / 10, pt = av == null ? null : Math.round((dash.target || 500) * av / dimM), pj = st.proj != null ? st.proj : c.to, pg = (pt == null || pj == null) ? null : Math.round(pj - pt);
+    return { sd: sd, req: rq, ptgt: pt, pgap: pg, c: c, a: a, wd: wd, N: a.N, st: st, to: c.to, th: c.th, avg: a.od, oph: a.oph, prob: a.probs.join(' | ').replace(/الشهر ده/g, 'الشهر'), sol: a.sols.join(' | '), ok: a.P.length === 1 && a.P[0].code === 'ok' };
   });
   var W = wkWeeks(g).slice().reverse().map(function(w){ var o = 0, h = 0, V = w.V.length ? w.V : w.ix; V.forEach(function(i){ g.cs.forEach(function(c){ o += c.o[i] || 0; h += c.h[i] || 0; }); }); return { label: w.label, days: V.length, o: o, h: Math.round(h * 10) / 10 }; });
   var counts = {}; rows.forEach(function(r){ r.a.P.forEach(function(p){ if (p.code !== 'ok') (counts[p.code] = counts[p.code] || []).push(r.c.name); }); });
@@ -1346,9 +1348,9 @@ function rMonthRep(){
   var wt = '<div class="sec">الشهر أسبوع بأسبوع</div><div class="gridw"><table class="pgrid"><thead><tr><th>الأسبوع</th><th>أيام بيانات</th><th>الطلبات</th><th>الساعات</th><th>طلب/يوم</th></tr></thead><tbody>' + M.W.map(function(w){ return '<tr><td>' + esc(w.label) + '</td><td>' + n(w.days) + '</td><td><b>' + n(w.o) + '</b></td><td>' + n(w.h, 1) + '</td><td>' + (w.days ? n(w.o / w.days, 1) : 'ناقص') + '</td></tr>'; }).join('') + '</tbody></table></div>';
   var body;
   if (view === 'sum') {
-    body = '<div class="sec">كل المناديب بالتفصيل</div><div class="sub">الأخضر = على المسار أو محقق التارجت · الأحمر = متأخر عن التارجت. الفرق عن التارجت = المتوقع آخر الشهر مقارنة بالتارجت الشهري (' + n(d.target) + ' طلب).</div><div class="gridw"><table class="pgrid"><thead><tr><th>المندوب</th><th>اليوزر</th><th>الطلبات المكتملة</th><th>أيام العمل</th><th>الفئة</th><th>أيام الإجازات</th><th>أيام الغياب/الإيقاف</th><th>الفرق عن التارجت</th></tr></thead><tbody>' +
-      M.rows.map(function(r){ var id0 = (S.ids || {})[String(r.c.name || '').trim()]; var gap = (r.st.proj == null || d.target == null) ? null : r.st.proj - d.target; var lv = r.c.sl || 0, ab = Math.max((r.a.off || 0) - lv, 0); var bg = gap == null ? '' : (gap >= 0 ? ' style="background:#d9f0e3"' : ' style="background:#f8d3cf"'); return '<tr' + bg + '><td>' + esc(fullNm(r.c.name)) + '</td><td>' + (id0 ? esc(id0) : '<span class="miss2">ناقص</span>') + '</td><td><b>' + n(r.to) + '</b></td><td>' + n(r.wd) + '</td><td>' + esc(r.st.cat || '—') + '</td><td>' + n(lv) + '</td><td>' + n(ab) + '</td><td><b>' + (gap == null ? 'ناقص' : (gap >= 0 ? '+' : '−') + n(Math.abs(gap))) + '</b></td></tr>'; }).join('') +
-      '<tr class="ft"><td>الإجمالي (' + n(M.rows.length) + ' مندوب)</td><td></td><td>' + n(g.gO) + '</td><td>' + n(M.tw) + '</td><td></td><td></td><td></td><td></td></tr></tbody></table></div>';
+    body = '<div class="sec">كل المناديب بالتفصيل</div><div class="sub">الأخضر = المتوقع حقق التارجت المتناسب · الأحمر = أقل منه. التارجت المتناسب = ' + n(d.target) + ' × الأيام من أول يوم شغل ÷ ' + n(gDim(M)) + '، والأيام المطلوبة = 28 بنفس النسبة. أيام العمل الفعلية تظهر زي ما هي.</div><div class="gridw"><table class="pgrid"><thead><tr><th>المندوب</th><th>اليوزر</th><th>الطلبات المكتملة</th><th>بداية الشغل</th><th>أيام العمل</th><th>الأيام المطلوبة</th><th>الفئة</th><th>أيام الإجازات</th><th>أيام الغياب/الإيقاف</th><th>التارجت المتناسب</th><th>الفرق عن التارجت</th></tr></thead><tbody>' +
+      M.rows.map(function(r){ var id0 = (S.ids || {})[String(r.c.name || '').trim()]; var gap = r.pgap; var lv = r.c.sl || 0, ab = Math.max((r.a.off || 0) - lv, 0); var bg = gap == null ? '' : (gap >= 0 ? ' style="background:#d9f0e3"' : ' style="background:#f8d3cf"'); return '<tr' + bg + '><td>' + esc(fullNm(r.c.name)) + '</td><td>' + (id0 ? esc(id0) : '<span class="miss2">ناقص</span>') + '</td><td><b>' + n(r.to) + '</b></td><td>' + (r.sd == null ? '-' : n(r.sd)) + '</td><td>' + n(r.wd) + '</td><td>' + (r.req == null ? '-' : n(r.req, 1)) + '</td><td>' + esc(r.st.cat || '—') + '</td><td>' + n(lv) + '</td><td>' + n(ab) + '</td><td>' + (r.ptgt == null ? '-' : n(r.ptgt)) + '</td><td><b>' + (gap == null ? 'ناقص' : (gap >= 0 ? '+' : '−') + n(Math.abs(gap))) + '</b></td></tr>'; }).join('') +
+      '<tr class="ft"><td>الإجمالي (' + n(M.rows.length) + ' مندوب)</td><td></td><td>' + n(g.gO) + '</td><td></td><td>' + n(M.tw) + '</td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table></div>';
   } else {
     body = '<div class="sec">تحليل كل مندوب ومشاكله وحلها</div>' + M.rows.map(function(r){ return '<div class="card"><div class="top"><span class="name">' + esc(fullNm(r.c.name)) + '</span>' + idTag(r.c.name) + (r.st.tstat ? '<span class="tag ' + tone(r.st.tstat) + '">' + esc(r.st.tstat) + '</span>' : '') + '</div><div class="meta"><span>أيام الشغل ' + n(r.wd) + ' من ' + n(r.N) + '</span><span>الطلبات ' + n(r.to) + '</span><span>الإنجاز ' + (r.st.pct == null ? 'ناقص' : n(r.st.pct) + '٪') + '</span><span>الساعات ' + n(r.th, 1) + '</span><span>طلب/يوم ' + (r.avg == null ? 'ناقص' : n(r.avg, 1)) + '</span><span>طلب/ساعة ' + (r.oph == null ? 'ناقص' : n(r.oph, 2)) + '</span><span>في الوقت ' + (r.st.ontime == null ? 'ناقص' : pct1(r.st.ontime)) + '</span></div><div class="prob">• ' + esc(r.prob || 'ناقص') + '</div><div class="sol">✓ ' + esc(r.sol || 'ناقص') + '</div></div>'; }).join('');
   }
@@ -1358,12 +1360,13 @@ function rMonthRep(){
     '<div class="warn">' + esc(wkQNote({ g: g, w: { V: [], ix: [g.dates.length - 1] }, qEnd: wkQEnd(g) })) + '. الأرقام من شيت متابعة الشهر حتى ' + esc(d.last) + '. الحد الأدنى اليومي ' + n((g.lim && g.lim.o) || 18) + ' طلب / ' + n((g.lim && g.lim.h) || 11) + ' ساعة. الأيام الناقصة بتتعلّم «ناقص» ومش بتتخمّن.</div>' +
     head + topH + wt + stSec(g) + body + dt;
 }
+function gDim(M){ return M.g ? new Date(Date.UTC(M.g.dates.length ? +M.g.dates[M.g.dates.length - 1].iso.slice(0, 4) : 2026, M.g.dates.length ? +M.g.dates[M.g.dates.length - 1].iso.slice(5, 7) : 11, 0)).getUTCDate() : 30; }
 function mDS(){
   var M = mData(), g = M.g, d = M.d, view = S.mview || 'sum', fm = function(r){ return fullNm(r.c.name); };
   if (view === 'sum') {
-    var rows = M.rows.map(function(r){ var id0 = (S.ids || {})[String(r.c.name || '').trim()] || 'ناقص'; var lv = r.c.sl || 0; var gap = (r.st.proj == null || d.target == null) ? 'ناقص' : ((r.st.proj - d.target) >= 0 ? '+' : '−') + Math.abs(r.st.proj - d.target); return [fm(r), id0, r.to, r.wd, r.st.cat || '—', lv, Math.max((r.a.off || 0) - lv, 0), gap]; });
-    rows.push(['الإجمالي (' + n(M.rows.length) + ' مندوب)', '', g.gO, M.tw, '', '', '', '']);
-    return { title: 'التقرير الشهري للتشغيل', sub: M.mon + ' · بيانات حتى ' + d.last + ' · الفرق عن التارجت = المتوقع آخر الشهر مقارنة بالتارجت', cols: ['المندوب', 'اليوزر', 'الطلبات المكتملة', 'أيام العمل', 'الفئة', 'أيام الإجازات', 'أيام الغياب/الإيقاف', 'الفرق عن التارجت'], nameCol: 0, weights: [3, 1.3, 1.3, 1, 0.9, 1.1, 1.4, 1.3], imgIdx: [0, 1, 2, 3, 4, 5, 6, 7], rows: rows };
+    var rows = M.rows.map(function(r){ var id0 = (S.ids || {})[String(r.c.name || '').trim()] || 'ناقص'; var lv = r.c.sl || 0; var gap = r.pgap == null ? 'ناقص' : (r.pgap >= 0 ? '+' : '−') + Math.abs(r.pgap); return [fm(r), id0, r.to, r.sd == null ? '' : r.sd, r.wd, r.req == null ? '' : r.req, r.st.cat || '—', lv, Math.max((r.a.off || 0) - lv, 0), r.ptgt == null ? '' : r.ptgt, gap]; });
+    rows.push(['الإجمالي (' + n(M.rows.length) + ' مندوب)', '', g.gO, '', M.tw, '', '', '', '', '', '']);
+    return { title: 'التقرير الشهري للتشغيل', sub: M.mon + ' · بيانات حتى ' + d.last + ' · التارجت المتناسب = ' + n(d.target) + ' × الأيام من بداية الشغل ÷ ' + n(M.rows.length ? gDim(M) : 30) + ' · الأيام المطلوبة = 28 بنفس النسبة · الفرق = المتوقع − التارجت المتناسب', cols: ['المندوب', 'اليوزر', 'الطلبات المكتملة', 'بداية الشغل (يوم)', 'أيام العمل', 'الأيام المطلوبة', 'الفئة', 'أيام الإجازات', 'أيام الغياب/الإيقاف', 'التارجت المتناسب', 'الفرق عن التارجت'], nameCol: 0, W: 1800, weights: [6.4, 1.5, 1.3, 1.1, 1, 1.1, 0.9, 1.1, 1.3, 1.3, 1.2], imgIdx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], rows: rows };
   }
   return { title: 'التقرير الشهري: تحليل المناديب وحلول المشاكل', sub: M.mon + ' · بيانات حتى ' + d.last, cols: ['المندوب', 'الطلبات', 'الإنجاز ٪', 'طلب/يوم', 'طلب/ساعة', 'المشكلة', 'الحل'], nameCol: 0, wide: false, weights: [2.2, 0.9, 0.9, 0.9, 0.9, 3.4, 3.4],
     rows: M.rows.map(function(r){ return [fm(r), r.to, r.st.pct == null ? 'ناقص' : r.st.pct, r.avg == null ? 'ناقص' : Math.round(r.avg * 10) / 10, r.oph == null ? 'ناقص' : Math.round(r.oph * 100) / 100, r.prob || 'ناقص', r.sol || 'ناقص']; }) };
@@ -2400,7 +2403,7 @@ function xWrap(g, t, mw){
 }
 function xCanvases(o, cb){ xLogo(function(img){ window.__lg = img; xCanvases0(o, cb); }); }
 function xCanvases0(o, cb){
-  var W = 1080, SC = 2, M = 28, LH = 40, FS = 27, ltr = !!o.ltr, FONT = 'Arial,Tahoma,sans-serif';
+  var W = o.W || 1080, SC = 2, M = 28, LH = 40, FS = 27, ltr = !!o.ltr, FONT = 'Arial,Tahoma,sans-serif';
   var tc = document.createElement('canvas'), tg = tc.getContext('2d'); tg.font = '700 ' + FS + 'px ' + FONT;
   var cw = W - 2 * M, wt = o.weights || o.cols.map(function(c, i){ return i === 0 ? 2.2 : 1; }), tw = wt.reduce(function(a, b){ return a + b; }, 0), ws = wt.map(function(x){ return cw * x / tw; });
   var xs = [], acc = 0; ws.forEach(function(w){ xs.push(acc); acc += w; });
@@ -2413,7 +2416,7 @@ function xCanvases0(o, cb){
   var rows = o.rows.map(function(r, ri){ var cells = r.map(function(v){ return typeof v === 'number' ? xn(v) : (v == null || v === '' ? '' : String(v)); }); var w = wrapRow(cells, '700 ' + FS + 'px ' + FONT); w.i = ri; w.tot = cells.some(function(c){ return String(c).indexOf('الإجمالي') === 0; }); return w; });
   tg.font = '700 28px ' + FONT; var headL = []; (o.head || []).forEach(function(t){ headL = headL.concat(xWrap(tg, t, cw)); });
   var footL = []; (o.foot || []).forEach(function(t){ footL = footL.concat(xWrap(tg, t, cw)); });
-  var topH = 118, headH = headL.length ? headL.length * 40 + 24 : 0, footH = footL.length ? footL.length * 40 + 40 : 40, MAXH = 2700;
+  var topH = 176, headH = headL.length ? headL.length * 40 + 24 : 0, footH = footL.length ? footL.length * 40 + 40 : 40, MAXH = 2700;
   var pages = [], cur = [], used = topH + headH + hdr.h;
   rows.forEach(function(r){ if (cur.length && used + r.h > MAXH) { pages.push(cur); cur = []; used = topH + hdr.h; } cur.push(r); used += r.h; });
   pages.push(cur);
@@ -2422,13 +2425,12 @@ function xCanvases0(o, cb){
     var last = pi === pages.length - 1, H = topH + (pi === 0 ? headH : 0) + hdr.h + pr.reduce(function(a, r){ return a + r.h; }, 0) + (last ? footH : 50) + 16;
     var c = document.createElement('canvas'); c.width = W * SC; c.height = H * SC; var g = c.getContext('2d'); g.scale(SC, SC);
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#2a7183'; g.fillRect(0, 0, W, 96);
+    g.fillStyle = '#2a7183'; g.fillRect(0, 0, W, 150);
     g.direction = ltr ? 'ltr' : 'rtl'; g.textAlign = ltr ? 'left' : 'right'; g.textBaseline = 'alphabetic';
-    var ex = ltr ? M : W - M;
-    g.fillStyle = '#f78610'; g.fillRect(0, 96, W, 6); if (window.__lg) { var lx = ltr ? W - M - 84 : M; g.fillStyle = '#fff'; g.fillRect(lx, 6, 84, 84); g.drawImage(window.__lg, lx + 4, 10, 76, 76); }
-    g.fillStyle = '#fff'; g.font = '800 40px ' + FONT; g.fillText(o.title, ex, 46);
-    g.font = '700 24px ' + FONT; g.fillStyle = '#d5e6ea'; g.fillText(o.sub || '', ex, 80);
-    g.textAlign = ltr ? 'right' : 'left'; g.fillText(pages.length > 1 ? (ltr ? 'Page ' : 'صفحة ') + xn(pi + 1) + '/' + xn(pages.length) : '', ltr ? W - M - 100 : M + 100, 80); g.textAlign = ltr ? 'left' : 'right';
+    var ex = ltr ? M : W - M, LGS = 124, tx0 = ltr ? M : M + LGS + 24, tw0 = W - 2 * M - LGS - 24;
+    g.fillStyle = '#f78610'; g.fillRect(0, 150, W, 7); if (window.__lg) { var lx = ltr ? W - M - LGS : M; g.fillStyle = '#fff'; g.fillRect(lx, 13, LGS, LGS); g.drawImage(window.__lg, lx + 6, 19, LGS - 12, LGS - 12); }
+    g.fillStyle = '#fff'; g.font = '800 44px ' + FONT; g.fillText(o.title, ex, 58);
+    g.font = '700 23px ' + FONT; g.fillStyle = '#e3f0f4'; var subL = xWrap(g, (o.sub || '') + (pages.length > 1 ? (ltr ? ' · Page ' : ' · صفحة ') + xn(pi + 1) + '/' + xn(pages.length) : ''), tw0).slice(0, 3); subL.forEach(function(t, k){ g.fillText(t, ex, 92 + k * 28); });
     var y = topH - 14;
     if (pi === 0 && headL.length) { g.fillStyle = '#000'; g.font = '700 28px ' + FONT; headL.forEach(function(t){ g.fillText(t, ex, y + 30); y += 40; }); y += 24; }
     var cx = function(i){ return ltr ? M + xs[i] : W - M - xs[i]; };
@@ -2470,7 +2472,7 @@ function xDlImg(ds, share){
       xCanvases(o, function(bl){ all = all.concat(bl); nx(); }); })(); return; }
   var wide = !!ds.wide, o = { title: ds.title, sub: (ds.sub ? ds.sub + ' · ' : '') + 'تاريخ التصدير ' + xToday(), cols: ds.cols, rows: ds.rows };
   if (ds.imgIdx) { var ix = ds.imgIdx, pk = function(a){ return ix.map(function(i){ return a[i]; }); }; o.cols = pk(ds.cols); o.rows = ds.rows.map(pk); if (ds.weights) o.weights = pk(ds.weights); } else if (ds.weights) o.weights = ds.weights;
-  if (ds.foot) o.foot = ds.foot;
+  if (ds.foot) o.foot = ds.foot; if (ds.W) o.W = ds.W;
   if (wide) o.weights = ds.cols.map(function(c, i){ return i === ds.cols.length - 1 ? 4 : 1; });
   if (ds.goal) { o.bg = function(ri, ci){ var v = ds.rows[ri][ci]; return ds.goal[ci] != null && typeof v === 'number' && String(ds.rows[ri][1]).indexOf('الإجمالي') !== 0 && String(ds.rows[ri][0]).indexOf('الإجمالي') !== 0 ? (v >= ds.goal[ci] ? '#d9f0e3' : '#f8d3cf') : null; }; o.foot = ds.goalTxt || ['أخضر = حقق الحد الأدنى (' + xn(ds.goal[2]) + ' طلب / ' + xn(ds.goal[3]) + ' ساعة)', 'أحمر = تحت الحد الأدنى']; }
   if (ds.tint) o.bg = function(ri, ci){ var v = ds.rows[ri][ci]; return ds.tint[ci] && typeof v === 'number' && v > 0 ? ds.tint[ci] : null; };
@@ -2508,7 +2510,7 @@ function xcol(i){ return String.fromCharCode(65 + i); }
 function xlsx(ds){
   var rows = '<row r="1">' + ds.cols.map(function(c, i){ return '<c r="' + xcol(i) + '1" t="inlineStr" s="1"><is><t>' + xxml(c) + '</t></is></c>'; }).join('') + '</row>';
   ds.rows.forEach(function(r, ri){ rows += '<row r="' + (ri + 2) + '">' + r.map(function(v, i){ var ref = xcol(i) + (ri + 2); var sx = ds.cellFill ? 2 + 0 : 2; if (ds.cellFill) { var fl = ds.cellFill(ri, i), bx = ds.flag && ds.flag(ri, i) ? 1 : 0; sx = fl || bx ? 3 + Math.max(fl - 3, 0) * 2 + bx + (fl ? 0 : 8) : 2; } return typeof v === 'number' && isFinite(v) ? '<c r="' + ref + '" s="' + sx + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" t="inlineStr" s="' + sx + '"><is><t xml:space="preserve">' + xxml(v == null ? '' : v) + '</t></is></c>'; }).join('') + '</row>'; });
-  var cols = '<cols>' + ds.cols.map(function(c, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (ds.wide && i === ds.cols.length - 1 ? 90 : 20) + '" customWidth="1"/>'; }).join('') + '</cols>';
+  var cols = '<cols>' + ds.cols.map(function(c, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (ds.wide && i === ds.cols.length - 1 ? 90 : (i === 0 ? 44 : 20)) + '" customWidth="1"/>'; }).join('') + '</cols>';
   var H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   return xzip([
     ['[Content_Types].xml', H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
