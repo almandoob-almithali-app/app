@@ -5918,19 +5918,22 @@ function homeDraw(){
     '<div class="hsec"><div class="htt2">مستحقات الفترة</div>' + dues + '</div>' + homeSettle() + '</div>';
 }
 
-var HOME_SETTLE = { month: 'أكتوبر 2026', src: 'تسويات هنقرستيشن', rows: [
+var HOME_SETTLE = { month: 'أكتوبر 2026', src: 'تسويات هنقرستيشن', pay: 14834.45, payN: 13, rows: [
   { n: 'مؤسسة المندوب المثالي', ord: 1574, ex: 22426.02, ded: 67.08, net: 25722.84 },
   { n: 'شركة بدر محسن العنزي', ord: 3431, ex: 40619.92, ded: 39272.51, net: 7440.40 },
   { n: 'شركة الطريق الأسطوري', ord: 1613, ex: 22294.40, ded: 16824.77, net: 8813.79 } ] };
 function homeSettle(){
   var R = HOME_SETTLE.rows, t = { ord: 0, ex: 0, ded: 0, net: 0 };
   R.forEach(function(r){ t.ord += r.ord; t.ex += r.ex; t.ded += r.ded; t.net += r.net; });
+  var profit = t.net - HOME_SETTLE.pay;
   return '<div class="hsec"><div class="htt2">إيراد آخر تسوية مُسوّاة · ' + HOME_SETTLE.month + '</div><div class="hsub" style="margin-bottom:6px">' + HOME_SETTLE.src + ' (ثلاثة عقود). شهرية، لا تتغير مع فلتر اليوم/الأسبوع/الشهر.</div>' +
     R.map(function(r){ return '<div class="hdue"><span>' + esc(r.n) + ' <span class="hsub">(' + n(r.ord) + ' طلب)</span></span><b>' + fx(r.net, 0) + ' ر.س</b></div>'; }).join('') +
     '<div class="hdue" style="border-top:1px solid #e3e8ea;margin-top:4px"><span>الفاتورة قبل الضريبة</span><b>' + fx(t.ex, 0) + ' ر.س</b></div>' +
     '<div class="hdue"><span>الخصومات (إيجار سيارات وأضرار وغيرها)</span><b>' + fx(t.ded, 0) + ' ر.س</b></div>' +
     '<div class="hdue"><span><b>الصافي المستحق من هنقرستيشن</b></span><b style="color:#0f766e">' + fx(t.net, 0) + ' ر.س</b></div>' +
-    '<div class="hsub" style="margin-top:6px">الربح الصافي الفعلي يحتاج مرتبات أكتوبر والوقود والصيانة وإيجار السيارات. لسه ما اتحسبش.</div></div>';
+    '<div class="hdue" style="border-top:1px solid #e3e8ea;margin-top:4px"><span>مرتبات المناديب (' + n(HOME_SETTLE.payN) + ' مندوب)</span><b>' + fx(HOME_SETTLE.pay, 0) + ' ر.س</b></div>' +
+    '<div class="hdue"><span><b>ربح أكتوبر قبل البنزين</b></span><b style="color:#0f766e">' + fx(profit, 0) + ' ر.س</b></div>' +
+    '<div class="hsub" style="margin-top:6px">الربح قبل خصم البنزين. التأمين والصيانة على المعرض، وإيجار السيارات مخصوم أصلًا ضمن تسوية هنقرستيشن.</div></div>';
 }
 function homeToggle(id){ var e = document.getElementById(id); if (e) e.style.display = e.style.display === 'none' ? 'block' : 'none'; }
 
