@@ -227,7 +227,7 @@ function err(e){ return '<div class="err">' + esc(e && e.message ? e.message : e
 var AUTHTOK = (function(){ try { return localStorage.getItem('mtk') || ''; } catch (e) { return ''; } })();
 function srv0(fn, args, ok, bad){
   var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){
-    if (e && e.message && String(e.message).indexOf('AUTH_REQUIRED') >= 0) { if (window.authShow) authShow(); return; }
+    if (e && e.message && String(e.message).indexOf('AUTH_REQUIRED') >= 0) { try { SC.fly = {}; } catch (q) {} if (window.authShow) authShow(); return; }
     if (e && e.message && String(e.message).indexOf('PENDING') >= 0) { if (window.pendRecheck) pendRecheck(); return; }
     (bad || function(e2){ $('view').innerHTML = err(e2); })(e);
   });
@@ -1352,7 +1352,7 @@ function mData(){
   });
   var W = wkWeeks(g).slice().reverse().map(function(w){ var o = 0, h = 0, V = w.V.length ? w.V : w.ix; V.forEach(function(i){ g.cs.forEach(function(c){ o += c.o[i] || 0; h += c.h[i] || 0; }); }); return { label: w.label, days: V.length, o: o, h: Math.round(h * 10) / 10 }; });
   var counts = {}; rows.forEach(function(r){ r.a.P.forEach(function(p){ if (p.code !== 'ok') (counts[p.code] = counts[p.code] || []).push(r.c.name); }); });
-  return { g: g, d: dash, rows: rows, tw: tw, W: W, counts: counts, onT: onT, lateN: lateN, ot: ot.length ? ot.reduce(function(s, x){ return s + x; }, 0) / ot.length : null, mon: monthLabel(g.dates[g.dates.length - 1].iso) };
+  return { g: g, d: dash, rows: rows, tw: tw, W: W, counts: counts, onT: onT, lateN: lateN, ot: ot.length ? ot.reduce(function(s, x){ return s + x; }, 0) / ot.length : null, mon: monthLabel(g.dates[g.dates.length - 1].iso), ix: gMonth(g).ix };
 }
 function rMonthRep(){
   var M = mData(), g = M.g, d = M.d, view = S.mview || 'sum', dc = S.rep.docs;
