@@ -2464,8 +2464,10 @@ function xAsk(sh){ var e = $('xch'); if (!e) return; xMsg(''); e.style.display =
 function xAsk0(){ var e = $('xch'); if (e) { e.style.display = 'none'; e.innerHTML = ''; } }
 function xGo(fmt, sh){ xAsk0(); xDl(fmt, !!sh); }
 function xMsg(t){ var e = $('xmsg'); if (e) e.textContent = t || ''; }
-function xImgPage(ds, cb){
-  ds.__cb = function(bl){ var b = bl[0], r = new FileReader(); r.onload = function(){ cb(String(r.result)); }; r.readAsDataURL(b); };
+function xImgPage(ds, cb, lim){
+  ds.__cb = function(bl){ var im = new Image(), uu = URL.createObjectURL(bl[0]); im.onload = function(){
+    var W = Math.min(im.width, 1900), c = document.createElement('canvas'); c.width = W; c.height = Math.round(im.height * W / im.width); var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(uu);
+    var q = 0.88, d = c.toDataURL('image/jpeg', q); while (lim && d.length > lim && q > 0.45) { q -= 0.08; d = c.toDataURL('image/jpeg', q); } cb(d); }; im.src = uu; };
   xDlImg(ds, false);
 }
 function xPrint(){
@@ -2507,7 +2509,7 @@ function xDl(kind, share){
       var bin = atob(b64), uu = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) uu[i] = bin.charCodeAt(i);
       xSave(new Blob([uu], { type: 'application/pdf' }), xFname(ds, 'pdf'), share); xMsg('اتحفظ الملف');
     }, function(e){ xMsg('معرفتش أجهز الـPDF، جرّب الصورة أو الطباعة'); });
-  }); return; }
+  }, 600000); return; }
   var html = '<html dir="rtl"><head><meta charset="utf-8"><style>@page{size:A4' + (ds.cols.length > 8 ? ' landscape' : '') + ';margin:10mm}body{margin:0;font-family:Arial,sans-serif}</style></head><body>' + xTable(ds, true) + '</body></html>';
   srv('exportPdf', [html], function(b64){
     var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
