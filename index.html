@@ -368,6 +368,7 @@ function show(){
   if (S.tab === 'pay') return S.pay ? rPay() : loadPay();
   if (S.tab === 'fin') return S.fin ? rFin() : loadFin();
   if (S.tab === 'month') return S.mo ? rMonth() : loadMonth();
+  if (S.tab === 'inv') S.ivClient = null;
   if (S.tab === 'inv') return S.inv ? (S.iv && S.iv.view === 'paper' ? rInvPaper() : rInv()) : loadInv();
 }
 function loading(){ $('view').innerHTML = '<div class="empty">جاري التحميل...</div>'; }
@@ -696,12 +697,12 @@ function ivArchive(){
 }
 function ivShow(){ ivRead(); S.iv = { view: 'paper' }; rInvPaper(); }
 function rInvPaper(){
-  var d = S.inv, f = S.ivf, s = d.sellers.filter(function(x){ return x.id === f.company; })[0], c = d.client || {};
+  var d = S.inv, f = S.ivf, s = d.sellers.filter(function(x){ return x.id === f.company; })[0], c = S.ivClient || d.client || {};
   var M = function(v){ return v ? esc(v) : '<span class="miss">............</span>'; };
   var q = Number(f.qty) || 0, ex = Number(f.excl) || 0, vat = Number(f.vat) || 0, tot = Number(f.total) || 0, paid = Number(f.paid) || 0, due = ivDue(f), price = q ? ex / q : 0;
   var QRX = ivQr(s, f), desc = f.desc || ('عمولة توصيل عن شهر ' + MONTHS_AR[+f.mon] + ' ' + f.year);
   var miss = sellerMissing(s, false).filter(function(x){ return !/السجل/.test(x); }).concat(sellerMissing(c, true).filter(function(x){ return !/السجل/.test(x); }).map(function(x){ return 'العميل: ' + x; })); if (!c.name) miss.push('اسم العميل');
-  $('view').innerHTML = '<div class="row noprint"><button class="btn back" onclick="S.iv={view:\'form\'};rInv()">رجوع</button><button class="btn primary" onclick="window.print()">طباعة / حفظ PDF</button><button class="btn" onclick="ivLog()">تسجيل في الشيت</button></div>' +
+  $('view').innerHTML = (S.ivClient ? '<div class="row noprint"><button class="btn back" onclick="S.ivClient=null;rNoon()">رجوع</button><button class="btn primary" onclick="window.print()">طباعة / حفظ PDF</button></div>' : '<div class="row noprint"><button class="btn back" onclick="S.iv={view:\'form\'};rInv()">رجوع</button><button class="btn primary" onclick="window.print()">طباعة / حفظ PDF</button><button class="btn" onclick="ivLog()">تسجيل في الشيت</button></div>') +
     '<div id="i_out" class="noprint"></div>' + ivQrPanel(QRX) + ivNameWarn(s) + (miss.length ? '<div class="warn noprint">بيانات ناقصة بتظهر منقّطة في الفاتورة: ' + esc(miss.join('، ')) + '</div>' : '') +
     '<div class="paper inv lg"><table class="plain"><tr><td style="width:22%;text-align:right;vertical-align:middle"><img src="' + coLogo(s) + '" style="height:80px;width:80px;object-fit:contain" alt=""></td>' +
     '<td style="text-align:right;vertical-align:top;width:48%"><div style="font-size:17px;font-weight:800">' + M(s.name) + '</div><div>الرقم الضريبي: ' + M(s.vat) + '</div><div>هاتف: ' + M(s.phone) + '</div><div>' + M(s.addr) + '</div></td>' +
@@ -3165,6 +3166,13 @@ function nnDraw(){
   for (var i = 1; i < nos.length; i++) for (var g = nos[i - 1] + 1; g < nos[i]; g++) gaps.push(String(g).padStart(6, '0'));
   var h = '<div class="warn">فواتير نون بتتسجل هنا لوحدها، ومش بتتخلط بفواتير هنقرستيشن ولا بتأثر على تسلسل أرقام الأرشيف. أرقام الفاتورة (قبل الضريبة والضريبة والإجمالي) هي اللي في الفاتورة الضريبية PDF. مفيش حاجة بتتكتب في الشيت.</div>' +
     '<div class="card"><div class="sec">فحص تسلسل الأرقام</div><div class="sub">' + (nos.length ? 'آخر رقم مسجل: ' + String(nos[nos.length - 1]).padStart(6, '0') + ' · الرقم الجاي المتوقع: ' + String(nos[nos.length - 1] + 1).padStart(6, '0') + (gaps.length ? ' · أرقام ناقصة بين المسجلين: ' + gaps.join('، ') : ' · مفيش أرقام ناقصة بين المسجلين') : 'مفيش فواتير مسجلة.') + '</div></div>' +
+    '<div class="card"><div class="sec">إصدار فاتورة نون جديدة (بنفس تصميم 000026)</div><div class="sub">اكتب المبلغ قبل الضريبة أو اختار إكسل نون الخام ياخد المجموع بعد إزالة التكرار. الضريبة ١٥٪ والإجمالي بيتحسبوا تلقائي والـQR بصيغة الهيئة. البائع: شركة بدر محسن العنزي. العميل: حلول نون.</div>' +
+    '<label>إكسل نون الخام (اختياري)</label><input type="file" accept=".xlsx" onchange="nnPick(this.files,\'nnGM\')"><div id="nnGM"></div>' +
+    '<label>رقم الفاتورة (6 أرقام، الرقم الجاي المتوقع)</label><input id="nnGNo" inputmode="numeric" maxlength="6" value="' + (nos.length ? String(nos[nos.length - 1] + 1).padStart(6, '0') : '') + '">' +
+    '<label>تاريخ الفاتورة</label><input type="date" id="nnGDt" value="' + esc((S.inv && S.inv.today) || new Date().toISOString().slice(0, 10)) + '">' +
+    '<label>من</label><input type="date" id="nnGFr"><label>إلى</label><input type="date" id="nnGTo">' +
+    '<label>الإجمالي قبل الضريبة</label><input type="number" step="0.01" id="nnGA"><div id="nnGE"></div>' +
+    '<div class="row"><button class="btn primary" onclick="nnGen()">معاينة وطباعة</button></div></div>' +
     '<div class="card"><div class="sec">تسجيل فاتورة نون</div><div class="sub">اختار PDF الفاتورة الضريبية وإكسل الكشف. التطبيق بيقرأ الإكسل ويشيل البنود المكررة، وإنت بتكتب أرقام الـPDF. مفيش بيانات مناديب بتتحفظ (فاتورة بس).</div>' +
     '<label>ملف الفاتورة الضريبية (PDF)</label><input type="file" id="nnP" accept=".pdf">' +
     '<label>ملف كشف الدفع (xlsx)</label><input type="file" id="nnX" accept=".xlsx" onchange="nnPick(this.files)">' +
@@ -3190,8 +3198,8 @@ function nnDraw(){
   }).join('');
   $('view').innerHTML = h;
 }
-function nnPick(fl){
-  var f = fl && fl[0]; if (!f) return; var M = $('nnM'); M.innerHTML = '<div class="sub">جاري قراءة الإكسل...</div>';
+function nnPick(fl, tg){
+  var f = fl && fl[0]; if (!f) return; var M = $(tg || 'nnM'); M.innerHTML = '<div class="sub">جاري قراءة الإكسل...</div>';
   ensureXlsx().then(function(){ var rd = new FileReader(); rd.onload = function(){
     try {
       var wb = window.XLSX.read(new Uint8Array(rd.result), { type: 'array' }), sh = wb.Sheets['Summary'];
@@ -3207,8 +3215,9 @@ function nnPick(fl){
       var cod = 0, cs = null; Object.keys(wb.Sheets).forEach(function(nm){ if (/^COD Settlement/i.test(nm)) cs = wb.Sheets[nm]; });
       if (cs) window.XLSX.utils.sheet_to_json(cs, { header: 1, defval: '' }).forEach(function(r){ if (/^\d+$/.test(String(r[0]).trim()) && typeof r[5] === 'number') cod += r[5]; });
       var tot = lines.reduce(function(a, l){ return a + l.earn; }, 0);
-      NN.x = { lines: lines, dups: nd, dupv: dv, dupn: dn.join('، '), cod: Math.round(cod * 100) / 100, raw: Math.round(raw * 100) / 100, tot: Math.round(tot * 100) / 100, orders: lines.reduce(function(a, l){ return a + l.orders; }, 0) };
+      var NX = NN.x; NN.x = { lines: lines, dups: nd, dupv: dv, dupn: dn.join('، '), cod: Math.round(cod * 100) / 100, raw: Math.round(raw * 100) / 100, tot: Math.round(tot * 100) / 100, orders: lines.reduce(function(a, l){ return a + l.orders; }, 0) };
       M.innerHTML = '<div class="good">' + n(lines.length) + ' مندوب · ' + n(NN.x.orders) + ' طلب · مجموع الإكسل زي ما هو ' + nnMoney(NN.x.raw) + ' · بعد إزالة ' + n(nd) + ' بند مكرر ' + nnMoney(NN.x.tot) + '</div>' + (nd ? '<div class="warn">بنود مكررة اتشالت: ' + esc(NN.x.dupn) + ' (قيمتها ' + nnMoney(dv) + ').</div>' : '') + (cod ? '<div class="sub">تسوية الـCOD في الملف ' + nnMoney(NN.x.cod) + '، بتتسجل لوحدها.</div>' : '');
+      if (tg === 'nnGM') { NN.gx = NN.x; NN.x = NX; $('nnGA').value = NN.gx.tot; }
     } catch (e) { NN.x = null; M.innerHTML = err(e); }
   }; rd.readAsArrayBuffer(f); });
 }
@@ -3225,6 +3234,20 @@ function nnSave(){
     var X = NN.x, hd = { no: no, date: $('nnDt').value, from: $('nnFr').value, to: $('nnTo').value, excl: ex, vat: vt, total: tt, xlsRaw: X.raw, xlsNet: X.tot, dups: X.dups, dupv: X.dupv, dupn: X.dupn, cod: X.cod, riders: X.lines.length, orders: X.orders, status: 'قيد المراجعة', note: $('nnNt').value, pdfId: ids.pdf, xlsId: ids.xls, platform: 'نون' };
     srv('erpSave', ['noon', hd], function(){ rNoon(); }, function(e){ bad(String((e && e.message) || e)); });
   }); });
+}
+var NOON_CLIENT = { name: 'شركة حلول نون للتسويق الالكتروني', vat: '302004655210003', cr: '1010703009', addr: 'King Khalid Airport Unit 1 Riyadh 13413 -- 8826 3666, Kingdom of Saudi Arabia' };
+function nnGen(){
+  var E = $('nnGE'), bad = function(m){ E.innerHTML = '<div class="err">' + esc(m) + '</div>'; };
+  var go = function(){
+    var no = $('nnGNo').value.trim(), dt = $('nnGDt').value, fr = $('nnGFr').value, to = $('nnGTo').value, ex = Math.round(Number($('nnGA').value) * 100) / 100;
+    if (!/^\d{6}$/.test(no)) return bad('رقم الفاتورة 6 أرقام'); if (NN.inv.some(function(x){ return x.no === no; })) return bad('الرقم ده مسجل قبل كده');
+    if (!dt || !fr || !to) return bad('اكتب التاريخ والفترة'); if (fr > to) return bad('بداية الفترة بعد نهايتها'); if (!(ex > 0)) return bad('اكتب المبلغ قبل الضريبة');
+    var vat = Math.round(ex * 15) / 100, tot = Math.round((ex + vat) * 100) / 100, sl = S.inv.sellers.filter(function(x){ return x.id === 'بدر'; })[0];
+    if (!sl) return bad('بيانات شركة بدر مش موجودة');
+    S.ivClient = NOON_CLIENT; S.ivf = { company: 'بدر', no: no, date: dt, mon: 0, year: 0, desc: 'توصيل طلبات من ' + dmy(fr) + ' الي ' + dmy(to), qty: 1, excl: ex, vat: vat, total: tot, paid: '0' };
+    rInvPaper();
+  };
+  if (S.inv) return go(); srv('getInvoiceContext', [], function(d){ S.inv = d; go(); }, function(e){ bad(String((e && e.message) || e)); });
 }
 function nnDl(id){ srv('erpVaultGet', [id], function(d){ var bin = atob(d.b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); var u = URL.createObjectURL(new Blob([a], { type: d.mime })), l = document.createElement('a'); l.href = u; l.download = d.fname || 'noon.xlsx'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }, function(e){ alert(String((e && e.message) || e)); }); }
 
