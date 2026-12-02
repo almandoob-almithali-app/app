@@ -226,13 +226,19 @@ function idTag(nm){ if (!S.ids) return ''; var id = S.ids[String(nm || '').trim(
 function k(l, v){ return '<div class="kpi"><b>' + v + '</b><span>' + l + '</span></div>'; }
 function err(e){ return '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }
 var AUTHTOK = (function(){ try { return localStorage.getItem('mtk') || ''; } catch (e) { return ''; } })();
+var MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+var MON_NOW = (function(){ var d = new Date(Date.now() + 3 * 3600000); return d.getUTCMonth(); })();
+var MONSEL = (function(){ try { var m = sessionStorage.getItem('mon') || ''; return (m && MONTHS_AR.indexOf(m) >= 0 && m !== MONTHS_AR[MON_NOW]) ? m : ''; } catch (e) { return ''; } })();
+function monPick(v){ try { if (v === MONTHS_AR[MON_NOW]) sessionStorage.removeItem('mon'); else sessionStorage.setItem('mon', v); scClear(); } catch (e) {} location.reload(); }
+function monBox(){ if (document.getElementById('monsel') || !window.ME) return; var cur = MONTHS_AR[MON_NOW], prev = MONTHS_AR[(MON_NOW + 11) % 12], sel = MONSEL || cur, b = document.createElement('select'); b.id = 'monsel'; b.setAttribute('data-noi18n', '1'); b.setAttribute('aria-label', 'الشهر'); b.style.cssText = 'position:fixed;bottom:12px;left:70px;z-index:9000;padding:6px 8px;border-radius:8px;border:1px solid #173f4a;background:#fff;font-size:13px'; [cur, prev].forEach(function(m){ var o = document.createElement('option'); o.value = m; o.textContent = 'شهر ' + m + (m === cur ? ' (الحالي)' : ''); if (m === sel) o.selected = true; b.appendChild(o); }); b.onchange = function(){ monPick(b.value); }; document.body.appendChild(b); }
+setInterval(function(){ try { monBox(); } catch (e) {} }, 2000);
 function srv0(fn, args, ok, bad){
   var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){
     if (e && e.message && String(e.message).indexOf('AUTH_REQUIRED') >= 0) { try { SC.fly = {}; } catch (q) {} if (window.authShow) authShow(); return; }
     if (e && e.message && String(e.message).indexOf('PENDING') >= 0) { if (window.pendRecheck) pendRecheck(); return; }
     (bad || function(e2){ $('view').innerHTML = err(e2); })(e);
   });
-  r.api(AUTHTOK, fn, args || []);
+  r.api(AUTHTOK, (MONSEL && /^get/.test(fn)) ? fn + '@' + MONSEL : fn, args || []);
 }
 
 var SC = { mem: {}, fly: {} };
