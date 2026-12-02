@@ -736,7 +736,7 @@ function mCard(r){
     if (P.cancelled > 0) bad(en ? 'Cancelled orders: ' + nm(P.cancelled) : 'طلبات ملغاة: ' + nm(P.cancelled));
     if (P.lost >= 0.5) bad(en ? 'Lost hours: ' + nm(P.lost, 1) : 'ساعات مفقودة: ' + nm(P.lost, 1));
     if (P.att != null && P.att < 0.9) bad(en ? 'Attendance: ' + pc2(P.att) : 'نسبة الحضور: ' + pc2(P.att));
-    if (P.noshow > 0) bad(en ? 'No-shows: ' + nm(P.noshow) : 'عدم حضور: ' + nm(P.noshow));
+    if (P.noshow > 0) bad(en ? 'Booked shifts missed: ' + nm(P.noshow) : 'وردية محجوزة ما حضرهاش: ' + nm(P.noshow));
   }
   if (Q) { if (Q.onTime != null && Q.onTime < 0.92) bad(en ? 'On-time delivery this month: ' + pc2(Q.onTime) : 'التسليم في الموعد هذا الشهر: ' + pc2(Q.onTime)); if (Q.fail > 0) bad(en ? 'Courier-failed orders this month: ' + nm(Q.fail) : 'طلبات فشل فيها المندوب هذا الشهر: ' + nm(Q.fail)); }
   var tips = [];
