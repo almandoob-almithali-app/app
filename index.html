@@ -824,7 +824,7 @@ function rHs(){
 function absFlags(g, onlyLast){
   var out = [], N = g.dates.length;
   g.cs.forEach(function(c, ci){
-    if (/^محمود السيد عطيه/.test(String(c.name).trim())) return;
+    if (hcfgExcl(c.name)) return;
     var first = -1; for (var k = 0; k < N; k++) { if ((c.o[k] || 0) > 0 || (c.h[k] || 0) > 0) { first = k; break; } }
     if (first < 0) return;
     for (var j = Math.max(first, onlyLast ? N - 1 : 0); j < N; j++) {
@@ -1618,7 +1618,7 @@ function stSec(g){
   return rows.length ? '<div class="sec">الإيقاف والإجازة في الشهر</div>' + gTbl(['المندوب', 'إيقاف', 'إجازة', 'الأيام'], rows) : '';
 }
 function mid4(nm){ var id = S.ids && (S.ids[nm] || S.ids[fullNm(nm)]); return id ? '<span class="cid">رقم ' + esc(String(id)) + '</span>' : '<span class="cid"><span class="miss2">ناقص</span></span>'; }
-function gOK(c){ return !/^محمود السيد عطيه/.test(String(c.name).trim()); }
+function gOK(c){ return !hcfgExcl(c.name); }
 function gFirst(c){ for (var k = 0; k < c.o.length; k++) { if ((c.o[k] || 0) > 0 || (c.h[k] || 0) > 0) return k; } return -1; }
 function gTbl(head, rows){ return '<div class="gridw"><table class="pgrid"><thead><tr>' + head.map(function(h){ return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'; }
 function rGlance(){
@@ -2709,7 +2709,7 @@ function form(setup, canSignup, signup){
   g('lgP').onkeydown = function(e){ if (e.key === 'Enter') g('lgB').click(); };
 }
 window.pendRecheck = function(){ call('authMe', [AUTHTOK], function(x){ if (x.role === 'pending' || x.role === 'rejected') pendScreen(x); }, function(){ window.authShow(); }); };
-window.authShow = function(){ setTok(''); window.ME = ME = null; try { scClear(); S.ccsync = 0; S.ccpay = undefined; localStorage.removeItem('ccSet'); } catch (e0) {} g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup, s.signup, false); }, msg); };
+window.authShow = function(){ setTok(''); window.ME = ME = null; try { scClear(); S.ccsync = 0; S.ccpay = undefined; localStorage.removeItem('ccSet'); S.hcfgsync = 0; HCFG = { excl: [], seniors: [], seniorTarget: 470 }; localStorage.removeItem('hcfg'); } catch (e0) {} g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup, s.signup, false); }, msg); };
 function bar(){
   var t = document.querySelector('.topbar'); if (!t || document.querySelector('.abar')) return;
   var d = document.createElement('div'); d.className = 'abar';
@@ -6238,7 +6238,7 @@ function homeLoad(){
 function homeCalc(){
   var D = HOME.d, g = D.pg, out = { ok: !!g };
   if (!g) return out;
-  var N = g.dates.length, cs = g.cs.filter(function(c){ return !/^محمود السيد عطيه/.test(String(c.name).trim()); });
+  var N = g.dates.length, cs = g.cs.filter(function(c){ return !hcfgExcl(c.name); });
   var j = -1; for (var k = N - 1; k >= 0; k--) { var s = 0; cs.forEach(function(c){ s += (c.o[k] || 0); }); if (s > 0) { j = k; break; } }
   if (j < 0) { out.ok = false; return out; }
   var lim = parseFloat(String(g.lim || '').split('/')[0]) || 18;
@@ -6350,16 +6350,21 @@ var HOME_EST = {
   leaseOld: 27600, leaseNew: 13600, leaseNewFrom: '2026-12-01', // 24×1150 + 8×1700 (السيارات الجديدة من ~26 نوفمبر، تقريبي)
   target: 500, rate: 5
 };
-(function(){ '4407432,4407449,4407490,4407499,4408615,4408655,4408812,4408823,4408857,4409624,4604967'.split(',').forEach(function(i){ HOME_EST.co[i] = 'badr'; });
-  '4982805,4982836,4982878,4982936,4982942,4985307,4987868,4987908,5014449,5014469'.split(',').forEach(function(i){ HOME_EST.co[i] = 'alm'; });
-  '4604193,4604232,4604282,4728910'.split(',').forEach(function(i){ HOME_EST.co[i] = 'leg'; }); })();
+
+
+var HCFG = (function(){ try { var c = JSON.parse(localStorage.getItem('hcfg') || 'null'); if (c && c.excl) return c; } catch (e) {} return { excl: [], seniors: [], seniorTarget: 470 }; })();
+function hcfgHas(list, n){ n = String(n || '').trim(); return (list || []).some(function(x){ return x && n.indexOf(x) === 0; }); }
+function hcfgExcl(n){ return hcfgHas(HCFG.excl, n); }
+function hcfgSenior(n){ return hcfgHas(HCFG.seniors, n); }
+function hcfgLoad(){ if (S.hcfgsync || !window.ME) return; S.hcfgsync = 1; srv('homeCfgGet', [], function(c){ if (c && c.excl) { HCFG = c; try { localStorage.setItem('hcfg', JSON.stringify(c)); } catch (e) {} } }, function(){ S.hcfgsync = 0; }); }
+(function(){ var t0 = window.tabs; if (typeof t0 === 'function') window.tabs = function(){ try { hcfgLoad(); } catch (e) {} return t0.apply(this, arguments); }; })();
 function homeEstCalc(C, D){
   var g = D.pg, E = HOME_EST;
   function nk2(v){ return String(v || '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim(); }
   var payByName = {};
   if (D.pay && D.pay.rows) D.pay.rows.forEach(function(r){ payByName[nk2(r.name)] = r; });
-  var seniors = /^(محمود طلعت|محمد جلال|الشاذلي|علاء حمدي)/;
-  var roster = g.cs.filter(function(c){ return (c.to || 0) > 0 && !/^محمود السيد عطيه/.test(String(c.name).trim()); });
+  
+  var roster = g.cs.filter(function(c){ return (c.to || 0) > 0 && !hcfgExcl(c.name); });
   return function est(a, b){
     var d = b - a + 1, rev = 0, pay = 0, basePay = 0, cd = 0, wk = 0, noPay = 0, newCo = 0;
     roster.forEach(function(c){
@@ -6367,13 +6372,11 @@ function homeEstCalc(C, D){
       for (var i = a; i <= b; i++) { var oo = c.o[i] || 0; if (oo > 0) { o += oo; cdays++; } }
       if (!cdays) return;
       wk++; cd += cdays;
-      var co = HOME_EST.co[String(c.id)];
-      if (!co) newCo++;
-      rev += o * (co ? E.rates[co] : E.rates.avg);
+      rev += o * E.rates.avg;
       var pr = payByName[nk2(c.name)];
       var base = pr ? (pr.base != null && pr.base > 0 ? pr.base : (pr.nat === 'آسيوي' ? 2200 : 2500)) : 0;
       if (!base) { noPay++; return; }
-      var tg = seniors.test(String(c.name).trim()) ? 470 : E.target;
+      var tg = hcfgSenior(c.name) ? HCFG.seniorTarget : E.target;
       basePay += base * d / 30;
       pay += base * d / 30 + (o - tg * d / 30) * E.rate;
     });
