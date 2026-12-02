@@ -291,13 +291,13 @@ function supSignFill(){
   }, function(e){ el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; });
 }
 function supSignDo(){ srv('signOffSet', [], function(){ supSignFill(); }, function(e){ var el = $('supsign'); if (el) el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }); }
-var SUP_HIDE_ = {}; ['fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
+var SUP_HIDE_ = {}; ['segq','fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
 function isSup(){ return !!(window.ME && ME.role === 'supervisor'); }
 var NAV = [['الرئيسية',[['home','لوحة المالك'],['dash','الرئيسية'],['glance','اليوم في نظرة'],['asst','اطلب من المساعد'],['talerts','تنبيهات اليوم']]],
   ['التشغيل',[['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات'],['att','الحضور والانصراف'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['sups','رسائل المشرفين'],['entryhub','إدخال البيانات (تشغيل موازي)'],['nday','إدخال: تسجيل اليوم (كل المناديب)'],['ndaily','إدخال: سجل الأداء اليومي'],['nadv','إدخال: السلف'],['nded','إدخال: الخصومات'],['nvio','إدخال: المخالفات'],['ninc','إدخال: الحوافز'],['nphone','إدخال: خصم الجوال'],['ncmp','إدخال: مقارنة بالشيت']]],
   ['المناديب',[['couriers','ملف المندوب'],['fleet','الأسطول'],['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['subs','المندوب البديل والعمولة'],['cocour','مناديب الشركات'],['cacc','حسابات المناديب والسلف'],['hrrec','سجلات الموارد البشرية'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['docs','المستندات'],['qual','الجودة']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل'],['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند']]],
-  ['المنصات',[['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا'],['ximp','استيراد جاهز / تو يو'],['xord','بيانات المنصات المستوردة'],['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
+  ['المنصات',[['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا'],['ximp','استيراد جاهز / تو يو'],['segq','شرائح الجودة'],['xord','بيانات المنصات المستوردة'],['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الإعدادات',[['perms','صلاحيات الأقسام']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
 function nav(o){ if (document.body && document.body.classList) document.body.classList[o ? 'add' : 'remove']('nav-open'); }
@@ -331,6 +331,7 @@ function show(){
   if (S.tab === 'rent') return rRent();
   if (S.tab === 'cocour') return rCoCour();
   if (S.tab === 'ximp') return rXimp();
+  if (S.tab === 'segq') return rSegq();
   if (S.tab === 'home') return homeLoad();
   if (S.tab === 'dash') return S.dash ? rDash() : loadDash();
   if (S.tab === 'cperf') return S.pg ? rPerf() : loadPerf();
@@ -3105,6 +3106,50 @@ function xiSave(){
     if (i >= items.length) { $('xiR').innerHTML = '<div class="good">اتحفظ ' + n(done) + ' صف. تلاقيهم في «بيانات المنصات المستوردة».</div>'; return; }
     srv('erpBulk', ['xord', items.slice(i, i + B)], function(d){ done += d.added || 0; run(i + B); }, function(e){ $('xiS').disabled = false; $('xiR').innerHTML = err(e); }); };
   run(0);
+}
+
+var SQ = null;
+function sqName(id){ var r = ''; if (S.ids) Object.keys(S.ids).forEach(function(k){ if (k.indexOf('__') !== 0 && String(S.ids[k]) === String(id) && !r) r = k; }); return r ? fullNm(r) : ''; }
+function rSegq(){
+  $('sub').textContent = 'شرائح الجودة (هنقرستيشن) - عرض فقط';
+  $('view').innerHTML = '<div class="sub">جاري التحميل...</div>';
+  srv('erpList', ['segq'], function(d){ SQ = { items: d.items || [], mo: SQ && SQ.mo }; sqDraw(); }, function(e){ $('view').innerHTML = err(e); });
+}
+function sqDraw(){
+  var it = SQ.items, mos = []; it.forEach(function(x){ if (mos.indexOf(x.mo) < 0) mos.push(x.mo); }); mos.sort();
+  if (!SQ.mo || mos.indexOf(SQ.mo) < 0) SQ.mo = mos.length ? mos[mos.length - 1] : '';
+  var cur = it.filter(function(x){ return x.mo === SQ.mo; });
+  var h = '<div class="warn">بيانات الشرائح من تقرير هنقرستيشن. عرض فقط، ومش بيلمس الشيت ولا الرواتب. رقم المندوب (Rider ID) محفوظ على السيرفر مش في كود الصفحة.</div>' +
+    '<div class="card"><div class="sec">رفع ملف الشرائح (CSV)</div><label>الشهر</label><select id="sqMo"><option value="2026-11">نوفمبر ٢٠٢٦</option><option value="2026-12">ديسمبر ٢٠٢٦</option><option value="2026-10">أكتوبر ٢٠٢٦</option></select><input type="file" accept=".csv" onchange="sqFile(this.files)"><div id="sqM"></div></div>';
+  if (!cur.length) { $('view').innerHTML = h + '<div class="sub">مفيش بيانات محفوظة لسه.</div>'; return; }
+  var rows = cur.map(function(x){ return { id: x.rid, nm: sqName(x.rid), seg: x.seg, nx: x.nx, st: x.st, fr: Number(x.fr), sc: Number(x.sc), th: Number(x.th), gap: Number(x.gap) }; });
+  var prime = rows.filter(function(r){ return r.gap > 0 && r.gap <= 1; }).sort(function(a, b){ return a.gap - b.gap; });
+  var fr = rows.filter(function(r){ return r.fr < 100; });
+  var T = function(list, cols){ return '<div style="overflow:auto"><table><tr>' + cols.map(function(c){ return '<th>' + c[0] + '</th>'; }).join('') + '</tr>' + list.map(function(r){ return '<tr>' + cols.map(function(c){ return '<td>' + c[1](r) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>'; };
+  var nmc = function(r){ return r.nm ? esc(r.nm) : '<span class="miss2">مش في القائمة الحالية</span> ' + esc(r.id); };
+  h += '<div class="sec">شهر: ' + esc(SQ.mo) + ' · ' + n(rows.length) + ' مندوب</div><div class="row">' + mos.map(function(m){ return '<button class="btn' + (m === SQ.mo ? ' primary' : '') + '" onclick="SQ.mo=\'' + m + '\';sqDraw()">' + esc(m) + '</button>'; }).join('') + '</div>';
+  h += '<div class="card"><div class="sec">قريبين من الترقية (فجوة ١٪ أو أقل): ' + n(prime.length) + '</div>' + (prime.length ? T(prime, [['المندوب', nmc], ['الحالية', function(r){ return esc(r.seg); }], ['التالية', function(r){ return esc(r.nx); }], ['الدرجة', function(r){ return n(r.sc, 2); }], ['المطلوب', function(r){ return n(r.th, 2); }], ['الفجوة', function(r){ return n(r.gap, 2); }]]) : '<div class="sub">مفيش.</div>') + '</div>';
+  h += '<div class="card"><div class="sec">نسبة التعرف على الوجه أقل من ١٠٠٪: ' + n(fr.length) + '</div>' + (fr.length ? T(fr, [['المندوب', nmc], ['النسبة', function(r){ return n(r.fr, 1) + '٪'; }]]) : '<div class="sub">الكل ١٠٠٪.</div>') + '</div>';
+  h += '<div class="card"><div class="sec">كل المناديب</div>' + T(rows.sort(function(a, b){ return a.gap - b.gap; }), [['المندوب', nmc], ['الشريحة', function(r){ return esc(r.seg) + ' ← ' + esc(r.nx); }], ['الدرجة', function(r){ return n(r.sc, 2); }], ['الفجوة', function(r){ return n(r.gap, 2); }], ['الوجه', function(r){ return n(r.fr, 1) + '٪'; }]]) + '</div>';
+  $('view').innerHTML = h; var sm = $('sqMo'); if (sm) sm.value = SQ.mo;
+}
+function sqCsv(t){ var rows = [], r = [], c = '', q = false, i; t = t.replace(/^\uFEFF/, ''); for (i = 0; i < t.length; i++) { var ch = t[i]; if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; } else if (ch === '"') q = true; else if (ch === ',') { r.push(c); c = ''; } else if (ch === '\n') { r.push(c); rows.push(r); r = []; c = ''; } else if (ch !== '\r') c += ch; } if (c !== '' || r.length) { r.push(c); rows.push(r); } return rows; }
+function sqFile(fl){
+  var f = fl && fl[0]; if (!f) return; var rd = new FileReader();
+  rd.onload = function(){
+    var R = sqCsv(String(rd.result)), H = R[0] || [], ix = function(k){ return H.findIndex(function(x){ return x.indexOf(k) >= 0; }); };
+    var c = { id: ix('Rider ID'), seg: ix('Current Segment'), nx: ix('Next Target'), st: ix('Progress Status'), fr: ix('Facial'), sc: ix('Current Quality'), th: ix('Threshold'), gap: ix('Gap') };
+    var bad = Object.keys(c).filter(function(k){ return c[k] < 0; });
+    if (bad.length) { $('sqM').innerHTML = '<div class="err">الملف مش بالشكل المتوقع. أعمدة ناقصة: ' + esc(bad.join(', ')) + '</div>'; return; }
+    var mo = $('sqMo').value;
+    SQ.up = R.slice(1).filter(function(r){ return r[c.id] && /^\d+$/.test(r[c.id].trim()); }).map(function(r){ return { mo: mo, rid: r[c.id].trim(), seg: r[c.seg], nx: r[c.nx], st: r[c.st], fr: r[c.fr], sc: r[c.sc], th: r[c.th], gap: r[c.gap] }; });
+    $('sqM').innerHTML = '<div class="good">' + n(SQ.up.length) + ' مندوب في الملف، هيتحفظوا على شهر ' + esc(mo) + ' (لو الشهر ده محفوظ قبل كده هيتحدّث).</div><div class="row"><button class="btn primary" id="sqS" onclick="sqSave()">تأكيد وحفظ</button></div><div id="sqR"></div>';
+  };
+  rd.readAsText(f, 'utf-8');
+}
+function sqSave(){
+  if (!SQ.up || !SQ.up.length) return; $('sqS').disabled = true;
+  srv('erpBulk', ['segq', SQ.up], function(d){ SQ.mo = SQ.up[0].mo; SQ.up = null; rSegq(); }, function(e){ $('sqS').disabled = false; $('sqR').innerHTML = err(e); });
 }
 
 var VT = ['هوية / إقامة','رخصة قيادة','عقد مندوب','كارت تشغيل','كارت سائق','استمارة سيارة','تأمين','سجل تجاري','شهادة ضريبية','عقد إيجار','أخرى'];
