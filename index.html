@@ -2835,11 +2835,11 @@ function rLive(){
 function lvFs(on){ S.lvFS = on; var c = $('lvcard'); if (!c) return; c.classList.toggle('lvfs', on); setTimeout(function(){ if (S.lmap) { S.lmap.invalidateSize(); lvFit(); } }, 150); }
 function lvFit(){ var d = S.lv; if (!d || !S.lmap) return; var b = d.pts.filter(function(p){ return S.lvFlt !== 'act' || p.active; }).map(function(p){ return [p.lat, p.lon]; }); if (b.length) S.lmap.fitBounds(b, { padding: [80, 80], maxZoom: 15 }); }
 function lvRefresh(first){
-  srv('locMap', [], function(d){ S.lv = d; lvPhotos(d.pts, function(){ lvDraw(first); }); }, function(e){ $('view').innerHTML = err(e); });
+  srv('locMap', [], function(d){ S.lv = d; lvPhotos(d.pts, function(){ lvDraw(first); }); }, function(e){ if (S.tab === 'live' || S.tab === 'track') $('view').innerHTML = err(e); });
   srv('locList', [], function(d){ S.lvl = d; lvPhotos(d.rows, function(){ lvLinks(); }); }, function(){});
 }
 function lvDraw(first){
-  var d = S.lv, act = d.pts.filter(function(p){ return p.active; });
+  var d = S.lv; if (!d || !$('lvinfo')) return; var act = d.pts.filter(function(p){ return p.active; });
   $('lvinfo').textContent = act.length ? 'شغال دلوقتي: ' + n(act.length) + ' من ' + n(d.total) + ' مندوب عنده رابط' : 'مفيش مندوب بيشارك موقعه دلوقتي (' + n(d.total) + ' مندوب عنده رابط).';
   lvLoadLib(function(){
     var el = $('lvmap'); if (!el) return;
