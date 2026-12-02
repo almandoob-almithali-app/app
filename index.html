@@ -145,7 +145,7 @@ input[type=date],input[type=number],input[type=text],select,textarea{border-colo
 .rpt td{padding:5px 4px;border-bottom:1px solid #cfe0e6;text-align:center;overflow-wrap:anywhere}
 .rpt td.nm,.rpt th.nm{text-align:right;padding-right:8px}
 .rpt tbody tr:nth-child(even) td{background:#edf5f8}
-.rpt td.bad{color:#b3190f}
+.rpt td.bad{color:#b3190f;font-weight:800}@media print{.fu .rpt{font-size:15px}.fu .rpt th{font-size:14px}.fu .rpt tr{page-break-inside:avoid}.fu .rpt thead{display:table-header-group}.fu h3{font-size:18px}}
 .rpt tr.tt td{background:#2a7183!important;color:#fff;font-weight:800;border-top:3px solid #f78610}
 .rpe{padding:2px 8px 10px}.rpe h3{margin:10px 0 4px;font-size:14px;color:#2a7183}
 .rpt.ex td.g{background:#d9f0e3!important}.rpt.ex td.r{background:#f8d3cf!important}
@@ -291,10 +291,10 @@ function supSignFill(){
   }, function(e){ el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; });
 }
 function supSignDo(){ srv('signOffSet', [], function(){ supSignFill(); }, function(e){ var el = $('supsign'); if (el) el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }); }
-var SUP_HIDE_ = {}; ['noon','segq','fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
+var SUP_HIDE_ = {}; ['noon','segq','fu','fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
 function isSup(){ return !!(window.ME && ME.role === 'supervisor'); }
 var NAV = [['الرئيسية',[['home','لوحة المالك'],['dash','الرئيسية'],['glance','اليوم في نظرة'],['asst','اطلب من المساعد'],['talerts','تنبيهات اليوم']]],
-  ['التشغيل',[['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات'],['att','الحضور والانصراف'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['sups','رسائل المشرفين'],['entryhub','إدخال البيانات (تشغيل موازي)'],['nday','إدخال: تسجيل اليوم (كل المناديب)'],['ndaily','إدخال: سجل الأداء اليومي'],['nadv','إدخال: السلف'],['nded','إدخال: الخصومات'],['nvio','إدخال: المخالفات'],['ninc','إدخال: الحوافز'],['nphone','إدخال: خصم الجوال'],['ncmp','إدخال: مقارنة بالشيت']]],
+  ['التشغيل',[['fu','المتابعة (يومي/أسبوعي/شهري)'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات'],['att','الحضور والانصراف'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['sups','رسائل المشرفين'],['entryhub','إدخال البيانات (تشغيل موازي)'],['nday','إدخال: تسجيل اليوم (كل المناديب)'],['ndaily','إدخال: سجل الأداء اليومي'],['nadv','إدخال: السلف'],['nded','إدخال: الخصومات'],['nvio','إدخال: المخالفات'],['ninc','إدخال: الحوافز'],['nphone','إدخال: خصم الجوال'],['ncmp','إدخال: مقارنة بالشيت']]],
   ['المناديب',[['couriers','ملف المندوب'],['fleet','الأسطول'],['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['subs','المندوب البديل والعمولة'],['cocour','مناديب الشركات'],['cacc','حسابات المناديب والسلف'],['hrrec','سجلات الموارد البشرية'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['docs','المستندات'],['qual','الجودة']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['noon','فواتير نون'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل'],['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند']]],
   ['المنصات',[['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا'],['ximp','استيراد جاهز / تو يو'],['segq','شرائح الجودة'],['xord','بيانات المنصات المستوردة'],['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
@@ -331,6 +331,7 @@ function show(){
   if (S.tab === 'rent') return rRent();
   if (S.tab === 'cocour') return rCoCour();
   if (S.tab === 'ximp') return rXimp();
+  if (S.tab === 'fu') return rFu();
   if (S.tab === 'segq') return rSegq();
   if (S.tab === 'noon') return rNoon();
   if (S.tab === 'home') return homeLoad();
@@ -1519,6 +1520,84 @@ function repTabs(){
   var m = S.rmode || 'day';
   return '<div class="row noprint"><button class="btn ' + (m === 'day' ? 'primary' : '') + '" onclick="S.rmode=\'day\';rReports()">تقرير يومي</button><button class="btn ' + (m === 'month' ? 'primary' : '') + '" onclick="S.rmode=\'month\';rReports()">تقرير شهري</button><button class="btn ' + (m === 'week' ? 'primary' : '') + '" onclick="S.rmode=\'week\';rReports()">تقرير أسبوعي</button></div>';
 }
+/* ---------- المتابعة: يومي / أسبوعي / نص شهري / شهري بمعايير المالك ---------- */
+var FU_MODES = [['day', 'يومي'], ['week', 'أسبوعي'], ['half', 'نص شهري'], ['month', 'شهري']];
+function fuDim(ym){ var y = +ym.slice(0, 4), m = +ym.slice(5, 7); return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function fuPeriods(g, mode){
+  var out = [], i, ym, seen = [];
+  if (mode === 'day') { for (i = g.dates.length - 1; i >= 0; i--) out.push({ label: dayAr(g.dates[i].iso), ix: [i], plen: 1, full: 18 }); return out; }
+  if (mode === 'week') return wkWeeks(g).map(function(w){ return { label: w.label, ix: w.ix, plen: 7, full: 126 }; });
+  g.dates.forEach(function(d){ var k = d.iso.slice(0, 7); if (seen.indexOf(k) < 0) seen.push(k); });
+  seen.reverse().forEach(function(k){
+    var mn = MONTHS_AR[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4), dim = fuDim(k), all = [], a = [], b = [];
+    g.dates.forEach(function(d, j){ if (d.iso.slice(0, 7) !== k) return; all.push(j); if (+d.iso.slice(8, 10) <= 15) a.push(j); else b.push(j); });
+    if (mode === 'month') out.push({ label: mn, ix: all, plen: dim, full: 500 });
+    else { if (b.length) out.push({ label: '16 إلى ' + dim + ' ' + mn, ix: b, plen: dim - 15, full: 250 }); if (a.length) out.push({ label: '1 إلى 15 ' + mn, ix: a, plen: 15, full: 250 }); }
+  });
+  return out;
+}
+function fuLoad(){
+  loading();
+  var need = [], done = function(){ if (--need.n > 0) return; fuDraw(); };
+  need.n = 3;
+  var pgp = function(){ if (S.pg) return done(); srv('getPerfGrid', [], function(d){ S.pg = d; done(); }, function(e){ $('view').innerHTML = err(e); }); };
+  var qsp = function(){ if (S.qs) return done(); srv('getQualitySheet', [], function(d){ S.qs = d; done(); }, function(){ S.qs = { rows: [] }; done(); }); };
+  var wlp = function(){
+    if (S.fuw) return done();
+    srv('hsGet', ['wallet', ''], function(d){
+      var sn = d.snap; if (!sn) { S.fuw = { map: {}, date: '', none: 1 }; return done(); }
+      var ci = -1, wi = -1; sn.columns.forEach(function(c, i){ var h = hsNorm(c); if (h === 'rider id' || h === 'rider_id') ci = i; if (h === 'current wallet') wi = i; });
+      var rows = [], ids = []; sn.rows.forEach(function(r){ var id = String(r[ci] || '').trim(), v = parseFloat(String(r[wi]).replace(/[%,]/g, '')); if (id && isFinite(v)) { rows.push([id, v]); ids.push(id); } });
+      mrCall(ids, function(m){ var map = {}; rows.forEach(function(r){ var nm = (m || {})[r[0]]; if (nm) map[nm] = r[1]; }); S.fuw = { map: map, date: sn.dataDate || '', total: rows.length, named: Object.keys(map).length }; done(); });
+    }, function(){ S.fuw = { map: {}, date: '', none: 1 }; done(); });
+  };
+  pgp(); qsp(); wlp();
+}
+function fuCalc(g, P){
+  var flags = absFlags(g), ix = P.ix, inP = {}; ix.forEach(function(j){ inP[j] = 1; });
+  var q = (S.qs && S.qs.rows) || [], mo = q.length ? q[0].mo : '', qr = q.filter(function(x){ return x.mo === mo; });
+  var wl = (S.fuw && S.fuw.map) || {}, wn = Object.keys(wl).map(function(k){ return { name: k }; });
+  var el = ix.length, tOrd = Math.round(P.full * Math.min(1, el / P.plen) * 10) / 10, tHr = 11 * el, R = [];
+  g.cs.forEach(function(c, ci){
+    if (!gOK(c) || gFirst(c) < 0) return;
+    var nm = fullNm(c.name), o = 0, h = 0, wd = 0;
+    ix.forEach(function(j){ var a = c.o[j] || 0, b = c.h[j] || 0; o += a; h += b; if (a > 0 || b > 0) wd++; });
+    var qi = nmFind(qr, nm), ot = qi >= 0 ? qr[qi].onTime : null;
+    var fl = flags.filter(function(f){ return f.ci === ci && inP[f.j]; });
+    var wi = nmFind(wn, nm), wv = wi >= 0 ? wl[wn[wi].name] : 0;
+    var pct = tOrd ? o / tOrd * 100 : 100, P_ = [], S_ = [];
+    if (pct < 100) { P_.push('الطلبات ' + n(o) + ' من ' + n(tOrd) + ' (' + n(pct) + '%) والمطلوب 100%' + (h < tHr ? ' · الساعات ' + n(h, 1) + ' من ' + n(tHr) : '')); S_.push('تشغيل كامل والحد اليومي 18 طلب و11 ساعة، ومتابعة يومية من المشرف'); }
+    if (ot != null && ot < 0.98) { P_.push('التزام بالموعد ' + n(ot * 100, 1) + '% والمطلوب 98% أو أكثر'); S_.push('متابعة التأخير ومراجعة المسارات وتقليل تجميع الطلبات'); }
+    if (fl.length) { P_.push(n(fl.length) + ' يوم غياب أو خصم (' + fl.slice(0, 4).map(function(f){ return f.date; }).join('، ') + (fl.length > 4 ? '…' : '') + ') والمطلوب صفر'); S_.push('تقرير مرضي فوري لأي غياب في أيام الخصم، وتنبيه المندوب مسبقًا'); }
+    if (wv < 0) { P_.push('محفظة سالبة ' + n(wv, 2) + ' ر.س والمطلوب صفر'); S_.push('تسوية المحفظة أسبوعيًا حتى تصبح صفر'); }
+    R.push({ name: nm, o: o, h: h, wd: wd, pct: pct, ot: ot, ab: fl.length, wv: wv, P: P_, S: S_, np: P_.length });
+  });
+  R.sort(function(a, b){ return (a.np - b.np) || (b.pct - a.pct) || ((b.ot == null ? 1 : b.ot) - (a.ot == null ? 1 : a.ot)); });
+  R.forEach(function(r, i){ r.rank = i + 1; });
+  return { R: R, tOrd: tOrd, tHr: tHr, mo: mo, wdate: S.fuw && S.fuw.date, wnone: S.fuw && S.fuw.none };
+}
+function fuSet(k, v){ S.fu = S.fu || {}; S.fu[k] = v; if (k === 'm') S.fu.i = 0; fuDraw(); }
+function fuDraw(){
+  if (!window.ME || ME.role !== 'owner') { $('sub').textContent = ''; $('view').innerHTML = '<div class="warn">المتابعة للمالك فقط.</div>'; return; }
+  S.fu = S.fu || { m: 'day', i: 0 }; var g = S.pg, mode = S.fu.m, PS = fuPeriods(g, mode), P = PS[Math.min(S.fu.i || 0, PS.length - 1)];
+  var D = fuCalc(g, P), R = D.R, red = R.filter(function(r){ return r.np >= 3; }).length, yel = R.filter(function(r){ return r.np >= 1 && r.np < 3; }).length, cl = R.length - red - yel;
+  var tot = 0, th = 0; R.forEach(function(r){ tot += r.o; th += r.h; });
+  $('sub').textContent = 'المتابعة · ' + (FU_MODES.filter(function(x){ return x[0] === mode; })[0][1]) + ' · ' + P.label;
+  var bg = function(r){ return r.np >= 3 ? '#fbd5d0' : r.np >= 1 ? '#fff1c9' : '#e2f3e4'; };
+  var kp = uKp('عدد المناديب', n(R.length)) + uKp('سليم (بدون مشاكل)', n(cl)) + uKp('أصفر (١-٢ مشكلة)', n(yel)) + uKp('أحمر (٣+ مشاكل)', n(red)) + uKp('إجمالي الطلبات', n(tot)) + uKp('تارجت المندوب', n(D.tOrd)) + uKp('الساعات المطلوبة', n(D.tHr));
+  var opts = PS.map(function(x, i){ return '<option value="' + i + '"' + (i === (S.fu.i || 0) ? ' selected' : '') + '>' + esc(x.label) + '</option>'; }).join('');
+  var th1 = ['الترتيب', 'المندوب', 'الطلبات', '% من التارجت', 'الساعات', 'في الموعد %', 'غياب/خصم (يوم)', 'المحفظة (ر.س)', 'المشاكل'];
+  var rk = R.map(function(r){ return '<tr style="background:' + bg(r) + '"><td><b>' + n(r.rank) + '</b></td><td class="nm"><b>' + esc(r.name) + '</b></td><td>' + n(r.o) + '</td><td' + (r.pct < 100 ? ' class="bad"' : '') + '>' + n(r.pct) + '%</td><td>' + n(r.h, 1) + '</td><td' + (r.ot != null && r.ot < 0.98 ? ' class="bad"' : '') + '>' + (r.ot == null ? 'لم يُدخل بعد' : n(r.ot * 100, 1) + '%') + '</td><td' + (r.ab ? ' class="bad"' : '') + '>' + n(r.ab) + '</td><td' + (r.wv < 0 ? ' class="bad"' : '') + '>' + n(r.wv, 2) + '</td><td><b>' + n(r.np) + '</b></td></tr>'; }).join('');
+  var fu = R.filter(function(r){ return r.np; }).sort(function(a, b){ return (b.np - a.np) || (a.pct - b.pct); });
+  var fr = fu.map(function(r){ return '<tr style="background:' + bg(r) + '"><td class="nm"><b>' + n(r.rank) + ' · ' + esc(r.name) + '</b></td><td class="nm" style="text-align:right">' + r.P.map(function(x){ return '• ' + esc(x); }).join('<br>') + '</td><td class="nm" style="text-align:right">' + r.S.filter(function(x, i){ return r.S.indexOf(x) === i; }).map(function(x){ return '• ' + esc(x); }).join('<br>') + '</td></tr>'; }).join('');
+  var note = 'المعايير: التارجت 100% (يومي 18 طلب و11 ساعة، أسبوعي 126، نص شهري 250، شهري 500، بالتناسب لو الفترة لسه ماخلصتش) · في الموعد 98% أو أكثر (من تقرير الجودة' + (D.mo ? ' ' + esc(D.mo) : '') + '، شهري تراكمي) · لا غياب ولا خصم (أيام الخصم الخميس والجمعة والسبت ومن 26 إلى 2) · المحفظة صفر' + (D.wnone ? ' · <b>المحفظة: لم تُسحب بعد</b>' : (D.wdate ? ' (رصيد ' + esc(D.wdate) + '، اللي مش في الصفحة يُحسب صفر)' : '')) + '. الترتيب من الأفضل للأسوأ: أقل مشاكل، ثم نسبة التارجت، ثم الالتزام بالموعد. أحمر 3 مشاكل أو أكثر، أصفر 1-2.';
+  $('view').innerHTML = '<div class="row noprint">' + FU_MODES.map(function(x){ return '<button class="btn ' + (x[0] === mode ? 'primary' : '') + '" onclick="fuSet(\'m\',\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '<select onchange="fuSet(\'i\',+this.value)" style="flex:1;min-width:150px">' + opts + '</select><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button></div>' +
+    '<div class="rp fu"><div class="rph"><img src="' + LOGO + '" alt=""><div><h2>تقرير المتابعة ' + FU_MODES.filter(function(x){ return x[0] === mode; })[0][1] + '</h2><small>' + esc(P.label) + ' · مؤسسة المندوب المثالي</small></div></div><div class="rpk">' + kp + '</div>' +
+    '<div class="rpe" style="padding:8px 12px;font-size:12px;font-weight:600">' + note + '</div>' +
+    '<h3 style="margin:8px 12px">ترتيب المناديب (من الأفضل للأسوأ)</h3><div class="rpw"><table class="rpt"><colgroup><col style="width:7%"><col style="width:23%"><col style="width:9%"><col style="width:10%"><col style="width:9%"><col style="width:11%"><col style="width:10%"><col style="width:11%"><col style="width:10%"></colgroup><thead><tr>' + th1.map(function(c, i){ return '<th' + (i === 1 ? ' class="nm"' : '') + '>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' + rk + '</tbody></table></div>' +
+    '<h3 style="margin:10px 12px">يحتاج متابعة (الأسوأ أولًا): المشكلة والحل المقترح</h3><div class="rpw">' + (fr ? '<table class="rpt"><colgroup><col style="width:22%"><col style="width:42%"><col style="width:36%"></colgroup><thead><tr><th class="nm">المندوب</th><th class="nm">المشكلة</th><th class="nm">الحل المقترح</th></tr></thead><tbody>' + fr + '</tbody></table>' : '<div class="good" style="margin:8px">كل المناديب مطابقين للمعايير.</div>') + '</div></div>';
+}
+function rFu(){ if (!window.ME || ME.role !== 'owner') { $('view').innerHTML = '<div class="warn">المتابعة للمالك فقط.</div>'; return; } fuLoad(); }
 function rReports(){
   var m = S.rmode || 'day';
   if (m === 'week') return S.pg ? rWeek() : loadWeek();
