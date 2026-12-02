@@ -2906,8 +2906,8 @@ function rAsst(){
   $('view').innerHTML = '<div class="card"><div class="name">طلب جديد للمساعد</div><div class="sub">اكتب اللي عاوزه بالعربي. مفيش حاجة بتتغير في الشيت أو المرتبات من غير موافقتك.</div><textarea id="asTx" rows="5" maxlength="1500" style="width:100%;margin-top:8px;padding:10px;border:1px solid #cfd6de;border-radius:10px;font:inherit;font-weight:700" placeholder="اكتب طلبك هنا"></textarea><div class="row"><button class="btn primary" id="asBtn" onclick="asSend()">إرسال للمساعد</button></div><div id="asMsg" class="sub"></div></div><div class="sec">طلباتي</div><div id="asList"><div class="empty">بيحمّل...</div></div>';
   srv('asstList', [], function(d){
     var L = d.items || [];
-    $('asList').innerHTML = L.length ? L.map(function(x){ var st = ST[x.status] || ST.new; return '<div class="card"><div class="top"><span class="name">' + esc(new Date(x.at).toLocaleString('ar-EG')) + '</span><span class="tag ' + st[1] + '">' + st[0] + '</span></div><div class="sub" style="white-space:pre-wrap">' + esc(x.text) + '</div>' + (x.note ? '<div class="sol" style="white-space:pre-wrap">رد المساعد: ' + esc(x.note) + '</div>' : '') + '</div>'; }).join('') : '<div class="empty">مفيش طلبات لسه</div>';
-  }, function(e){ $('asList').innerHTML = err(e); });
+    if (!$('asList')) return; $('asList').innerHTML = L.length ? L.map(function(x){ var st = ST[x.status] || ST.new; return '<div class="card"><div class="top"><span class="name">' + esc(new Date(x.at).toLocaleString('ar-EG')) + '</span><span class="tag ' + st[1] + '">' + st[0] + '</span></div><div class="sub" style="white-space:pre-wrap">' + esc(x.text) + '</div>' + (x.note ? '<div class="sol" style="white-space:pre-wrap">رد المساعد: ' + esc(x.note) + '</div>' : '') + '</div>'; }).join('') : '<div class="empty">مفيش طلبات لسه</div>';
+  }, function(e){ if ($('asList')) $('asList').innerHTML = err(e); });
 }
 function asSend(){
   var t = ($('asTx').value || '').trim(); if (t.length < 3) { $('asMsg').textContent = 'اكتب الطلب الأول'; return; }
@@ -3663,8 +3663,8 @@ function hsOldBtn(){
   var v = $('view'), b = document.createElement('div'); b.style.margin = '14px 0';
   b.innerHTML = '<button class="btn" id="hsOldB" type="button">استيراد شهور الجودة القديمة من الشيت (مرة واحدة)</button><div class="sub" id="hsOldM">بينقل الشهور السابقة من تبويب «تقرير الجودة» للتخزين هنا. مبيكتبش في الشيت. الشهر الحالي بييجي من السحب.</div>';
   v.appendChild(b);
-  g('hsOldB').onclick = function(){
-    var m = g('hsOldM'); m.textContent = 'جاري القراءة...';
+  $('hsOldB').onclick = function(){
+    var m = $('hsOldM'); m.textContent = 'جاري القراءة...';
     srv('getQualitySheet', [], function(q){
       var mons = {}, order = []; q.rows.forEach(function(r){ if (!mons[r.mo]) { mons[r.mo] = []; order.push(r.mo); } mons[r.mo].push(r); });
       var MN = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 }, cur = '2026-11';
