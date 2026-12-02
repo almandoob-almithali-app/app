@@ -291,12 +291,12 @@ function supSignFill(){
   }, function(e){ el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; });
 }
 function supSignDo(){ srv('signOffSet', [], function(){ supSignFill(); }, function(e){ var el = $('supsign'); if (el) el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }); }
-var SUP_HIDE_ = {}; ['segq','fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
+var SUP_HIDE_ = {}; ['noon','segq','fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
 function isSup(){ return !!(window.ME && ME.role === 'supervisor'); }
 var NAV = [['الرئيسية',[['home','لوحة المالك'],['dash','الرئيسية'],['glance','اليوم في نظرة'],['asst','اطلب من المساعد'],['talerts','تنبيهات اليوم']]],
   ['التشغيل',[['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات'],['att','الحضور والانصراف'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['sups','رسائل المشرفين'],['entryhub','إدخال البيانات (تشغيل موازي)'],['nday','إدخال: تسجيل اليوم (كل المناديب)'],['ndaily','إدخال: سجل الأداء اليومي'],['nadv','إدخال: السلف'],['nded','إدخال: الخصومات'],['nvio','إدخال: المخالفات'],['ninc','إدخال: الحوافز'],['nphone','إدخال: خصم الجوال'],['ncmp','إدخال: مقارنة بالشيت']]],
   ['المناديب',[['couriers','ملف المندوب'],['fleet','الأسطول'],['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['subs','المندوب البديل والعمولة'],['cocour','مناديب الشركات'],['cacc','حسابات المناديب والسلف'],['hrrec','سجلات الموارد البشرية'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['docs','المستندات'],['qual','الجودة']]],
-  ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل'],['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند']]],
+  ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['noon','فواتير نون'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل'],['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند']]],
   ['المنصات',[['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا'],['ximp','استيراد جاهز / تو يو'],['segq','شرائح الجودة'],['xord','بيانات المنصات المستوردة'],['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الإعدادات',[['perms','صلاحيات الأقسام']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
@@ -332,6 +332,7 @@ function show(){
   if (S.tab === 'cocour') return rCoCour();
   if (S.tab === 'ximp') return rXimp();
   if (S.tab === 'segq') return rSegq();
+  if (S.tab === 'noon') return rNoon();
   if (S.tab === 'home') return homeLoad();
   if (S.tab === 'dash') return S.dash ? rDash() : loadDash();
   if (S.tab === 'cperf') return S.pg ? rPerf() : loadPerf();
@@ -3018,7 +3019,7 @@ function coSync(){
   if (!s.options.length && window.COS) s.innerHTML = COS.map(function(c){ return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('');
   s.value = coCur();
 }
-var CO_OK = { invarc: 1, cars: 1, carasg: 1, rent: 1, hrrec: 1, vault: 1, nday: 1, ndaily: 1, nadv: 1, nded: 1, nvio: 1, ninc: 1, nphone: 1, ncmp: 1, subs: 1, ximp: 1, xord: 1, perms: 1, empcost: 1, vexp: 1, costctr: 1, assets: 1, sand: 1, asst: 1, docs: 1 };
+var CO_OK = { noon: 1, invarc: 1, cars: 1, carasg: 1, rent: 1, hrrec: 1, vault: 1, nday: 1, ndaily: 1, nadv: 1, nded: 1, nvio: 1, ninc: 1, nphone: 1, ncmp: 1, subs: 1, ximp: 1, xord: 1, perms: 1, empcost: 1, vexp: 1, costctr: 1, assets: 1, sand: 1, asst: 1, docs: 1 };
 function coBlocked(){
   coSync(); var c = coCur(); if (!c || CO_OK[S.tab]) { var b0 = document.getElementById('cobar'); if (b0) b0.remove(); if (c && CO_OK[S.tab]) coBar(c); return false; }
   $('sub').textContent = coName(c);
@@ -3151,6 +3152,81 @@ function sqSave(){
   if (!SQ.up || !SQ.up.length) return; $('sqS').disabled = true;
   srv('erpBulk', ['segq', SQ.up], function(d){ SQ.mo = SQ.up[0].mo; SQ.up = null; rSegq(); }, function(e){ $('sqS').disabled = false; $('sqR').innerHTML = err(e); });
 }
+
+var NN = null;
+function nnMoney(v){ return n(v, 2) + ' ر.س'; }
+function rNoon(){
+  $('sub').textContent = 'فواتير نون (منفصلة عن هنقرستيشن)'; $('view').innerHTML = '<div class="sub">جاري التحميل...</div>';
+  srv('erpList', ['noon'], function(a){ srv('erpList', ['noonl'], function(b){ NN = { inv: a.items || [], lines: b.items || [], form: null, open: NN && NN.open }; nnDraw(); }, function(e){ $('view').innerHTML = err(e); }); }, function(e){ $('view').innerHTML = err(e); });
+}
+function nnDraw(){
+  var inv = NN.inv.slice().sort(function(a, b){ return String(b.no).localeCompare(String(a.no)); });
+  var nos = inv.map(function(x){ return parseInt(x.no, 10); }).sort(function(a, b){ return a - b; }), gaps = [];
+  for (var i = 1; i < nos.length; i++) for (var g = nos[i - 1] + 1; g < nos[i]; g++) gaps.push(String(g).padStart(6, '0'));
+  var h = '<div class="warn">فواتير نون بتتسجل هنا لوحدها، ومش بتتخلط بفواتير هنقرستيشن ولا بتأثر على تسلسل أرقام الأرشيف. أرقام الفاتورة (قبل الضريبة والضريبة والإجمالي) هي اللي في الفاتورة الضريبية PDF. مفيش حاجة بتتكتب في الشيت.</div>' +
+    '<div class="card"><div class="sec">فحص تسلسل الأرقام</div><div class="sub">' + (nos.length ? 'آخر رقم مسجل: ' + String(nos[nos.length - 1]).padStart(6, '0') + ' · الرقم الجاي المتوقع: ' + String(nos[nos.length - 1] + 1).padStart(6, '0') + (gaps.length ? ' · أرقام ناقصة بين المسجلين: ' + gaps.join('، ') : ' · مفيش أرقام ناقصة بين المسجلين') : 'مفيش فواتير مسجلة.') + '</div></div>' +
+    '<div class="card"><div class="sec">تسجيل فاتورة نون</div><div class="sub">اختار PDF الفاتورة الضريبية وإكسل الكشف. التطبيق بيقرأ الإكسل ويشيل البنود المكررة، وإنت بتكتب أرقام الـPDF. مفيش بيانات مناديب بتتحفظ (فاتورة بس).</div>' +
+    '<label>ملف الفاتورة الضريبية (PDF)</label><input type="file" id="nnP" accept=".pdf">' +
+    '<label>ملف كشف الدفع (xlsx)</label><input type="file" id="nnX" accept=".xlsx" onchange="nnPick(this.files)">' +
+    '<label>رقم الفاتورة (6 أرقام)</label><input id="nnNo" inputmode="numeric" maxlength="6">' +
+    '<label>تاريخ الفاتورة</label><input type="date" id="nnDt">' +
+    '<label>من</label><input type="date" id="nnFr"><label>إلى</label><input type="date" id="nnTo">' +
+    '<label>الإجمالي قبل الضريبة (من الـPDF)</label><input type="number" step="0.01" id="nnEx">' +
+    '<label>الضريبة ١٥٪ (من الـPDF)</label><input type="number" step="0.01" id="nnVt">' +
+    '<label>الإجمالي بعد الضريبة (من الـPDF)</label><input type="number" step="0.01" id="nnTt">' +
+    '<label>ملاحظة / حالة المراجعة</label><input id="nnNt"><div id="nnM"></div>' +
+    '<div class="row"><button class="btn primary" id="nnS" onclick="nnSave()">حفظ الفاتورة</button></div><div id="nnR"></div></div>';
+  h += inv.map(function(x){
+    var ls = Number(x.xlsNet) || 0, d = Number(x.excl) - ls, hasX = x.xlsNet !== undefined && x.xlsNet !== '';
+    return '<div class="card"><div class="top"><span class="name">فاتورة نون رقم ' + esc(x.no) + '</span><span class="tag ' + (x.status ? 'mid' : 'ok') + '">' + esc(x.status || 'مسجلة') + '</span></div>' +
+      '<div class="meta"><span>التاريخ ' + esc(x.date) + '</span><span>الفترة ' + esc(x.from) + ' إلى ' + esc(x.to) + '</span></div>' +
+      '<div class="meta"><span>قبل الضريبة ' + nnMoney(x.excl) + '</span><span>الضريبة ' + nnMoney(x.vat) + '</span><span>الإجمالي ' + nnMoney(x.total) + '</span></div>' +
+      (hasX ? '<div class="meta"><span>مجموع كشف نون (إكسل) كما وصل ' + nnMoney(x.xlsRaw) + '</span><span>بعد إزالة التكرار ' + nnMoney(ls) + '</span><span>' + (Math.abs(d) < 0.01 ? 'مطابق للفاتورة' : 'الفرق عن الفاتورة ' + nnMoney(d)) + '</span></div>' : '') +
+      (x.dups ? '<div class="warn">اتشال ' + n(x.dups) + ' بند مكرر من الإكسل (' + esc(x.dupn || '') + '). قيمتها ' + nnMoney(x.dupv) + '.</div>' : '') +
+      (x.cod ? '<div class="meta"><span>تسوية الـCOD (منفصلة، مش داخلة في الفاتورة): ' + nnMoney(x.cod) + '</span></div>' : '') +
+      (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') +
+      '<div class="row">' + (x.pdfId ? '<button class="btn" onclick="vtView(\'' + esc(x.pdfId) + '\')">عرض الفاتورة PDF</button>' : '') + (x.xlsId ? '<button class="btn" onclick="nnDl(\'' + esc(x.xlsId) + '\')">تنزيل الإكسل</button>' : '') + '' + '</div>' +
+      '</div>';
+  }).join('');
+  $('view').innerHTML = h;
+}
+function nnPick(fl){
+  var f = fl && fl[0]; if (!f) return; var M = $('nnM'); M.innerHTML = '<div class="sub">جاري قراءة الإكسل...</div>';
+  ensureXlsx().then(function(){ var rd = new FileReader(); rd.onload = function(){
+    try {
+      var wb = window.XLSX.read(new Uint8Array(rd.result), { type: 'array' }), sh = wb.Sheets['Summary'];
+      if (!sh) throw new Error('مفيش ورقة Summary في الملف');
+      var rows = window.XLSX.utils.sheet_to_json(sh, { header: 1, defval: '' }), hi = -1;
+      for (var i = 0; i < rows.length; i++) if (String(rows[i][0]).trim() === 'Vehicle Type') { hi = i; break; }
+      if (hi < 0) throw new Error('مش لاقي جدول المناديب');
+      var seen = {}, lines = [], dn = [], dv = 0, nd = 0, raw = 0;
+      for (var j = hi + 1; j < rows.length; j++) { var r = rows[j]; if (!r[0] || String(r[0]).trim() === 'Total' || !/^\d+$/.test(String(r[1]).trim())) continue;
+        raw += Number(r[4]) || 0; var k = String(r[1]).trim() + '|' + r[4] + '|' + r[5];
+        if (seen[k]) { nd++; dv += Number(r[4]) || 0; dn.push(String(r[2]).trim()); continue; } seen[k] = 1;
+        lines.push({ rid: String(r[1]).trim(), name: String(r[2]).trim(), cat: String(r[3]).trim(), earn: Number(r[4]) || 0, orders: Number(r[5]) || 0 }); }
+      var cod = 0, cs = null; Object.keys(wb.Sheets).forEach(function(nm){ if (/^COD Settlement/i.test(nm)) cs = wb.Sheets[nm]; });
+      if (cs) window.XLSX.utils.sheet_to_json(cs, { header: 1, defval: '' }).forEach(function(r){ if (/^\d+$/.test(String(r[0]).trim()) && typeof r[5] === 'number') cod += r[5]; });
+      var tot = lines.reduce(function(a, l){ return a + l.earn; }, 0);
+      NN.x = { lines: lines, dups: nd, dupv: dv, dupn: dn.join('، '), cod: Math.round(cod * 100) / 100, raw: Math.round(raw * 100) / 100, tot: Math.round(tot * 100) / 100, orders: lines.reduce(function(a, l){ return a + l.orders; }, 0) };
+      M.innerHTML = '<div class="good">' + n(lines.length) + ' مندوب · ' + n(NN.x.orders) + ' طلب · مجموع الإكسل زي ما هو ' + nnMoney(NN.x.raw) + ' · بعد إزالة ' + n(nd) + ' بند مكرر ' + nnMoney(NN.x.tot) + '</div>' + (nd ? '<div class="warn">بنود مكررة اتشالت: ' + esc(NN.x.dupn) + ' (قيمتها ' + nnMoney(dv) + ').</div>' : '') + (cod ? '<div class="sub">تسوية الـCOD في الملف ' + nnMoney(NN.x.cod) + '، بتتسجل لوحدها.</div>' : '');
+    } catch (e) { NN.x = null; M.innerHTML = err(e); }
+  }; rd.readAsArrayBuffer(f); });
+}
+function nnB64(f, cb, bad){ var r = new FileReader(); r.onload = function(){ cb(String(r.result).split(',')[1]); }; r.onerror = function(){ bad('مقدرتش أقرأ الملف'); }; r.readAsDataURL(f); }
+function nnSave(){
+  var R = $('nnR'), bad = function(m){ $('nnS').disabled = false; R.innerHTML = '<div class="err">' + esc(m) + '</div>'; };
+  var no = $('nnNo').value.trim(), pf = $('nnP').files[0], xf = $('nnX').files[0], ex = Number($('nnEx').value), vt = Number($('nnVt').value), tt = Number($('nnTt').value);
+  if (!/^\d{6}$/.test(no)) return bad('رقم الفاتورة 6 أرقام'); if (!$('nnDt').value || !$('nnFr').value || !$('nnTo').value) return bad('اكتب التاريخ والفترة');
+  if (!(ex > 0) || !(vt > 0) || !(tt > 0)) return bad('اكتب أرقام الفاتورة من الـPDF'); if (Math.abs(ex + vt - tt) > 0.02) return bad('الأرقام مش متطابقة: قبل الضريبة + الضريبة لازم يساوي الإجمالي');
+  if (NN.inv.some(function(x){ return x.no === no; })) return bad('الرقم ده مسجل قبل كده'); if (!pf || !xf) return bad('اختار الملفين'); if (!NN.x) return bad('الإكسل لسه ما اتقراش');
+  $('nnS').disabled = true; R.innerHTML = '<div class="sub">جاري الحفظ...</div>';
+  var ids = {}, up = function(f, mime, dt, cb){ nnB64(f, function(b64){ srv('erpVaultSave', [{ kind: 'company', who: 'فاتورة نون ' + no, dtype: dt, expiry: '', note: 'فاتورة نون رقم ' + no, mime: mime, fname: f.name, co: coCur() }, b64], function(r){ cb(r.id); }, function(e){ bad(String((e && e.message) || e)); }); }, bad); };
+  up(pf, 'application/pdf', 'فاتورة نون', function(a){ ids.pdf = a; up(xf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'كشف نون', function(b){ ids.xls = b;
+    var X = NN.x, hd = { no: no, date: $('nnDt').value, from: $('nnFr').value, to: $('nnTo').value, excl: ex, vat: vt, total: tt, xlsRaw: X.raw, xlsNet: X.tot, dups: X.dups, dupv: X.dupv, dupn: X.dupn, cod: X.cod, riders: X.lines.length, orders: X.orders, status: 'قيد المراجعة', note: $('nnNt').value, pdfId: ids.pdf, xlsId: ids.xls, platform: 'نون' };
+    srv('erpSave', ['noon', hd], function(){ rNoon(); }, function(e){ bad(String((e && e.message) || e)); });
+  }); });
+}
+function nnDl(id){ srv('erpVaultGet', [id], function(d){ var bin = atob(d.b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); var u = URL.createObjectURL(new Blob([a], { type: d.mime })), l = document.createElement('a'); l.href = u; l.download = d.fname || 'noon.xlsx'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }, function(e){ alert(String((e && e.message) || e)); }); }
 
 var VT = ['هوية / إقامة','رخصة قيادة','عقد مندوب','كارت تشغيل','كارت سائق','استمارة سيارة','تأمين','سجل تجاري','شهادة ضريبية','عقد إيجار','أخرى'];
 function rVault(){
