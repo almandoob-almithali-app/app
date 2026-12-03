@@ -1126,10 +1126,8 @@ function loadCF(c){
     var cr = f.car || {};
     if (cr.found) {
       var d2 = function(v){ return v ? esc(v) : nz2; };
-      C.innerHTML = '<div class="card">' + cfRow('المركبة (اللوحة)', esc(cr.plate)) + cfRow('الموديل', d2(cr.model)) + cfRow('حالة السيارة', d2(cr.state) + (cr.exc ? ' · ' + esc(cr.exc) : '')) + cfRow('كرت البنزين', cr.fuel ? esc(cr.fuel) : nz2) +
-        cfRow('التطابق مع التسجيل', d2(cr.match) + (cr.regOn ? ' (مسجّل على ' + esc(cr.regOn) + ')' : '')) + cfRow('العداد الحالي', cr.odo == null ? nz2 : n(cr.odo) + ' كم' + (cr.odoDate ? ' (' + esc(cr.odoDate) + ')' : '')) +
-        cfRow('الحساب البنكي (الآيبان)', nz2) + '<div class="sub">من تبويب الأسطول في الشيت. السيارات المؤجرة المعرض مسؤول عن تأمينها وفحصها وصيانتها؛ سيارات الشركة (٨ مملوكة، متاحة بالموقع) التأمين والفحص والصيانة عليها. كرت البنزين بيظهر مخفي (آخر 4 بس). الآيبان مش موجود في الشيت، ولو اتضاف هيظهر مخفي.</div></div>';
-    } else C.innerHTML = '<div class="card">' + cfRow('المركبة', nz2) + cfRow('كرت البنزين', nz2) + cfRow('الحساب البنكي (الآيبان)', nz2) + '<div class="sub">' + (f.carErr ? esc(f.carErr) : 'مفيش سيارة مربوطة باسم المندوب ده في جدول الأسطول.') + ' الآيبان مش موجود في الشيت.</div></div>';
+      C.innerHTML = '<div class="card">' + cfRow('السيارة الفعلية (اللوحة)', d2(cr.plate)) + cfRow('كرت البنزين', cr.fuel ? esc(cr.fuel) : nz2) + cfRow('الحساب البنكي (الآيبان)', nz2) + '<div class="sub">السيارة وكرت البنزين من تبويب «بيانات المندوب المثالي» (السيارة اللي المندوب شغال عليها فعلا). كرت البنزين بيظهر مخفي (آخر 4 بس). الآيبان مش بيتعرض هنا.</div></div>';
+    } else C.innerHTML = '<div class="card">' + cfRow('المركبة', nz2) + cfRow('كرت البنزين', nz2) + cfRow('الحساب البنكي (الآيبان)', nz2) + '<div class="sub">' + (f.carErr ? esc(f.carErr) : 'المندوب ده مش لاقيه في تبويب «بيانات المندوب المثالي».') + ' الآيبان مش موجود في الشيت.</div></div>';
     // حالات
     S2.innerHTML = f.st.length ? '<div class="card">' + f.st.map(function(s){ return '<div class="cfr"><span>' + esc(dayX(s.date)) + '</span><b class="dst ' + (s.t === 'إجازة' ? 'dl' : s.t === 'إيقاف' ? 'dp' : 'dn') + '" style="padding:2px 10px;border-radius:8px">' + esc(s.l) + '</b></div>'; }).join('') + '</div>' : '<div class="empty">مفيش أيام بحالة مسجلة</div>';
   }, function(e){ var el = $('cf_pay'); if (el) el.innerHTML = err(e); });
