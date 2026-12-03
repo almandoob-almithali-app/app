@@ -1219,6 +1219,10 @@ function rExpPrint(keep){
 }
 function bellUpd(){ var q = S.docs, c = $('bcnt'); if (!c) return; var k = (q && q.docs ? q.docs.filter(function(r){ return r.key === 'expired' || r.key === 'alert'; }).length : 0) + (S.pg ? abs8List().length : 0); c.style.display = k ? 'block' : 'none'; c.textContent = k ? n(k) : ''; }
 function bellInit(){ if (isSup()) { S.docs = S.docs || { docs: [], sup: 1 }; return bellUpd(); } if (S.docs) return bellUpd(); srv('getDocuments', [], function(q){ if (!S.docs) S.docs = q; bellUpd(); }, function(){}); }
+var REQ_T = ['إقامة', 'رخصة قيادة', 'بطاقة سائق', 'تصريح أجير'];
+function compList(){ var by = {}, d = (S.docs && S.docs.docs) || []; d.forEach(function(x){ if (!x.iqama || String(x.owner).indexOf('(مركبة)') === 0) return; var k = x.iqama; var o = by[k] || (by[k] = {iqama: k, name: x.owner, t: {}}); if (x.type === 'إقامة' || !o.name) o.name = x.owner; if (REQ_T.indexOf(x.type) < 0) return; if (x.key !== 'unknown') o.t[x.type] = 2; else if (!o.t[x.type]) o.t[x.type] = 1; });
+  var out = []; Object.keys(by).forEach(function(k){ var o = by[k], ms = []; REQ_T.forEach(function(t){ if (!o.t[t]) ms.push(t + ': غير مسجل'); else if (o.t[t] === 1) ms.push(t + ': مفيش تاريخ انتهاء'); }); if (ms.length) out.push({name: o.name, iqama: o.iqama, ms: ms}); }); return {riders: Object.keys(by).length, list: out}; }
+function compSec(){ var c = compList(); var h = '<div class="sec">ناقص في المستندات لكل مندوب (' + n(c.list.length) + ' من ' + n(c.riders) + ' مندوب في السجل)</div><div class="sub" style="margin-bottom:6px">المطلوب لكل مندوب: ' + REQ_T.join('، ') + '. الناقص = مستند مش مسجل، أو مسجل من غير تاريخ انتهاء. المركبات مش داخلة هنا.</div>'; if (!c.list.length) return h + '<div class="card">مفيش ناقص في المندوبين المسجلين.</div>'; return h + c.list.map(function(r){ return '<div class="card"><div class="top"><span class="name">' + esc(r.name) + ' (إقامة ' + esc(r.iqama) + ')</span></div>' + r.ms.map(function(m){ return '<div class="line">• ' + esc(m) + '</div>'; }).join('') + '</div>'; }).join(''); }
 function rAlerts(){
   var q = S.docs, d = q.docs || [];
   $('sub').textContent = 'اللي منتهي أو قرب ينتهي، واللي ناقص';
@@ -1230,7 +1234,7 @@ function rAlerts(){
   var miss = '';
   if (S.cour) { var m = S.cour.couriers.filter(function(c){ return !c.docs.length; }); if (m.length) miss = '<div class="sec">ناقص: مناديب مفيش ليهم أي مستند في السجل (' + n(m.length) + ')</div><div class="card">' + m.map(function(c){ return '<div class="line" style="padding:6px 0;border-top:1px solid #eef1f2">' + esc(c.name) + '</div>'; }).join('') + '</div>'; }
   $('view').innerHTML = '<div class="row"><button class="btn primary" onclick="printExp()">🖨 طباعة قايمة كل اللي قرب ينتهي</button><button class="btn" onclick="S.docs=S.cour=null;show()">تحديث</button></div>' + selBar('a') +
-    (sec('منتهي', ['expired'], 'bad') + sec('وقت التنبيه', ['alert'], 'bad') + sec('قريب (خلال 30 يوم)', ['soon'], 'mid') || '<div class="empty">مفيش مستندات منتهية أو قريبة من الانتهاء.</div>') + miss;
+    (sec('منتهي', ['expired'], 'bad') + sec('وقت التنبيه', ['alert'], 'bad') + sec('قريب (خلال 30 يوم)', ['soon'], 'mid') || '<div class="empty">مفيش مستندات منتهية أو قريبة من الانتهاء.</div>') + compSec() + miss;
   bellUpd();
 }
 function aSel(x){ return !S.asel || S.asel[pxKey(x)]; }
