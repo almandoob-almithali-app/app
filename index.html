@@ -224,7 +224,8 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(
 function tone(s){ return s === 'على المسار' || s === 'تحقق التارجت' ? 'ok' : s === 'قريب' ? 'mid' : 'bad'; }
 function idTag(nm){ if (!S.ids) return ''; var id = S.ids[String(nm || '').trim()]; return '<span class="cid">' + (id ? 'رقم ' + esc(id) : 'الرقم: <span class="miss2">ناقص</span>') + '</span>'; }
 function k(l, v){ return '<div class="kpi"><b>' + v + '</b><span>' + l + '</span></div>'; }
-function err(e){ return '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }
+function eTxt(e){ if (e == null) return 'حصل خطأ، جرب تاني'; if (typeof e === 'string') return e; var m = e.message || e.error || e.msg || e.description; if (m && typeof m !== 'string') { try { m = JSON.stringify(m); } catch (q) { m = ''; } } if (!m) { try { m = JSON.stringify(e); } catch (q) { m = ''; } } return (!m || m === '{}') ? 'حصل خطأ مؤقت في الاتصال بالسيرفر، جرب تاني' : m; }
+function err(e){ return '<div class="err">' + esc(eTxt(e)) + '</div>'; }
 var AUTHTOK = (function(){ try { return localStorage.getItem('mtk') || ''; } catch (e) { return ''; } })();
 var MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 var MON_NOW = (function(){ var d = new Date(Date.now() + 3 * 3600000); return d.getUTCMonth(); })();
@@ -6452,7 +6453,7 @@ var qrcode = function() {
 
 /* ---------- الحضور والانصراف (موظفين الإدارة) ---------- */
 var attG = null;
-function loadAtt(){ loading(); S.attMsg = S.attMsg || ''; S.attErr = S.attErr || ''; srv('attCtx', [], function(c){ S.attc = c; if (window.ME && ME.role === 'owner') { srv('attLog', [S.attFrom || '', S.attTo || ''], function(l){ S.attl = l; rAtt(); }, function(e){ S.attl = { rows: [], office: null }; S.attErr = e; rAtt(); }); } else rAtt(); }); }
+function loadAtt(){ loading(); S.attMsg = S.attMsg || ''; S.attErr = S.attErr || ''; srv('attCtx', [], function(c){ S.attc = c; if (window.ME && ME.role === 'owner') { srv('attLog', [S.attFrom || '', S.attTo || ''], function(l){ S.attl = l; rAtt(); }, function(e){ S.attl = { rows: [], office: null }; S.attErr = eTxt(e); rAtt(); }); } else rAtt(); }); }
 function rAtt(){
   var c = S.attc || {}, mine = c.mine || [], isO = window.ME && ME.role === 'owner';
   $('sub').textContent = 'تسجيل حضور وانصراف موظفين الإدارة من نطاق المكتب';
@@ -6512,13 +6513,13 @@ function attCam(kind, lv){
     lv.innerHTML = '<div class="sub">بنسجل...</div>';
     srv('attPunch', [kind, attG.lat, attG.lng, attG.acc, b64], function(r){
       S.attMsg = (kind === 'in' ? 'تم تسجيل حضورك' : 'تم تسجيل انصرافك') + ' بنجاح (على بعد ' + n(r.dist) + ' متر من المكتب).'; S.attErr = ''; loadAtt();
-    }, function(e){ S.attErr = e; S.attMsg = ''; rAtt(); });
+    }, function(e){ S.attErr = eTxt(e); S.attMsg = ''; rAtt(); });
   };
 }
 function attSetOfficeGo(){
   var rad = Math.round(Number(document.getElementById('attRad').value) || 100);
   attGps(function(e, g){
-    if (e) { S.attErr = e; rAtt(); return; }
+    if (e) { S.attErr = eTxt(e); rAtt(); return; }
     if (!confirm('هيتم تثبيت موقع المكتب على إحداثيات جهازك الحالية (' + g.lat.toFixed(6) + ', ' + g.lng.toFixed(6) + ') بنصف قطر ' + rad + ' متر. متأكد إنك جوه المكتب دلوقتي؟')) return;
     srv('attSetOffice', [g.lat, g.lng, rad], function(){ S.attMsg = 'تم تثبيت موقع المكتب بنجاح.'; S.attErr = ''; loadAtt(); }, function(er){ S.attErr = er; S.attMsg = ''; rAtt(); });
   });
