@@ -816,7 +816,8 @@ function rQual(){
   $('view').innerHTML = h; xBar();
 }
 var HS_HIDE = { 'المحفظة الحالية': 'الأرصدة بتظهر على الشاشة بس ومش في أي تصدير', 'أكواد الحالة': 'أكواد الحالة بتظهر على الشاشة بس ومش في أي تصدير', 'التسجيل والتفعيل': 'مخفي: فيه معرّفات' };
-function loadHs(){ loading(); srv('getHunSummary', [], function(d){ S.hs = d; rHs(); }); }
+function loadHs(){ loading(); srv('getHunSummary', [], function(d){ S.hs = hsNul(d); rHs(); }); }
+function hsNul(o){ if (typeof o === 'string') return o.replace(/(^|[^\w])null(?![\w])/gi, function(m, p){ return p + 'لم يُدخل بعد'; }); if (Array.isArray(o)) return o.map(hsNul); if (o && typeof o === 'object') { var r = {}; Object.keys(o).forEach(function(k){ r[k] = hsNul(o[k]); }); return r; } return o; }
 function hsSecs(){ var o = [], m = {}; (S.hs.rows || []).forEach(function(r){ if (!m[r.sec]) { m[r.sec] = []; o.push(r.sec); } m[r.sec].push(r); }); return o.map(function(k){ return { k: k, rows: m[k] }; }); }
 function rHs(){
   var d = S.hs; $('sub').textContent = 'ملخص المنصة اليومي · من تبويب «ملخص هنقر اليومي» (قراءة فقط)';
@@ -1592,6 +1593,10 @@ function fuDraw(){
   var fu = R.filter(function(r){ return r.np; }).sort(function(a, b){ return (b.np - a.np) || (a.pct - b.pct); });
   var fr = fu.map(function(r){ return '<tr class="' + bg(r) + '"><td class="nm"><b>' + n(r.rank) + ' · ' + esc(r.name) + '</b></td><td class="nm" style="text-align:right">' + r.P.map(function(x){ return '• ' + esc(x); }).join('<br>') + '</td><td class="nm" style="text-align:right">' + r.S.filter(function(x, i){ return r.S.indexOf(x) === i; }).map(function(x){ return '• ' + esc(x); }).join('<br>') + '</td></tr>'; }).join('');
   var note = 'المعايير: التارجت 100% (يومي 18 طلب و11 ساعة، أسبوعي 126، نص شهري 250، شهري 500، والفترة الناقصة 18 طلب لكل يوم) · في الموعد 98% أو أكثر (من تقرير الجودة' + (D.mo ? ' ' + esc(D.mo) : '') + '، شهري تراكمي) · لا غياب ولا خصم (أيام الخصم الخميس والجمعة والسبت ومن 26 إلى 2) · المحفظة صفر' + (D.wnone ? ' · <b>المحفظة: لم تُسحب بعد</b>' : (D.wdate ? ' (رصيد ' + esc(D.wdate) + '، اللي مش في الصفحة يُحسب صفر)' : '')) + '. الترتيب من الأفضل للأسوأ: أقل مشاكل، ثم نسبة التارجت، ثم الالتزام بالموعد. أحمر 3 مشاكل أو أكثر، أصفر 1-2.';
+  var fuLn = function(r){ return r.np >= 3 ? '#fbd5d0' : r.np >= 1 ? '#fdf0c4' : '#d9f0e3'; };
+  S.fuds = { title: 'تقرير المتابعة ' + FU_MODES.filter(function(x){ return x[0] === mode; })[0][1], sub: P.label + ' · مؤسسة المندوب المثالي', cols: ['الترتيب', 'المندوب', 'الطلبات', '% من التارجت', 'الساعات', 'في الموعد %', 'غياب/خصم', 'المحفظة', 'المشاكل', 'المشكلة', 'الحل المقترح'],
+    rows: R.map(function(r){ return [r.rank, r.name, r.o, r.pct, r.h, r.ot == null ? 'لم يُدخل بعد' : Math.round(r.ot * 1000) / 10, r.ab, r.wv, r.np, r.P.join(' · '), r.S.filter(function(x, i){ return r.S.indexOf(x) === i; }).join(' · ')]; }),
+    nameCol: 1, wide: true, a4: true, weights: [0.7, 2.2, 0.9, 1, 0.9, 1, 1, 1, 0.8, 3.4, 3.4], cellBg: function(ri){ return fuLn(R[ri]); } };
   $('view').innerHTML = '<div class="row noprint">' + FU_MODES.map(function(x){ return '<button class="btn ' + (x[0] === mode ? 'primary' : '') + '" onclick="fuSet(\'m\',\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '<select onchange="fuSet(\'i\',+this.value)" style="flex:1;min-width:150px">' + opts + '</select><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button></div>' +
     '<div class="rp fu"><div class="rph"><img src="' + LOGO + '" alt=""><div><h2>تقرير المتابعة ' + FU_MODES.filter(function(x){ return x[0] === mode; })[0][1] + '</h2><small>' + esc(P.label) + ' · مؤسسة المندوب المثالي</small></div></div><div class="rpk">' + kp + '</div>' +
     '<div class="rpe" style="padding:8px 12px;font-size:12px;font-weight:600">' + note + '</div>' +
@@ -1631,6 +1636,8 @@ function srDraw(){
   }
   if (sec.k === 'ded' && d.dedTot && d.dedTot.length) extra = '<h3 style="margin:10px 12px">إجمالي الخصم لكل مندوب</h3><div class="rpw"><table class="rpt"><thead><tr><th class="nm">المندوب</th><th>الإجمالي</th></tr></thead><tbody>' + d.dedTot.map(function(x){ return '<tr><td class="nm">' + esc(x.name) + '</td><td><b>' + n(x.total, 1) + '</b></td></tr>'; }).join('') + '</tbody></table></div>';
   var note = sec.k === 'inc' ? (d.incNote || '') : sec.k === 'acct' ? (d.acctTitle || '') : sec.k === 'ded' ? (d.dedTitle || '') : sec.k === 'rate' ? (d.rateTitle || '') : '';
+  S.srds = { title: sec.t, sub: 'من تبويبات الشيت · قراءة فقط · مؤسسة المندوب المثالي', cols: sec.c.map(function(c){ return c[1]; }), nameCol: Math.max(0, sec.c.map(function(c){ return c[2] ? 1 : 0; }).indexOf(1)), wide: sec.c.length > 5, a4: true,
+    rows: rows.map(function(r){ return sec.c.map(function(c){ var v = r[c[0]]; return (v == null || v === '') ? 'لم يُدخل بعد' : v; }); }) };
   $('view').innerHTML = '<div class="row noprint">' + tabs + '</div><div class="row noprint"><input type="text" placeholder="بحث بالاسم أو أي كلمة" value="' + esc(S.sr.q || '') + '" oninput="S.sr.q=this.value;clearTimeout(window.__srt);window.__srt=setTimeout(srDraw,350)" style="flex:1;min-width:160px"><button class="btn" onclick="window.print()">طباعة / حفظ PDF</button></div>' +
     '<div class="rp fu"><div class="rph"><img src="' + LOGO + '" alt=""><div><h2>' + esc(sec.t) + '</h2><small>من تبويبات الشيت · قراءة فقط · مؤسسة المندوب المثالي</small></div></div><div class="rpk">' + kp + '</div>' + (note ? '<div style="padding:8px 12px;font-size:12px;font-weight:600">' + esc(note) + '</div>' : '') +
     '<div class="rpw">' + (rows.length ? '<table class="rpt"><thead><tr>' + th + '</tr></thead><tbody>' + tb + '</tbody></table>' : '<div class="empty">لم يُدخل بعد: مفيش سجلات في التبويب ده.</div>') + '</div>' + extra + '</div>';
@@ -2474,6 +2481,8 @@ function xdFallback(){
 }
 function XD0(){
   if (S.stmtDs) return S.stmtDs;
+  if (S.tab === 'fu' && S.fuds) return S.fuds;
+  if (S.tab === 'srep' && S.srds) return S.srds;
   var t = S.tab, r, ds = null;
   try {
     if (t === 'fleet' && S.fleet && S.fleet.found) {
