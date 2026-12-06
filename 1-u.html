@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" translate="no" class="notranslate">
+<head>
+<meta name="google" content="notranslate"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2a7183"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="icon-192.png">
+<title>مؤسسة المندوب المثالي</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0}
+body{background:#f3f5f6;font-family:Cairo,Tahoma,Arial,sans-serif;color:#1d2a30;font-size:16px;line-height:1.7}
+.hd{background:#2a7183;color:#fff;border-bottom:6px solid #f78610;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.hd img{width:52px;height:52px;background:#fff;border-radius:10px;padding:3px}.hd b{font-size:19px;font-weight:800}
+.w{max-width:460px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #e3e8ea;border-radius:14px;padding:16px}
+h2{font-size:19px;margin:0 0 4px;color:#173f4a}.m{font-size:14px;color:#5d6e75}
+label{display:block;font-size:14px;color:#5d6e75;margin:12px 0 4px;font-weight:700}
+input{width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid #c9d3d7;border-radius:12px;direction:ltr;text-align:left}
+button{font:inherit;font-weight:800;border-radius:12px;border:0;padding:13px;width:100%;font-size:17px;cursor:pointer;background:#f78610;color:#fff;margin-top:14px}
+button[disabled]{opacity:.5}
+.er{background:#f7dcd8;color:#a1291b;padding:10px;border-radius:12px;margin-top:10px;font-weight:700}
+.ok{background:#dcefe9;color:#14594f;padding:10px;border-radius:12px;margin-top:10px;font-weight:700}
+a{color:#2a7183;font-weight:700}.ln{margin-top:14px;font-size:14px}
+</style></head>
+<body>
+<div class="hd"><img src="icon-192.png" alt=""><b>مؤسسة المندوب المثالي</b></div>
+<div class="w"><div class="card">
+<h2>تسجيل الدخول <span class="m">/ Sign in</span></h2>
+<div class="m">مندوب، مشرف، مدير أو مالك: ادخل ببياناتك وهتفتحلك شاشاتك تلقائيا.<br>Courier, supervisor, manager or owner: sign in and your screens open automatically.</div>
+<label>رقم الجوال أو الإيميل <span class="m">/ Phone or email</span></label>
+<input id="id" autocomplete="username" autocapitalize="none" placeholder="05xxxxxxxx">
+<label>كلمة السر <span class="m">/ Password</span></label>
+<input id="pw" type="password" autocomplete="current-password">
+<div id="em"></div>
+<button id="go">دخول / Sign in</button>
+<div class="ln">مندوب جديد؟ <a href="c.html">سجّل حسابك / Register as courier</a><br>نسيت كلمة السر أو طلب حساب إدارة: <a href="index.html">من هنا / here</a></div>
+</div></div>
+<script>
+(function(){
+var URL_='https://script.google.com/macros/s/AKfycbxbGaIhaq-WjpSgNc9M4XbAHV1JworZg5MBktWa9PanHB_yEIVVDwuGI6_98Dca4SMn/exec';
+var RL={owner:'مالك / Owner',manager:'مدير / Manager',supervisor:'مشرف / Supervisor'};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function call(fn,args){return fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})}).then(function(r){return r.json()})}
+var STO=window.Android?localStorage:sessionStorage;
+function er(m){$('em').innerHTML='<div class="er">'+esc(m)+'</div>';$('go').disabled=false}
+function go(url,label){$('em').innerHTML='<div class="ok">'+esc(label)+'</div>';setTimeout(function(){location.replace(url)},350)}
+function adminTry(id,pw){return call('authLogin',[id,pw]).then(function(j){
+  if(j&&j.ok&&j.v&&j.v.token){try{localStorage.setItem('mtk',j.v.token)}catch(e){}var r=j.v.user&&j.v.user.role;return {role:r}}
+  return null})}
+function courierTry(id,pw){return call('cLogin',[id,pw]).then(function(j){
+  if(j&&j.ok&&j.v&&j.v.token){try{STO.setItem('ct',j.v.token)}catch(e){}return true}return false})}
+function run(){
+  var id=$('id').value.trim(),pw=$('pw').value;if(!id||!pw)return;
+  $('go').disabled=true;$('em').innerHTML='';
+  var bad='بيانات الدخول غلط أو الحساب غير مسجّل. / Wrong details or account not registered.';
+  adminTry(id,pw).then(function(a){
+    if(a){if(a.role==='pending'||a.role==='rejected')return go('index.html','حسابك تحت المراجعة / Your account is under review');
+      return go('index.html','أهلا، '+(RL[a.role]||'إدارة / Staff'))}
+    if(id.indexOf('@')>=0)return er(bad);
+    return courierTry(id,pw).then(function(ok){ok?go('c.html','أهلا، مندوب / Courier'):er(bad)})
+  }).catch(function(){er('تعذر الاتصال. تأكد من الإنترنت. / Could not connect.')})
+}
+$('go').onclick=run;$('pw').onkeydown=function(e){if(e.key==='Enter')run()};
+})();
+</script></body></html>
