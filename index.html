@@ -294,11 +294,11 @@ function supSignFill(){
   }, function(e){ el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; });
 }
 function supSignDo(){ srv('signOffSet', [], function(){ supSignFill(); }, function(e){ var el = $('supsign'); if (el) el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }); }
-var SUP_HIDE_ = {}; ['noon','segq','fu','srep','fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
+var SUP_HIDE_ = {}; ['creq','noon','segq','fu','srep','fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
 function isSup(){ return !!(window.ME && ME.role === 'supervisor'); }
 var NAV = [['الرئيسية',[['home','لوحة المالك'],['dash','الرئيسية'],['glance','اليوم في نظرة'],['asst','اطلب من المساعد'],['talerts','تنبيهات اليوم']]],
   ['التشغيل',[['fu','المتابعة (يومي/أسبوعي/شهري)'],['srep','تقارير الشيت (مخالفات وتأخير)'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات'],['att','الحضور والانصراف'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['sups','رسائل المشرفين'],['entryhub','إدخال البيانات (تشغيل موازي)'],['nday','إدخال: تسجيل اليوم (كل المناديب)'],['ndaily','إدخال: سجل الأداء اليومي'],['nadv','إدخال: السلف'],['nded','إدخال: الخصومات'],['nvio','إدخال: المخالفات'],['ninc','إدخال: الحوافز'],['nphone','إدخال: خصم الجوال'],['ncmp','إدخال: مقارنة بالشيت']]],
-  ['المناديب',[['couriers','ملف المندوب'],['fleet','الأسطول'],['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['subs','المندوب البديل والعمولة'],['cocour','مناديب الشركات'],['cacc','حسابات المناديب والسلف'],['hrrec','سجلات الموارد البشرية'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['docs','المستندات'],['qual','الجودة']]],
+  ['المناديب',[['couriers','ملف المندوب'],['fleet','الأسطول'],['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['subs','المندوب البديل والعمولة'],['cocour','مناديب الشركات'],['cacc','حسابات المناديب والسلف'],['creq','طلبات المناديب وشرائح الحوافز'],['hrrec','سجلات الموارد البشرية'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['docs','المستندات'],['qual','الجودة']]],
   ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['noon','فواتير نون'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل'],['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند']]],
   ['المنصات',[['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا'],['ximp','استيراد جاهز / تو يو'],['segq','شرائح الجودة'],['xord','بيانات المنصات المستوردة'],['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الإعدادات',[['perms','صلاحيات الأقسام']]]];
@@ -361,6 +361,7 @@ function show(){
   if (ERP[S.tab]) return rErp(S.tab);
   if (S.tab === 'perms') return rPerms();
   if (S.tab === 'cacc') return rCacc();
+  if (S.tab === 'creq') return rCreq();
   if (S.tab.indexOf('hs_') === 0) return rHsr(S.tab.slice(3));
   if (S.tab === 'sups') return S.sups ? rSups() : (loading(), srv('getSupervisors', [], function(d){ S.sups = d; rSups(); }));
   if (S.tab === 'talerts') return pgNeed(function(){ if (S.ta) return rTA(); srv('getTodayAlerts', [], function(d){ S.ta = d; rTA(); }); });
@@ -2463,7 +2464,7 @@ function xToday(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.
 function xid(nm){ var i = S.ids && S.ids[String(nm || '').trim()]; return i || 'ناقص'; }
 function XD(){ var d0 = XD0(); return d0 || xdFallback(); }
 
-var XD_SKIP = { vault: 1, perms: 1, asst: 1, live: 1, upload: 1, nday: 1, msgs: 1, cacc: 1, hs_photos: 1 };
+var XD_SKIP = { vault: 1, perms: 1, asst: 1, live: 1, upload: 1, nday: 1, msgs: 1, cacc: 1, creq: 1, hs_photos: 1 };
 function xdFallback(){
   try {
     var v = $('view'); if (!v || XD_SKIP[S.tab]) return null;
@@ -3594,6 +3595,59 @@ function rPerms(){
   }, function(e){ $('view').innerHTML = err(e); });
 }
 function permSave(){ var P = {}; Array.prototype.forEach.call(document.querySelectorAll('select[data-r]'), function(s){ P[s.dataset.r] = P[s.dataset.r] || {}; P[s.dataset.r][s.dataset.c] = s.value; }); srv('erpSetPerms', [P], function(){ $('pM').textContent = 'اتحفظت'; }, function(e){ $('pM').textContent = String((e && e.message) || e); }); }
+/* ---------- طلبات المناديب + شرائح الحوافز (v85) ---------- */
+var CREQ_T = { leave: 'إجازة', maint: 'صيانة', acc: 'حادث' };
+function rCreq(){
+  $('sub').textContent = 'طلبات المناديب وشرائح الحوافز';
+  if (!window.ME || (ME.role !== 'owner' && ME.role !== 'manager')) { $('view').innerHTML = '<div class="warn">غير متاح لدورك.</div>'; return; }
+  loading();
+  srv('reqList', [], function(r){ srv('incGet', [], function(c){ S.creq = r; S.inc = (c && c.tiers) || []; creqDraw(); }, function(e){ $('view').innerHTML = err(e); }); }, function(e){ $('view').innerHTML = err(e); });
+}
+function incRowH(t, i, own){
+  var dis = own ? '' : ' disabled', pr = t.period || 'day';
+  var opt = function(v, l, cur){ return '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + l + '</option>'; };
+  return '<div class="card" data-i="' + i + '"><label>اسم الشريحة</label><input class="ix-n" style="width:100%;font-size:inherit" maxlength="60" value="' + esc(t.name || '') + '"' + dis + '>' +
+    '<label>المقياس</label><select class="ix-m"' + dis + '>' + opt('orders', 'طلبات', t.metric) + opt('hours', 'ساعات', t.metric) + '</select>' +
+    '<label>الفترة</label><select class="ix-p" onchange="incPer(this)"' + dis + '>' + opt('day', 'يومي', pr) + opt('week', 'أسبوعي (سبت إلى جمعة)', pr) + opt('month', 'شهري', pr) + opt('custom', 'فترة محددة بتاريخين', pr) + '</select>' +
+    '<div class="ix-d" style="display:' + (pr === 'custom' ? 'block' : 'none') + '"><label>من</label><input type="date" class="ix-f" value="' + esc(t.from || '') + '"' + dis + '><label>إلى</label><input type="date" class="ix-t" value="' + esc(t.to || '') + '"' + dis + '></div>' +
+    '<label>الهدف</label><input class="ix-g" type="number" inputmode="decimal" min="1" value="' + esc(t.target == null ? '' : t.target) + '"' + dis + '>' +
+    '<label>المكافأة (ريال)</label><input class="ix-r" type="number" inputmode="decimal" min="0" value="' + esc(t.reward == null ? '' : t.reward) + '"' + dis + '>' +
+    '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="ix-o"' + (t.on !== false ? ' checked' : '') + dis + '> مفعّلة (تظهر للمناديب)</label>' +
+    (own ? '<div class="row"><button class="btn" onclick="incDel(' + i + ')">حذف الشريحة</button></div>' : '') + '</div>';
+}
+function incPer(el){ var d = el.parentNode.querySelector('.ix-d'); if (d) d.style.display = el.value === 'custom' ? 'block' : 'none'; }
+function incCollect(){
+  var out = []; Array.prototype.forEach.call(document.querySelectorAll('#incrows .card'), function(c){
+    var i = +c.getAttribute('data-i'), old = S.inc[i] || {};
+    out.push({ id: old.id || '', name: c.querySelector('.ix-n').value, metric: c.querySelector('.ix-m').value, period: c.querySelector('.ix-p').value, from: c.querySelector('.ix-f').value, to: c.querySelector('.ix-t').value, target: c.querySelector('.ix-g').value, reward: c.querySelector('.ix-r').value, on: c.querySelector('.ix-o').checked });
+  }); return out;
+}
+function incAdd(){ S.inc = incCollect(); S.inc.push({ name: '', metric: 'orders', period: 'day', target: '', reward: '', on: true }); creqDraw(); }
+function incDel(i){ if (!confirm('تحذف الشريحة دي؟')) return; S.inc = incCollect(); S.inc.splice(i, 1); creqDraw(); }
+function incSave(){
+  var m = $('incmsg'), t = incCollect();
+  srv('incSet', [{ tiers: t }], function(r){ S.inc = r.tiers || []; creqDraw(); var m2 = $('incmsg'); if (m2) m2.innerHTML = '<div class="ok">اتحفظت ' + S.inc.length + ' شريحة. المناديب هيشوفوا التقدم من طلباتهم الحالية.</div>'; }, function(e){ m.innerHTML = '<div class="warn">' + esc(eTxt(e)) + '</div>'; });
+}
+function creqDraw(){
+  var own = ME.role === 'owner', r = S.creq || { items: [] }, inc = S.inc || [];
+  var ST = { 'new': ['في الانتظار', 'mid'], ok: ['تمت الموافقة', 'ok'], no: ['مرفوض', 'bad'], done: ['تم التنفيذ', 'ok'] };
+  var h = '<div class="sec">شرائح الحوافز</div><div class="sub">إنت اللي بتحدد الشرائح والفترة وتغيرها وقت ما تحب. مفيش قواعد ثابتة في التطبيق. المندوب بيشوف شريط تقدمه من طلباته الفعلية، والمكافأة بتتأكد منك عند اعتماد الكشف (مش بتتصرف أوتوماتيك).</div>';
+  h += '<div id="incrows">' + (inc.length ? inc.map(function(t, i){ return incRowH(t, i, own); }).join('') : '<div class="empty">مفيش شرائح. اضغط «إضافة شريحة».</div>') + '</div>';
+  if (own) h += '<div class="row"><button class="btn" onclick="incAdd()">إضافة شريحة</button><button class="btn" onclick="incSave()">حفظ الشرائح</button></div>';
+  h += '<div id="incmsg"></div>';
+  h += '<div class="sec">طلبات المناديب (إجازة، صيانة، حادث)</div><div class="sub">الرد بيوصل للمندوب في التطبيق. الصورة للحادث بس.</div>';
+  h += r.items.length ? r.items.map(function(x){
+    var st = ST[x.status] || [x.status, 'mid'];
+    return '<div class="card"><div class="top"><span class="name">' + esc(x.name) + ' · ' + esc(CREQ_T[x.type] || x.type) + '</span><span class="tag ' + st[1] + '">' + st[0] + '</span></div>' +
+      '<div class="meta"><span>' + esc(dstr(new Date(x.at).toISOString().slice(0, 10))) + '</span>' + (x.from ? '<span>من ' + esc(x.from) + ' إلى ' + esc(x.to) + '</span>' : '') + '</div>' +
+      (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') + (x.reply ? '<div class="sub"><b>الرد:</b> ' + esc(x.reply) + '</div>' : '') +
+      '<div id="rph_' + esc(x.id) + '"></div>' +
+      (own ? '<div class="row">' + (x.ph ? '<button class="btn" onclick="creqPhoto(\'' + escJ(x.id) + '\')">عرض الصورة</button>' : '') + '<button class="btn" onclick="creqSet(\'' + escJ(x.id) + '\',\'ok\')">موافقة</button><button class="btn" onclick="creqSet(\'' + escJ(x.id) + '\',\'no\')">رفض</button><button class="btn" onclick="creqSet(\'' + escJ(x.id) + '\',\'done\')">تم التنفيذ</button></div>' : '') + '</div>';
+  }).join('') : '<div class="empty">مفيش طلبات.</div>';
+  $('view').innerHTML = h;
+}
+function creqSet(id, st){ var rp = prompt(st === 'no' ? 'سبب الرفض (اختياري)' : 'رد للمندوب (اختياري)') || ''; srv('reqSet', [id, st, rp], function(){ rCreq(); }, function(e){ alert(eTxt(e)); }); }
+function creqPhoto(id){ var el = $('rph_' + id); if (!el) return; el.innerHTML = '<div class="sub">جاري التحميل...</div>'; srv('reqPhoto', [id], function(d){ el.innerHTML = '<img src="' + esc(d.img) + '" style="width:100%;max-width:420px;border-radius:12px;margin:6px 0" alt="">'; }, function(e){ el.innerHTML = '<div class="warn">' + esc(eTxt(e)) + '</div>'; }); }
 function rCacc(){
   $('sub').textContent = 'حسابات المناديب وطلبات السلف';
   if (!window.ME) { $('view').innerHTML = '<div class="warn">غير متاح لدورك.</div>'; return; }
