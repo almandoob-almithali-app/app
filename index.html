@@ -247,7 +247,7 @@ function srv0(fn, args, ok, bad){
 var SC = { mem: {}, fly: {} };
 var SCTTL = { getDashboard: 45e3, getPerfGrid: 60e3, getCouriers: 60e3, getFleet: 90e3, getDocuments: 60e3, getPayroll: 60e3, getTodayAlerts: 45e3, getQualitySheet: 120e3, getSupervisors: 300e3, hsList: 90e3, hsGet: 120e3, getCourierIds: 300e3, getMsgFacts: 60e3, getMonthContext: 120e3, getDailyReport: 60e3, getHunSummary: 120e3 };
 var SCPERSIST = { getCourierIds: 36e5, getSupervisors: 6e5 };
-var SCWRITE = /^(commit|save|erp(Save|Bulk|Del|VaultSave)|alertCfgSet|locRevoke|locSetRoles|asstAsk|hsPhoto|hsIngest|cNotice|auth|setCar(State|Field))/;
+var SCWRITE = /^(commit|save|erp(Save|Bulk|Del|VaultSave)|cprof(Save|Undo)|alertCfgSet|locRevoke|locSetRoles|asstAsk|hsPhoto|hsIngest|cNotice|auth|setCar(State|Field))/;
 function scClear(){ SC.mem = {}; try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('scp_') === 0) localStorage.removeItem(k); }); } catch (e) {} }
 function srv(fn, args, ok, bad){
   var ttl = SCTTL[fn];
@@ -1089,13 +1089,65 @@ function rCDetail(){
     (sup && c.sd && (c.sd.leave || c.sd.susp || c.sd.other) ? '<div class="card"><div class="meta"><span>أيام بحالة مسجلة: ' + [c.sd.leave ? 'إجازة ' + n(c.sd.leave) : '', c.sd.susp ? 'إيقاف ' + n(c.sd.susp) : '', c.sd.other ? 'ملاحظة ' + n(c.sd.other) : ''].filter(String).join('، ') + '</span></div></div>' : '') +
     (sup ? '' : '<div class="sec">المستندات</div>' +
     (c.docs.length ? c.docs.map(function(x){ return '<div class="dock ' + x.key + '"><div class="t"><span>' + esc(x.type) + '</span>' + dtag(x.key) + '</div><div class="d">ينتهي ' + esc(x.expiry) + ' · ' + ddays(x) + '</div></div>'; }).join('') : '<div class="empty">مفيش مستندات مسجلة</div>')) +
+    '<details class="sect" open><summary>بيانات الملف (محفوظة في التطبيق)</summary><div id="cf_prof"><div class="empty">جاري التحميل...</div></div></details>' +
     '<details class="sect" open><summary>الأداء والفئة</summary><div id="cf_perf"><div class="empty">جاري التحميل...</div></div></details>' +
 
     '<details class="sect" open><summary>المركبة وبطاقة الوقود والحساب البنكي</summary><div id="cf_car"></div></details>' +
     '<details class="sect" open><summary>أيام بحالة (إجازة / إيقاف / ملاحظة)</summary><div id="cf_st"></div></details>' +
     (sup ? '' : '<details class="sect"><summary>أرقام الأيام (تعديل يوم)</summary><div id="dayed"></div></details>');
-  if (!sup) loadDayEd(c.name); loadCF(c);
+  if (!sup) loadDayEd(c.name); loadCF(c); profLoad(c.name);
 }
+/* ---------- ملف المندوب: تعديلات محفوظة داخل التطبيق (v86) ---------- */
+var PF = { name: '', d: null, ed: null, pv: null, chg: null, busy: false };
+function pfTime(ms){ try { return new Date(ms).toLocaleString('ar-EG', { timeZone: 'Asia/Riyadh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+function profLoad(name){
+  PF.name = name; PF.ed = null; PF.pv = null; PF.chg = null;
+  srv('cprofGet', [name], function(d){ if (PF.name !== name) return; PF.d = d; profPaint(); }, function(e){ var x = $('cf_prof'); if (x && PF.name === name) x.innerHTML = '<div class="warn">' + esc(String(e && e.message ? e.message : e)) + '</div>'; });
+}
+function profPaint(){
+  var el = $('cf_prof'); if (!el || !PF.d) return; var d = PF.d, h = '<div class="card">';
+  d.fields.forEach(function(f, i){
+    var v = f.show === '' || f.show == null ? '<span class="miss2">ناقص</span>' : esc(f.show);
+    var tags = (f.edited ? ' <span class="tag mid">معدّل في التطبيق</span>' : '') + (f.diff ? ' <span class="tag mid">مختلف عن الشيت: ' + (f.showBase ? esc(f.showBase) : 'فاضي') + '</span>' : '');
+    h += '<div class="cfr"><span>' + esc(f.label) + '</span><b>' + v + tags + (f.editable ? ' <button class="btn" onclick="profEdit(' + i + ')">تعديل</button>' : '') + '</b></div>';
+  });
+  h += '<div class="sub">التعديلات دي محفوظة جوه التطبيق بس. مش بتغيّر الشيت ولا حساب المرتبات. «مختلف عن الشيت» يعني قيمة التطبيق غير قيمة الشيت. لو سيبت الخانة فاضية بترجع لقيمة الشيت.</div></div>';
+  if (PF.ed != null && d.fields[PF.ed]) {
+    var f = d.fields[PF.ed], inp;
+    if (f.type === 'enum') inp = '<select id="pf_v"><option value="">(قيمة الشيت)</option>' + f.opts.map(function(o){ return '<option' + (o === f.eff ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
+    else if (f.type === 'date') inp = '<input id="pf_v" type="date" value="' + esc(f.eff || '') + '">';
+    else inp = '<input id="pf_v" ' + (f.type === 'phone' || f.type === 'iqama' ? 'inputmode="numeric" dir="ltr" ' : '') + 'maxlength="' + (f.key === 'notes' ? 300 : 120) + '" value="' + esc(f.eff || '') + '">';
+    h += '<div class="card"><div style="font-weight:800;margin-bottom:6px">تعديل: ' + esc(f.label) + '</div>' + (f.risky ? '<div class="warn">حقل حساس: هيطلب تأكيدين.</div>' : '') + '<label>القيمة الجديدة</label>' + inp +
+      '<div id="pf_m"></div><div class="row"><button class="btn primary" onclick="profPrev()">معاينة قبل الحفظ</button><button class="btn" onclick="PF.ed=null;PF.pv=null;profPaint()">إلغاء</button></div></div>';
+  }
+  if (PF.pv) {
+    h += '<div class="card"><div style="font-weight:800;margin-bottom:6px">راجع قبل الحفظ</div>' + PF.pv.rows.map(function(r){
+      return '<div class="cfr"><span>' + esc(r.label) + '</span><b>' + (r.before === '' || r.before == null ? 'فاضي' : esc(r.before)) + ' ← ' + (r.after === '' || r.after == null ? 'فاضي' : esc(r.after)) + '</b></div>' + r.warn.map(function(w){ return '<div class="sub">' + esc(w) + '</div>'; }).join(''); }).join('') +
+      (PF.pv.needsDouble ? '<label style="display:block;margin:8px 0"><input type="checkbox" id="pf_c2"> أؤكد إن التعديل الحساس ده صحيح</label>' : '') +
+      '<div id="pf_m2"></div><div class="row"><button class="btn primary" onclick="profSave()"' + (PF.busy ? ' disabled' : '') + '>تأكيد الحفظ</button><button class="btn" onclick="PF.pv=null;profPaint()">رجوع</button></div></div>';
+  }
+  if (d.hist.length) {
+    h += '<details class="sect"><summary>سجل التعديلات (' + n(d.hist.length) + ')</summary><div class="card">' + d.hist.map(function(x){
+      return '<div class="cfr"><span>' + esc(x.kind === 'undo' ? 'تراجع' : 'تعديل') + ' · ' + esc(x.label) + ' · ' + esc(String(x.by || '').split('@')[0]) + ' · ' + esc(pfTime(x.at)) + (x.undone ? ' · (اتراجع عنه)' : '') + '</span><b>' + (x.from === '' ? 'فاضي' : esc(x.from)) + ' ← ' + (x.to === '' ? 'فاضي' : esc(x.to)) +
+        (x.canUndo ? ' <button class="btn" onclick="profUndo(\'' + esc(x.id) + '\')">تراجع</button>' : '') + '</b></div>'; }).join('') + '</div></details>';
+  }
+  el.innerHTML = h;
+}
+function profEdit(i){ PF.ed = i; PF.pv = null; profPaint(); var e = $('pf_v'); if (e && e.focus) e.focus(); }
+function profPrev(){
+  var f = PF.d.fields[PF.ed], v = $('pf_v').value; PF.chg = {}; PF.chg[f.key] = v;
+  srv('cprofPreview', [PF.name, PF.chg], function(r){ PF.pv = r; PF.ed = null; profPaint(); }, function(e){ var m = $('pf_m'); if (m) m.innerHTML = '<div class="warn">' + esc(String(e && e.message ? e.message : e)) + '</div>'; });
+}
+function profSave(){
+  if (PF.busy) return; var c2 = $('pf_c2'); if (PF.pv.needsDouble && !(c2 && c2.checked)) { var m0 = $('pf_m2'); if (m0) m0.innerHTML = '<div class="warn">علّم على خانة التأكيد الثاني الأول.</div>'; return; }
+  PF.busy = true; var name = PF.name;
+  srv('cprofSave', [name, PF.chg, true, !!(c2 && c2.checked)], function(){ PF.busy = false; profLoad(name); }, function(e){ PF.busy = false; profPaint(); var m = $('pf_m2'); if (m) m.innerHTML = '<div class="warn">' + esc(String(e && e.message ? e.message : e)) + '</div>'; });
+}
+function profUndo(id){
+  if (!confirm('تراجع عن التعديل ده؟ هترجع القيمة اللي قبله.')) return; var name = PF.name;
+  srv('cprofUndo', [name, id], function(){ profLoad(name); }, function(e){ alert(String(e && e.message ? e.message : e)); });
+}
+
 function cfRow(a, b){ return '<div class="cfr"><span>' + a + '</span><b>' + b + '</b></div>'; }
 function loadCF(c){
   srv('getCourierFile', [c.name], function(f){
