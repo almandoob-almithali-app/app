@@ -3938,8 +3938,8 @@ function ktImport(){
 function ktRender(){ var q = S.kt = S.kt || {}; var tab = q.tab || 'day'; var own = window.ME && ME.role === 'owner';
   $('sub').textContent = 'كيتا (غير مفعّلة حاليًا) — أداء وتصنيفات تقديرية';
   var b = function(k, l){ return '<button class="' + (tab === k ? 'on' : '') + '" onclick="S.kt.tab=\'' + k + '\';ktRender()">' + l + '</button>'; };
-  $('view').innerHTML = '<div class="filters">' + b('day', 'يومي') + b('mon', 'شهري') + (own ? b('imp', 'استيراد') : '') + b('sum', 'الجاهزية') + b('set', 'إعدادات الجاهزية') + '</div>' +
-    (tab === 'mon' ? ktMonthly() : tab === 'imp' ? ktImport() : tab === 'sum' ? ktSummary() : tab === 'set' ? ktSettings() : ktDaily());
+  $('view').innerHTML = '<div class="filters">' + b('day', 'يومي') + b('mon', 'شهري') + (own ? b('imp', 'استيراد') : '') + b('sum', 'الجاهزية') + b('ana', 'تحليل الأداء') + b('set', 'إعدادات الجاهزية') + '</div>' +
+    (tab === 'ana' ? kxView() : tab === 'mon' ? ktMonthly() : tab === 'imp' ? ktImport() : tab === 'sum' ? ktSummary() : tab === 'set' ? ktSettings() : ktDaily());
 }
 function rKeeta(){ S.kt = S.kt || {}; ktRender(); }
 function rRecon(){
@@ -6930,6 +6930,114 @@ function ccDraw(){
 function rEntryHub(){ var L = [['nday','تسجيل اليوم (كل المناديب)'],['ndaily','سجل الأداء اليومي'],['nadv','السلف'],['nded','الخصومات'],['nvio','المخالفات'],['ninc','الحوافز'],['nphone','خصم الجوال'],['ncmp','مقارنة بالشيت']];
   $('sub').textContent = 'إدخال البيانات (تشغيل موازي مع الشيت)';
   $('view').innerHTML = '<div class="warn">صفحات الإدخال بنسخة التطبيق، بتشتغل بالتوازي مع الشيت لحد ما يتحدد تاريخ إيقاف الشيت.</div><div class="card">' + L.map(function(x){ return '<div class="row" style="margin:6px 0"><button class="btn primary" style="width:100%" onclick="go(\'' + x[0] + '\')">' + x[1] + '</button></div>'; }).join('') + '</div>'; }
+</script>
+<script>
+/* ===== كيتا: تحليل الأداء (قراءة فقط، من بيانات كيتا اليومية المستوردة) ===== */
+var KX = { rows: null, err: '', load: 0, sub: 'ok', from: '', to: '', q: '', a: '', b: '' };
+function kxN(v){ var x = Number(v); return isFinite(x) ? x : 0; }
+function kxOrd(r, c){ return c.valid === 'acc' ? kxN(r.accepted) : kxN(r.delivered); }
+function kxDom(ds){ return parseInt(String(ds).slice(8, 10), 10) || 0; }
+function kxMand(ds, c){ var d = kxDom(ds); return (c.mand || []).some(function(m){ var f = parseInt(m[0], 10); if (!isFinite(f)) return false; var t = (m[1] === '' || m[1] == null) ? f : parseInt(m[1], 10); if (!isFinite(t)) t = f; return d >= f && d <= t; }); }
+function kxLoadRows(){
+  KX.from = ($('kx_f') || {}).value || KX.from; KX.to = ($('kx_t') || {}).value || KX.to; KX.load = 1; KX.err = ''; kxRender();
+  srv('keetaDaily', [KX.from, KX.to], function(d){ KX.load = 0; KX.rows = (d && d.rows) || []; kxRender(); }, function(e){ KX.load = 0; KX.err = String((e && e.message) || e); kxRender(); });
+}
+function kxCalc(rows, c){
+  var dates = {}, by = {};
+  rows.forEach(function(r){ dates[r.date] = 1; var b = by[r.id] = by[r.id] || { id: r.id, name: r.name || r.id, days: {}, del: 0, acc: 0, late: 0, vlate: 0, dsum: 0, dn: 0 };
+    b.days[r.date] = r; b.del += kxN(r.delivered); b.acc += kxN(r.accepted); b.late += kxN(r.late); b.vlate += kxN(r.veryLate); var dl = kxN(r.avgDur); if (dl) { b.dsum += dl * (kxN(r.delivered) || 1); b.dn += (kxN(r.delivered) || 1); } });
+  var dl = Object.keys(dates).sort(), last = dl[dl.length - 1] || '', lastDom = kxDom(last);
+  var list = Object.keys(by).map(function(k){ var b = by[k]; b.valid = 0; b.invalid = 0; b.absent = 0; b.mandWork = 0; b.mandAbs = 0; b.mandDays = 0; b.series = []; b.viol = 0; b.face = 0; b.shN = 0; b.shLow = 0;
+    dl.forEach(function(d){ var r = b.days[d], o = r ? kxOrd(r, c) : 0, m = kxMand(d, c); b.series.push(o); if (m) b.mandDays++;
+      if (o <= 0) { b.absent++; if (m) b.mandAbs++; } else { var need = m ? c.mandOrd : c.dayOrd; if (o >= need && kxShOk(r)) { b.valid++; if (m) b.mandWork++; } else b.invalid++; } });
+    dl.forEach(function(d){ var r = b.days[d]; if (!r) return; b.viol += kxN(r.viol); b.face += kxN(r.face); if (r.shifts !== undefined && r.shifts !== '' && r.shifts !== null) { b.shN++; if (kxN(r.shifts) < kxX().shMin) b.shLow++; } });
+    b.avg = b.dn ? b.dsum / b.dn : 0; b.comp = b.acc ? b.del / b.acc : 1;
+    var s = b.series, run = 0; for (var i = s.length - 1; i > 0; i--) { if (s[i] < s[i - 1]) run++; else break; } b.dropRun = run;
+    b.flags = []; if (lastDom >= c.hideMin && b.del < c.minOrd) b.flags.push('الطلبات أقل من ' + c.minOrd);
+    if (b.avg && b.avg > c.slow) b.flags.push('مدة التوصيل ' + b.avg.toFixed(1) + ' د'); if (b.del && b.vlate / b.del > c.vlate) b.flags.push('متأخرة جدًا'); else if (b.del && b.late / b.del > c.late) b.flags.push('متأخرة');
+    if (b.acc && b.comp < c.ach) b.flags.push('الإنجاز ' + (b.comp * 100).toFixed(0) + '٪'); if (b.absent + b.invalid > c.maxAbs) b.flags.push('غياب وأيام غير صالحة ' + (b.absent + b.invalid)); if (b.mandAbs > c.mandAbs) b.flags.push('غياب في الأيام الإلزامية');
+    var X = kxX(); if (b.viol >= X.violMax) b.flags.push('مخالفات ' + b.viol); if (b.face >= X.faceMax) b.flags.push('فشل فحص الوجه ' + b.face + ' مرة'); if (b.shLow) b.flags.push('ورديات أقل من ' + X.shMin + ' في ' + b.shLow + ' يوم');
+    if (b.dropRun >= c.decl) b.flags.push('تراجع ' + b.dropRun + ' أيام ورا بعض');
+    b.ok = (b.absent + b.invalid <= c.maxAbs) && (b.mandWork >= Math.min(c.mandReq, b.mandDays)) && (b.mandAbs <= c.mandAbs) && (lastDom < c.hideMin || b.del >= c.minOrd);
+    return b; });
+  return { dates: dl, last: last, lastDom: lastDom, list: list };
+}
+function kxMsg(b, c){ var t = 'السلام عليكم ' + b.name + '،\n'; t += 'متابعة أدائك لحد دلوقتي: تسليمات ' + b.del + '، أيام صالحة ' + b.valid + '، أيام غياب ' + b.absent + '.\n'; t += 'الملاحظات: ' + b.flags.join('، ') + '.\nمحتاجين تحسّن الفترة الجاية. لو في ظرف قولنا.'; return t; }
+function kxCopy(id){ var R = KX.calc; if (!R) return; var b = R.list.filter(function(x){ return x.id === id; })[0]; if (!b) return; var t = kxMsg(b, ktGet()); try { navigator.clipboard.writeText(t); alert('اتنسخت الرسالة. ابعتها بنفسك.'); } catch (e) { prompt('انسخ الرسالة', t); } }
+function kxExportCfg(){ var blob = new Blob([JSON.stringify({ ktCfg: ktGet() }, null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'keeta-settings.json'; a.click(); }
+function kxImportCfg(f){ if (!f) return; var rd = new FileReader(); rd.onload = function(){ try { var o = JSON.parse(String(rd.result)); if (!o.ktCfg || typeof o.ktCfg !== 'object') throw 1; var cur = ktGet(), n = {}; Object.keys(KT_DEF).forEach(function(k){ n[k] = (k in o.ktCfg) ? o.ktCfg[k] : cur[k]; }); localStorage.setItem('ktCfg', JSON.stringify(n)); alert('اتستعادت الإعدادات'); kxRender(); } catch (e) { alert('الملف مش ملف إعدادات صالح'); } }; rd.readAsText(f); }
+function kxTbl(head, rows){ return '<div class="gridw"><table class="pgrid"><thead><tr>' + head.map(function(h){ return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'; }
+function kxTd(a){ return '<tr>' + a.map(function(x){ return '<td>' + x + '</td>'; }).join('') + '</tr>'; }
+function kxTag(ok, y, n){ return '<span class="tag ' + (ok ? 'ok' : 'bad') + '">' + (ok ? y : n) + '</span>'; }
+function kxRender(){ if (S && S.kt) S.kt.tab = 'ana'; ktRender(); }
+function kxView(){
+  var c = ktGet(), h = '<div class="card"><div class="row"><label>من</label><input type="date" id="kx_f" value="' + esc(KX.from) + '"><label>إلى</label><input type="date" id="kx_t" value="' + esc(KX.to) + '"><button class="btn" onclick="kxLoadRows()">تحميل</button></div><div class="sub">تحليل من بيانات كيتا اليومية المستوردة. قراءة بس، ومفيش إرسال تلقائي ولا كتابة على الشيت. الحدود من «إعدادات الجاهزية» وهي تقديرية.</div></div>';
+  if (KX.err) h += '<div class="warn">' + esc(KX.err) + '</div>';
+  if (KX.load) return h + '<div class="empty">جاري التحميل...</div>';
+  if (!KX.rows) return h + kxCfgCard() + '<div class="empty">اختار الفترة واضغط تحميل.</div>';
+  if (!KX.rows.length) return h + kxCfgCard() + '<div class="empty">مفيش بيانات مستوردة للفترة دي. كيتا غير مفعّلة حاليًا.</div>';
+  var R = KX.calc = kxCalc(kxMerge(KX.rows), c), L = R.list, okN = L.filter(function(b){ return b.ok; }).length, fl = L.filter(function(b){ return b.flags.length; });
+  h += '<div class="kpis">' + ktCard('أيام في الفترة', R.dates.length) + ktCard('مناديب', L.length) + ktCard('مستوفين الشروط لحد اليوم', okN) + ktCard('محتاجين متابعة', fl.length) + '</div>';
+  var tabs = [['ok', 'الصلاحية'], ['fu', 'يحتاج متابعة'], ['rk', 'الترتيب والتراجع'], ['cm', 'مقارنة يومين'], ['lk', 'بحث مندوب'], ['ex', 'مخالفات وورديات'], ['st', 'نسخ الإعدادات']];
+  h += '<div class="filters">' + tabs.map(function(t){ return '<button class="' + (KX.sub === t[0] ? 'on' : '') + '" onclick="KX.sub=\'' + t[0] + '\';kxRender()">' + t[1] + '</button>'; }).join('') + '</div>';
+  if (KX.sub === 'ok') {
+    h += '<div class="note">اليوم الصالح = طلبات ' + c.dayOrd + ' في اليوم العادي و' + c.mandOrd + ' في اليوم الإلزامي (' + (c.valid === 'acc' ? 'مقبولة' : 'تسليمات') + '). عدد الورديات بيدخل الحساب بس للأيام اللي اتسجل فيها (تبويب «مخالفات وورديات»). الحكم نهائي آخر الشهر بس، وده «لحد ' + esc(R.last) + '».</div>';
+    h += kxTbl(['#', 'المندوب', 'تسليمات', 'أيام صالحة', 'غير صالحة', 'غياب', 'إلزامي اشتغلها', 'غياب إلزامي', 'الحالة لحد اليوم'], L.slice().sort(function(a, b){ return (a.ok - b.ok) || (b.absent - a.absent); }).map(function(b, i){ return kxTd([i + 1, esc(b.name), b.del, b.valid, b.invalid, b.absent, b.mandWork + '/' + b.mandDays, b.mandAbs, kxTag(b.ok, 'مستوفي', 'مخالف')]); }));
+  } else if (KX.sub === 'fu') {
+    h += fl.length ? kxTbl(['المندوب', 'السبب', 'رسالة'], fl.map(function(b){ return kxTd([esc(b.name), esc(b.flags.join('، ')), '<button class="btn" onclick="kxCopy(\'' + esc(String(b.id)).replace(/'/g, '') + '\')">نسخ الرسالة</button>']); })) : '<div class="empty">مفيش مناديب تحت الحدود.</div>';
+  } else if (KX.sub === 'rk') {
+    var act = L.filter(function(b){ return b.del > 0; }).sort(function(a, b){ return b.del - a.del; }), rowf = function(b, i){ return kxTd([i + 1, esc(b.name), b.del, b.avg ? b.avg.toFixed(1) : '-', b.dropRun >= c.decl ? '<span class="tag bad">تراجع ' + b.dropRun + ' أيام</span>' : '-']); };
+    h += '<div class="card"><b>أفضل 10</b></div>' + kxTbl(['#', 'المندوب', 'تسليمات', 'مدة (د)', 'التراجع'], act.slice(0, 10).map(rowf)) + '<div class="card"><b>أضعف 10</b></div>' + kxTbl(['#', 'المندوب', 'تسليمات', 'مدة (د)', 'التراجع'], act.slice(-10).reverse().map(rowf));
+    var dr = L.filter(function(b){ return b.dropRun >= c.decl; });
+    h += '<div class="card"><b>تسليماتهم بتقل يوم ورا يوم (' + c.decl + ' أيام أو أكتر): ' + dr.length + '</b>' + (dr.length ? '<div class="sub">' + dr.map(function(b){ return esc(b.name); }).join('، ') + '</div>' : '') + '</div>';
+  } else if (KX.sub === 'cm') {
+    var d = R.dates, a = KX.a || d[d.length - 1], bb = KX.b || d[d.length - 2] || d[0], sel = function(id, v){ return '<select id="' + id + '" onchange="KX.a=$(\'kx_a\').value;KX.b=$(\'kx_b\').value;kxRender()">' + d.map(function(x){ return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'; };
+    h += '<div class="card"><div class="row"><label>يوم</label>' + sel('kx_a', a) + '<label>مقارنة بـ</label>' + sel('kx_b', bb) + '</div></div>';
+    var gv = function(b, day){ var r = b.days[day]; return r ? kxOrd(r, c) : 0; };
+    h += kxTbl(['المندوب', a, bb, 'الفرق'], L.map(function(b){ var x = gv(b, a), y = gv(b, bb); return { b: b, x: x, y: y, df: x - y }; }).sort(function(p, q){ return p.df - q.df; }).map(function(o){ return kxTd([esc(o.b.name), o.x, o.y, '<span class="tag ' + (o.df < 0 ? 'bad' : o.df > 0 ? 'ok' : 'mid') + '">' + (o.df > 0 ? '+' : '') + o.df + '</span>']); }));
+  } else if (KX.sub === 'lk') {
+    h += '<div class="card"><label>اسم أو معرّف المندوب</label><input id="kx_q" value="' + esc(KX.q) + '" oninput="KX.q=this.value" onchange="kxRender()"></div>';
+    var qn = String(KX.q || '').trim(), m = qn ? L.filter(function(b){ return String(b.name).indexOf(qn) >= 0 || String(b.id) === qn; }) : [];
+    h += m.length ? m.slice(0, 3).map(function(b){ return '<div class="card"><b>' + esc(b.name) + '</b> <small>' + esc(String(b.id)) + '</small><div class="sub">تسليمات ' + b.del + ' · صالحة ' + b.valid + ' · غياب ' + b.absent + (b.flags.length ? ' · ' + esc(b.flags.join('، ')) : '') + '</div>' + kxTbl(['اليوم', 'الطلبات', 'إلزامي'], R.dates.map(function(d, i){ return kxTd([d, b.series[i], kxMand(d, c) ? 'نعم' : '-']); })) + '</div>'; }).join('') : '<div class="empty">' + (qn ? 'مفيش مندوب بالاسم ده.' : 'اكتب اسم أو معرّف.') + '</div>';
+  } else if (KX.sub === 'ex') h += kxExView(R);
+  else h += kxCfgCard();
+  return h;
+}
+function kxCfgCard(){ return '<div class="card"><b>نسخ احتياطي للإعدادات</b><div class="sub">الإعدادات محفوظة على الجهاز بس. صدّرها لملف، وارجع استوردها لو غيّرت الجهاز.</div><button class="btn" onclick="kxExportCfg()">تصدير الإعدادات</button> <label class="btn">استعادة من ملف<input type="file" accept=".json" style="display:none" onchange="kxImportCfg(this.files[0])"></label></div>'; }
+
+/* ===== بيانات إضافية يدوية: ورديات، مخالفات، فحص الوجه (تتخزن على الجهاز، وممكن استيراد ملف) ===== */
+var KXD = { shMin: 3, violMax: 1, faceMax: 1 };
+function kxX(){ var o = {}; try { o = JSON.parse(localStorage.getItem('kxCfg') || '{}') || {}; } catch (e) {} return { shMin: kxN(o.shMin) || KXD.shMin, violMax: kxN(o.violMax) || KXD.violMax, faceMax: kxN(o.faceMax) || KXD.faceMax }; }
+function kxXSet(k, v){ var o = {}; try { o = JSON.parse(localStorage.getItem('kxCfg') || '{}') || {}; } catch (e) {} o[k] = Math.max(1, Math.round(kxN(v))); localStorage.setItem('kxCfg', JSON.stringify(o)); kxRender(); }
+function kxShOk(r){ return !(r && r.shifts !== undefined && r.shifts !== '' && r.shifts !== null) || kxN(r.shifts) >= kxX().shMin; }
+function kxEx(){ try { return JSON.parse(localStorage.getItem('kxExtra') || '{}') || {}; } catch (e) { return {}; } }
+function kxMerge(rows){ var E = kxEx(); return (rows || []).map(function(r){ var e = E[r.date + '|' + r.id]; if (!e) return r; var o = {}; Object.keys(r).forEach(function(k){ o[k] = r[k]; }); if (e.sh !== undefined && e.sh !== '') o.shifts = e.sh; o.viol = kxN(e.v); o.face = kxN(e.f); o.note = e.n || ''; return o; }); }
+function kxExSave(day){ var E = kxEx(), n = 0; (KX.rows || []).forEach(function(r, i){ if (r.date !== day) return; var k = r.date + '|' + r.id, g = function(p){ var el = document.getElementById('kxe_' + p + '_' + i); return el ? el.value : ''; }, sh = g('s'), v = g('v'), f = g('f'), nt = g('n');
+    if (sh === '' && !kxN(v) && !kxN(f) && !nt) { delete E[k]; return; } E[k] = { sh: sh === '' ? '' : Math.max(0, Math.round(kxN(sh))), v: Math.max(0, Math.round(kxN(v))), f: Math.max(0, Math.round(kxN(f))), n: String(nt).slice(0, 120) }; n++; });
+  localStorage.setItem('kxExtra', JSON.stringify(E)); alert('اتحفظ لـ ' + n + ' مندوب على الجهاز ده'); kxRender(); }
+function kxCsvCell(x){ x = String(x == null ? '' : x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+function kxCsvDl(name, txt){ var blob = new Blob(['\ufeff' + txt], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+function kxExTpl(){ kxCsvDl('keeta-extra-template.csv', 'date,id,shifts,violations,face_fail,note\n2026-12-01,ID1,3,0,0,\n'); }
+function kxExOut(){ var E = kxEx(), t = 'date,id,shifts,violations,face_fail,note\n'; Object.keys(E).sort().forEach(function(k){ var p = k.split('|'), e = E[k]; t += [p[0], p.slice(1).join('|'), e.sh, e.v, e.f, e.n].map(kxCsvCell).join(',') + '\n'; }); kxCsvDl('keeta-extra.csv', t); }
+function kxCsvParse(t){ var rows = [], row = [], c = '', q = false; t = t.replace(/^\ufeff/, ''); for (var i = 0; i < t.length; i++) { var ch = t[i]; if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; } else if (ch === '"') q = true; else if (ch === ',') { row.push(c); c = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(c); c = ''; if (row.length > 1 || row[0] !== '') rows.push(row); row = []; } else c += ch; } if (c !== '' || row.length) { row.push(c); rows.push(row); } return rows; }
+function kxExIn(f){ if (!f) return; var rd = new FileReader(); rd.onload = function(){ try { var T = kxCsvParse(String(rd.result)), H = T[0].map(function(x){ return String(x).trim().toLowerCase(); }), ix = function(n){ return H.indexOf(n); };
+    if (ix('date') < 0 || ix('id') < 0) throw new Error('لازم عمودين date و id'); var E = kxEx(), ok = 0, bad = 0;
+    T.slice(1).forEach(function(r){ var d = String(r[ix('date')] || '').trim(), id = String(r[ix('id')] || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !id) { bad++; return; }
+      var gv = function(n){ var j = ix(n); return j < 0 ? '' : String(r[j] == null ? '' : r[j]).trim(); }, num = function(x){ var v = Number(x); return isFinite(v) && v >= 0 ? Math.round(v) : 0; }, sh = gv('shifts');
+      E[d + '|' + id] = { sh: sh === '' ? '' : num(sh), v: num(gv('violations')), f: num(gv('face_fail')), n: gv('note').slice(0, 120) }; ok++; });
+    localStorage.setItem('kxExtra', JSON.stringify(E)); alert('اتستورد ' + ok + ' صف' + (bad ? ' وتجاهلت ' + bad + ' صف ناقص أو تاريخه غلط' : '')); kxRender(); } catch (e) { alert('الملف مش بالشكل المطلوب: ' + (e && e.message || e)); } }; rd.readAsText(f); }
+function kxExClear(){ if (confirm('تمسح كل المخالفات والورديات المسجلة على الجهاز ده؟')) { localStorage.removeItem('kxExtra'); kxRender(); } }
+function kxExView(R){
+  var X = kxX(), days = R.dates, d = KX.exd && days.indexOf(KX.exd) >= 0 ? KX.exd : days[days.length - 1], E = kxEx(), cnt = Object.keys(E).length;
+  var h = '<div class="note">كيتا مش بتبعت عدد الورديات ولا المخالفات ولا فحص الوجه في الملف المستورد، فبتتسجل هنا يدوي (أو من ملف CSV) وبتدخل في الصلاحية ويحتاج متابعة. الخانات اختيارية: اللي مش مسجل مش بيتحسب. محفوظة على الجهاز ده بس، فاعمل تصدير بعد التسجيل.</div>';
+  h += '<div class="card"><b>الحدود</b><div class="row"><label>أقل ورديات لليوم الصالح</label><input type="number" min="1" value="' + X.shMin + '" onchange="kxXSet(\'shMin\',this.value)"><label>مخالفات للمتابعة</label><input type="number" min="1" value="' + X.violMax + '" onchange="kxXSet(\'violMax\',this.value)"><label>فشل فحص وجه للمتابعة</label><input type="number" min="1" value="' + X.faceMax + '" onchange="kxXSet(\'faceMax\',this.value)"></div><div class="sub">أرقام تقديرية تتعدل، مش حقائق.</div></div>';
+  h += '<div class="card"><div class="row"><label>اليوم</label><select id="kx_exd" onchange="KX.exd=this.value;kxRender()">' + days.map(function(x){ return '<option' + (x === d ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select><button class="btn" onclick="kxExSave(\'' + d + '\')">حفظ اليوم</button></div></div>';
+  var rr = [], seen = {}; (KX.rows || []).forEach(function(r, i){ if (r.date !== d) return; var e = E[r.date + '|' + r.id] || {}, inp = function(p, v, w){ return '<input id="kxe_' + p + '_' + i + '" ' + (p === 'n' ? 'style="width:' + w + 'px" value="' + esc(String(v || '')) : 'type="number" min="0" style="width:60px" value="' + esc(String(v === undefined ? '' : v))) + '">'; };
+    rr.push(kxTd([esc(r.name || r.id), kxN(r.delivered), inp('s', e.sh), inp('v', e.v || ''), inp('f', e.f || ''), inp('n', e.n, 140)])); });
+  h += rr.length ? kxTbl(['المندوب', 'تسليمات', 'ورديات', 'مخالفات', 'فشل فحص الوجه', 'ملاحظة'], rr) : '<div class="empty">مفيش بيانات لليوم ده.</div>';
+  h += '<div class="card"><b>ملف CSV (اختياري)</b><div class="sub">الأعمدة بالإنجليزي في أول سطر: date بصيغة 2026-12-01، id معرّف المندوب زي ما هو في كيتا، وبعدهم اختياريين shifts و violations و face_fail و note. الصف الموجود بيتحدّث. عدد المسجل حاليًا: ' + cnt + '.</div><button class="btn" onclick="kxExTpl()">تنزيل نموذج</button> <label class="btn">استيراد ملف<input type="file" accept=".csv" style="display:none" onchange="kxExIn(this.files[0])"></label> <button class="btn" onclick="kxExOut()">تصدير المسجل</button> <button class="btn" onclick="kxExClear()">مسح المسجل</button></div>';
+  return h;
+}
 </script>
 </body>
 </html>
