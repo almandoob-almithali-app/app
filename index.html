@@ -294,12 +294,12 @@ function supSignFill(){
   }, function(e){ el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; });
 }
 function supSignDo(){ srv('signOffSet', [], function(){ supSignFill(); }, function(e){ var el = $('supsign'); if (el) el.innerHTML = '<div class="err">' + esc(e && e.message ? e.message : e) + '</div>'; }); }
-var SUP_HIDE_ = {}; ['creq','xl','noon','segq','fu','srep','fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
+var SUP_HIDE_ = {}; ['creq','xl','ppv','noon','segq','fu','srep','fleet','report','upload','stmt','recon','hs','nday','ndaily','nadv','nded','nvio','ninc','nphone','ncmp','pay','dedfc','fin','inv','invlog','invarc','month','ccost','entryhub','empcost','vexp','costctr','assets','sand','perms','cars','carasg','rent','vault','hrrec','subs','ximp','xord','cocour','cacc','docs','alerts'].forEach(function(k){ SUP_HIDE_[k] = 1; });
 function isSup(){ return !!(window.ME && ME.role === 'supervisor'); }
 var NAV = [['الرئيسية',[['home','لوحة المالك'],['dash','الرئيسية'],['glance','اليوم في نظرة'],['asst','اطلب من المساعد'],['talerts','تنبيهات اليوم']]],
   ['التشغيل',[['fu','المتابعة (يومي/أسبوعي/شهري)'],['srep','تقارير الشيت (مخالفات وتأخير)'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات'],['att','الحضور والانصراف'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['sups','رسائل المشرفين'],['entryhub','إدخال البيانات (تشغيل موازي)'],['nday','إدخال: تسجيل اليوم (كل المناديب)'],['ndaily','إدخال: سجل الأداء اليومي'],['nadv','إدخال: السلف'],['nded','إدخال: الخصومات'],['nvio','إدخال: المخالفات'],['ninc','إدخال: الحوافز'],['nphone','إدخال: خصم الجوال'],['ncmp','إدخال: مقارنة بالشيت']]],
   ['المناديب',[['couriers','ملف المندوب'],['fleet','الأسطول'],['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['subs','المندوب البديل والعمولة'],['cocour','مناديب الشركات'],['cacc','حسابات المناديب والسلف'],['creq','طلبات المناديب وشرائح الحوافز'],['hrrec','سجلات الموارد البشرية'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['docs','المستندات'],['qual','الجودة']]],
-  ['المالية',[['pay','المرتبات'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['xl','السلف والديون والغرامات'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['noon','فواتير نون'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل'],['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند']]],
+  ['المالية',[['pay','المرتبات'],['ppv','معاينة الأساس المتناسب'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['xl','السلف والديون والغرامات'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['noon','فواتير نون'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل'],['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند']]],
   ['المنصات',[['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا'],['ximp','استيراد جاهز / تو يو'],['segq','شرائح الجودة'],['xord','بيانات المنصات المستوردة'],['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الإعدادات',[['perms','صلاحيات الأقسام']]]];
 function navToggle(){ var b = document.body.classList; if (window.innerWidth < 900) b.toggle('nav-open'); else b.toggle('nav-collapsed'); }
@@ -345,6 +345,7 @@ function show(){
   if (S.tab === 'goal') return pgNeed(rGoal);
   if (S.tab === 'ccost') return ccLoad();
   if (S.tab === 'xl') return xlLoad();
+  if (S.tab === 'ppv') return ppvLoad();
   if (S.tab === 'entryhub') return rEntryHub();
   if (S.tab === 'dedfc') return pgNeed(rDedFc);
   if (S.tab === 'qual') return loadQual();
@@ -7113,6 +7114,29 @@ function xlSave(){
   srv('xlAdd', [[{ type: t, date: d, pid: pid, name: nm, val: v, note: o }], true], function(){ xlLoad(); }, function(e){ alert('ما اتحفظش: ' + String((e && e.message) || e)); });
 }
 function xlCancel(id){ if (!confirm('تلغي السجل ' + id + '؟ هيفضل ظاهر كـ «ملغي».')) return; srv('xlCancel', [id, true], function(){ xlLoad(); }, function(e){ alert('ما اتلغاش: ' + String((e && e.message) || e)); }); }
+
+/* ===== معاينة الأساس المتناسب: قراءة فقط. للمالك والمدير. مبدئي ومش داخل في الرواتب. ===== */
+var PPV = { d: null, err: '', cut: '' };
+function ppvLoad(){
+  if (!kxCanX()) { $('sub').textContent = 'معاينة الأساس المتناسب'; $('view').innerHTML = '<div class="empty">للمالك والمدير فقط.</div>'; return; }
+  $('sub').textContent = 'معاينة الأساس المتناسب · مبدئي'; $('view').innerHTML = '<div class="empty">جاري التحميل...</div>';
+  srv('xlPayPreview', PPV.cut ? [PPV.cut] : [], function(d){ PPV.d = d; PPV.err = ''; if (!PPV.cut) PPV.cut = d.cut; ppvPaint(); }, function(e){ PPV.err = String((e && e.message) || e); ppvPaint(); });
+}
+function ppvGo(){ PPV.cut = $('ppv_cut').value; ppvLoad(); }
+function ppvPaint(){
+  var d = PPV.d, h = '<div class="note">معاينة للقراءة بس. الأرقام مبدئية لحد اعتماد الكشف، ومش داخلة في الرواتب ولا بتغيّر أي حاجة في الشيت. الأساس والتارجت متناسبين على ٢٨ يوم من أول يوم فيه طلبات لحد تاريخ القطع (بحد أقصى ٢٨). التسوية = (الطلبات − التارجت المتناسب) × سعر الطلب.</div>';
+  if (PPV.err) h += '<div class="warn">' + esc(PPV.err) + '</div>';
+  if (d) {
+    h += '<div class="card"><div class="row"><label>تاريخ القطع</label><input type="date" id="ppv_cut" value="' + esc(PPV.cut || d.cut) + '"><button class="btn" onclick="ppvGo()">احسب</button></div><div class="sub">آخر يوم فيه بيانات: ' + esc(d.last) + '</div></div>';
+    var t = d.tot || {};
+    h += '<div class="card"><b>الإجمالي (' + d.ok + ' من ' + d.n + ' مندوب محسوبين)</b><div class="row"><span>الأساس: ' + xlFmt(t.base) + '</span><span>التسوية: ' + xlFmt(t.adj) + '</span><span>الصافي: ' + xlFmt(t.net) + '</span><span>الطلبات: ' + xlFmt(t.orders) + '</span></div></div>';
+    var rows = (d.rows || []).map(function(r){ var ok = r.state === 'ok'; return kxTd([esc(r.name), esc(r.nat), ok ? xlFmt(r.full) : '-', esc(r.firstDay || '-'), r.days, xlFmt(r.orders), ok ? xlFmt(r.target) : '-', ok ? xlFmt(r.base) : '-', ok ? xlFmt(r.adj) : '-', ok ? '<b>' + xlFmt(r.net) + '</b>' : '<span class="warn">' + esc(r.state) + '</span>']); });
+    h += kxTbl(['المندوب', 'الجنسية', 'الراتب الكامل', 'أول يوم', 'الأيام', 'الطلبات', 'التارجت المتناسب', 'الأساس المتناسب', 'التسوية', 'الصافي'], rows);
+    if (d.note) h += '<div class="sub">' + esc(d.note) + '</div>';
+  }
+  $('view').innerHTML = h;
+}
+
 </script>
 </body>
 </html>
