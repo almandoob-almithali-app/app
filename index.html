@@ -2433,7 +2433,7 @@ function parseStatement(sheets){ // sheets: { name: rows[][] }
   var sm = { co: null, cars: 0, carsRent: 0, dmg: 0, dmgN: 0 };
   if (cn && sheets[cn].length > 1) { var ch = sheets[cn][0], cv = sheets[cn][1], K = function(re){ for (var j = 0; j < ch.length; j++) if (re.test(String(ch[j]).trim())) return stmtNum(cv[j]); return null; };
     sm.co = { excl: K(/^amount excl/i), vat: K(/^vat$/i), incl: K(/^amount incl/i), car: K(/^car deduction/i), tga: K(/^tga deduction/i), card: K(/driver card/i), growth: K(/growth/i), ded: K(/^total deduction/i), bal: K(/^rider balance/i), net: K(/^net/i) }; }
-  var ln = Object.keys(sheets).filter(function(k){ return /cars.*lease/i.test(k); })[0], dn = Object.keys(sheets).filter(function(k){ return /cars.*damage/i.test(k); })[0];
+  var ln = Object.keys(sheets).filter(function(k){ return /cars.*lease|details\s*rent/i.test(k); })[0], dn = Object.keys(sheets).filter(function(k){ return /cars.*damage|details\s*damage/i.test(k); })[0];
   if (ln) { var lr = sheets[ln]; for (var a1 = 1; a1 < lr.length; a1++) { if (!String(lr[a1][2] || '').trim()) continue; sm.cars++; sm.carsRent += stmtNum(lr[a1][lr[a1].length - 1]) || 0; } }
   if (dn) { var dr = sheets[dn], dh = dr[0] || [], di = -1; for (var a2 = 0; a2 < dh.length; a2++) if (/amount\s*\(incl/i.test(String(dh[a2]))) di = a2; for (var a3 = 1; a3 < dr.length; a3++) { if (!String(dr[a3][2] || '').trim()) continue; sm.dmgN++; sm.dmg += di >= 0 ? (stmtNum(dr[a3][di]) || 0) : 0; } }
   out.sum = sm; out.balTot = out.riders.reduce(function(t, x){ return t + (x.bal || 0); }, 0);
