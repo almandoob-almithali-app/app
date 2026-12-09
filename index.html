@@ -1913,9 +1913,10 @@ function slipCalc(r, d, x){
   var rate = d.set.rate || 0, diff = r.diff || 0, f = function(v){ return Number(v) || 0; };
   var excess = diff > 0 ? diff * rate : 0, short = diff < 0 ? -diff * rate : 0;
   if (r.after != null && r.base != null) { var eff = r.after - r.base; excess = eff > 0 ? eff : 0; short = eff < 0 ? -eff : 0; }
-  var gross = (r.base || 0) + excess + (r.inc || 0);
-  var ded = short + f(x.rej) + f(x.wallet) + f(x.inc_days) + (r.adv || 0) + (r.vio || 0) + f(x.cat) * (r.orders || 0) + (r.phone || 0) + (r.ded || 0);
-  return { excess: excess, short: short, gross: gross, ded: ded, net: gross - ded };
+  var inet = (r.net != null && r.after != null) ? r.net - (r.after + (r.inc || 0) - (r.adv || 0) - (r.ded || 0) - (r.vio || 0) - (r.phone || 0)) : 0; if (Math.abs(inet) < 0.005) inet = 0;
+  var gross = (r.base || 0) + excess + (r.inc || 0) + (inet > 0 ? inet : 0);
+  var ded = (inet < 0 ? -inet : 0) + short + f(x.rej) + f(x.wallet) + f(x.inc_days) + (r.adv || 0) + (r.vio || 0) + f(x.cat) * (r.orders || 0) + (r.phone || 0) + (r.ded || 0);
+  return { excess: excess, short: short, inet: inet, gross: gross, ded: ded, net: gross - ded };
 }
 function rSlip(){
   var d = S.pay, i = S.paysel, r = d.rows[i], x = pxGet(i), prov = d.periodEnd && d.today < d.periodEnd, c = slipCalc(r, d, x);
@@ -1929,10 +1930,10 @@ function rSlip(){
     '<tr><th>الجنسية</th><td>' + esc(r.nat) + '</td><th>الطلبات المكتملة</th><td>' + n(r.orders) + '</td></tr>' +
     '<tr><th>التارجت (طلب)</th><td>' + n(d.set.target) + '</td><th>فرق الطلبات</th><td>' + diffTxt + '</td></tr></table>' +
     '<h3>المستحقات</h3><table><tr><th>البند</th><th>المبلغ (ر.س)</th></tr>' +
-    '<tr><td>المرتب الأساسي</td><td>' + m(r.base) + '</td></tr><tr><td>زيادة التارجت (' + n(d.set.rate) + ' ر.س × الطلبات الزائدة)</td><td>' + m(c.excess) + '</td></tr><tr><td>الحوافز</td><td>' + m(r.inc) + '</td></tr>' +
+    '<tr><td>المرتب الأساسي</td><td>' + m(r.base) + '</td></tr><tr><td>زيادة التارجت (' + n(d.set.rate) + ' ر.س × الطلبات الزائدة)</td><td>' + m(c.excess) + '</td></tr><tr><td>الحوافز</td><td>' + m(r.inc) + '</td></tr><tr><td>بدل النت</td><td>' + m(c.inet > 0 ? c.inet : 0) + '</td></tr>' +
     '<tr><th>إجمالي المستحقات</th><th>' + money(c.gross) + '</th></tr></table>' +
     '<h3>الخصومات</h3><table><tr><th>البند</th><th>المبلغ (ر.س)</th></tr>' +
-    [['نقص التارجت (' + n(d.set.rate) + ' ر.س × الطلبات الناقصة)', c.short], ['خصم الطلبات المرفوضة', +x.rej, 1], ['خصم المحفظة', +x.wallet, 1], ['خصم الأيام غير المكتملة', +x['inc_days'], 1], ['السلف', r.adv], ['المخالفات', r.vio], ['خصم الفئة (' + (+x.cat ? n(+x.cat, 2) + ' ر.س × ' + n(r.orders) + ' طلب' : 'غير محدد') + ')', (+x.cat || 0) * (r.orders || 0), 1], ['سلفة الهاتف', r.phone], ['خصومات أخرى', r.ded]].map(function(l){ return '<tr><td>' + l[0] + '</td><td>' + (l[2] && !l[1] ? '<span style="color:#b3261e;font-weight:700">لم يُدخل بعد</span>' : m(l[1])) + '</td></tr>'; }).join('') +
+    [['نقص التارجت (' + n(d.set.rate) + ' ر.س × الطلبات الناقصة)', c.short], ['تحمل النت', c.inet < 0 ? -c.inet : 0], ['خصم الطلبات المرفوضة', +x.rej, 1], ['خصم المحفظة', +x.wallet, 1], ['خصم الأيام غير المكتملة', +x['inc_days'], 1], ['السلف', r.adv], ['المخالفات', r.vio], ['خصم الفئة (' + (+x.cat ? n(+x.cat, 2) + ' ر.س × ' + n(r.orders) + ' طلب' : 'غير محدد') + ')', (+x.cat || 0) * (r.orders || 0), 1], ['سلفة الهاتف', r.phone], ['خصومات أخرى', r.ded]].map(function(l){ return '<tr><td>' + l[0] + '</td><td>' + (l[2] && !l[1] ? '<span style="color:#b3261e;font-weight:700">لم يُدخل بعد</span>' : m(l[1])) + '</td></tr>'; }).join('') +
     '<tr><th>إجمالي الخصومات</th><th>' + money(c.ded) + '</th></tr></table>' +
     '<table style="margin-top:8px"><tr><td class="' + (c.net < 0 ? 'al' : 'g') + '" style="font-size:16px">صافي المرتب المستحق (ريال)' + (payFinalGet(d.period) ? ' — معتمد ✓' : ' — مبدئي، لم تكتمل الخصومات') + '</td><td class="' + (c.net < 0 ? 'al' : 'g') + '" style="font-size:18px">' + (c.net < 0 ? '−' : '') + money(Math.abs(c.net)) + '</td></tr></table>' +
     (r.note ? '<div style="margin-top:5px">' + esc(r.note) + '</div>' : '') +
@@ -1945,27 +1946,28 @@ function rSlip(){
 
 /* ---------- مرتبات نوفمبر (طريقة سعيد) - قراءة بس ---------- */
 function pmDate(v){ if (v == null || v === '') return ''; if (typeof v === 'number' && v > 30000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10); var m = String(v).match(/(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : ''; }
-function pmSt(){ S.pm = S.pm || { files: [], dues: null, mode: '28', mend: '', t470: {}, msg: '' }; return S.pm; }
+function pmSt(){ S.pm = S.pm || { files: [], dues: null, mode: '28', mend: '', t470: {}, msg: '', view: 'full' }; return S.pm; }
 function pmPick(files){
-  var P = pmSt(); P.files = []; P.dues = null; loading();
-  var list = [].slice.call(files), chain = Promise.resolve();
+  var P = pmSt(); loading();
+  var nf = [], list = [].slice.call(files), chain = Promise.resolve();
   list.forEach(function(f){ chain = chain.then(function(){ return new Promise(function(res){
-    var rd = new FileReader(); rd.onerror = function(){ P.files.push({ ok: false, err: 'مقدرتش أقرا الملف' }); res(); };
+    var rd = new FileReader(); rd.onerror = function(){ nf.push({ ok: false, err: 'مقدرتش أقرا الملف' }); res(); };
     rd.onload = function(){ ensureXlsx().then(function(){
       var wb = window.XLSX.read(new Uint8Array(rd.result), { type: 'array' }), sh = {};
       wb.SheetNames.forEach(function(sn){ sh[sn] = window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' }); });
-      P.files.push(parseStatement(sh)); res();
-    }).catch(function(){ P.files.push({ ok: false, err: 'مكتبة القراءة ما اشتغلتش' }); res(); }); };
+      pmRoute(sh, nf); res();
+    }).catch(function(){ nf.push({ ok: false, err: 'مكتبة القراءة ما اشتغلتش' }); res(); }); };
     rd.readAsArrayBuffer(f); }); }); });
-  chain.then(function(){ pmFinish(); });
+  chain.then(function(){ if (nf.length) { P.files = nf; P.dues = null; } if (P.files.length) pmFinish(); else rPm(); });
 }
-function pmFinish(){
-  var P = pmSt(), ids = []; P.files.forEach(function(f){ if (f.ok) f.riders.forEach(function(r){ ids.push(r.id); }); });
-  if (!ids.length) return rPm();
-  srv('matchRiders', [ids], function(m){
-    P.files.forEach(function(f){ if (f.ok) f.riders.forEach(function(r){ r.name = m[r.id] || ''; r.fname = (m.__former && m.__former[r.id]) || ''; }); });
-    srv('getPayroll', [], function(d){ P.dues = d; rPm(); }, function(){ P.dues = null; P.msg = 'مقدرتش أقرا كشف المستحقات'; rPm(); });
-  }, function(){ rPm(); });
+function pmRoute(sh, nf){
+  var P = pmSt();
+  if (sh['ملخص الفواتير'] && sh['المناديب']) { P.inv = sh; return; }
+  if (sh['مرتبات المناديب'] && sh['التحليل الشهري']) {
+    var m = {}; Object.keys(sh).forEach(function(k){ if (k === 'مرتبات المناديب' || k === 'التحليل الشهري') return; sh[k].forEach(function(r){ if (r[0] === 'رقم الإقامة' && r[2] === 'اليوزر' && r[1]) m[String(r[3])] = String(r[1]); }); });
+    P.iqx = m; return;
+  }
+  nf.push(parseStatement(sh));
 }
 function pmCalc(){
   var P = pmSt(), d = P.dues, set = (d && d.set) || { arab: 2500, asian: 2200, target: 500, rate: 5 }, out = [], ends = {};
@@ -1976,14 +1978,15 @@ function pmCalc(){
     var o = { fi: fi, id: r.id, name: r.name, fname: r.fname, orders: r.orders || 0, f: f };
     var di = r.name ? nmFind(dl, r.name) : -1, dr = di >= 0 ? dl[di] : null; if (dr) used[di] = 1;
     o.dr = dr; o.cat = r.orders ? (r.seg || 0) / r.orders : 0; o.start = pmDate(r.start); o.seg = r.segL || '';
-    if (!r.name) { o.exit = true; o.net = 0; o.income = (r.basic || 0) + (r.dist || 0) + (r.seg || 0); o.wallet = r.bal || 0; out.push(o); return; }
+    o.days = r.days; o.quest = r.quest || 0; o.price = Math.round(o.cat * 100) / 100; o.isNew = !!(o.start && o.start.slice(0, 7) === mm.slice(0, 7));
+    if (!r.name) { o.exit = true; o.net = 0; o.income = (r.basic || 0) + (r.dist || 0) + (r.seg || 0); o.wallet = r.bal || 0; o.baseFull = set.arab; o.base = set.arab; o.target = set.target; o.ratio = 1; o.adj = (o.orders - o.target) * set.rate; o.inet = 0; o.catDed = 0; o.rej = 0; o.incDays = 0; o.adv = 0; o.vio = 0; o.inc = 0; o.ded = 0; o.gross = o.base + o.adj; o.dedTot = o.wallet; out.push(o); return; }
     var asian = dr && dr.nat === 'آسيوي';
     o.baseFull = asian ? set.asian : set.arab; o.nat = dr ? dr.nat : '';
     var ratio = 1;
     if (P.mode === '28' && o.start && o.start.slice(0, 7) === mm.slice(0, 7) && r.days != null) ratio = Math.min(1, r.days / 28);
     o.ratio = ratio; o.base = o.baseFull * ratio;
     o.t470 = !!P.t470[r.id]; o.target = (o.t470 ? 470 : set.target) * ratio;
-    o.adj = Math.round((o.orders - o.target) * set.rate * 100) / 100;
+    o.adj = (o.orders - o.target) * set.rate;
     o.inet = r.active === false ? 0 : 115;
     o.catDed = r.orders && o.cat < 2 ? (2 - o.cat) * o.orders : 0;
     o.wallet = r.bal || 0; o.rej = -(r.decl || 0) + 0; o.incDays = -(r.missed || 0) + 0; if (!o.rej) o.rej = 0; if (!o.incDays) o.incDays = 0;
@@ -1997,18 +2000,127 @@ function pmCalc(){
 }
 function pmSet(k, v){ pmSt()[k] = v; rPm(); }
 function pmT(id, v){ pmSt().t470[id] = !!v; rPm(); }
+
+function pmIq(o){
+  var d = (S.docs && S.docs.docs) || [], by = {}, list = [];
+  d.forEach(function(x){ if (!x.iqama || String(x.owner).indexOf('(مركبة)') === 0) return; if (!by[x.owner]) { by[x.owner] = String(x.iqama); list.push({ name: x.owner, iq: String(x.iqama) }); } });
+  var nm = o.name || o.fname || ''; if (!nm) { var P0 = pmSt(); return (P0.iqx && P0.iqx[String(o.id)]) || ''; }
+  var i = nmFind(list, nm); if (i >= 0) return list[i].iq; var P = pmSt(); return (P.iqx && P.iqx[String(o.id)]) || '';
+}
+function pmNotes(o, P){
+  var a = [];
+  if (o.exit) return 'غير نشط (ساعات العمل) - ' + n(o.days == null ? 0 : o.days) + ' يوم عمل | متوقف - صافي صفر (محفظته تُحصَّل منه خارج المسير)';
+  if (o.nat === 'آسيوي') a.push('آسيوي - أساسي ' + o.baseFull);
+  if (o.isNew) a.push('مندوب جديد - بدأ ' + o.start);
+  if (o.incDays) a.push('خصم أيام غير مكتملة ' + Math.round(o.incDays) + ' ريال');
+  if (o.dr && o.dr.phone) a.push('السلف تشمل سلفة هاتف ' + o.dr.phone);
+  if (o.quest) a.push('Quest خارج الفاتورة: ' + o.quest + ' ريال');
+  return a.join(' | ');
+}
+function pmNav(v){
+  var tabs = [['full', 'جدول المرتبات الكامل'], ['an', 'التحليل الشهري'], ['inv', 'تفاصيل الفواتير'], ['invs', 'ملخص الفواتير'], ['car', 'السيارات والخصومات'], ['short', 'مقارنة بالشيت']];
+  return '<div class="row noprint">' + tabs.map(function(t){ return '<button class="btn' + (v === t[0] ? ' primary' : '') + '" onclick="pmSet(\'view\',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
+}
+function pmFull(rows, P){
+  var set = (P.dues && P.dues.set) || { arab: 2500, asian: 2200, target: 500, rate: 5 };
+  var f = function(v){ return v == null ? '' : money(Math.round(v * 100) / 100); }, f2 = function(v){ return v == null ? '' : String(Math.round(v * 100) / 100); };
+  var H = ['م', 'الاسم', 'اليوزر', 'الطلبات المكتملة', 'الفئة', 'التارجت', 'فرق الطلبات', 'زيادة / خصم التارجت', 'المرتب الأساسي', 'خصم الطلبات المرفوضة', 'خصم المحفظة', 'خصم الأيام غير المكتملة', 'السلف', 'المخالفات', 'سعر الفئة (ريال/طلب)', 'خصم الفئة', 'الصافي', 'التوقيع', 'بدل النت', 'ملاحظات', 'أيام العمل', 'نسبة التناسب'];
+  var T = { orders: 0, diff: 0, adj: 0, base: 0, rej: 0, wallet: 0, incDays: 0, adv: 0, vio: 0, catDed: 0, net: 0, inet: 0 };
+  var body = rows.map(function(o, i){
+    var diff = o.orders - o.target; T.orders += o.orders; T.diff += diff; T.adj += o.adj; T.base += o.base; T.rej += o.rej; T.wallet += o.wallet; T.incDays += o.incDays; T.adv += o.adv || 0; T.vio += o.vio || 0; T.catDed += o.catDed; T.net += o.net; T.inet += o.inet;
+    var nm = o.exit ? (o.fname || ('مندوب ' + o.id)) : o.name;
+    return '<tr' + (o.exit ? ' style="opacity:.75;background:#f7f7f8"' : '') + '><td>' + n(i + 1) + '</td><td style="text-align:right;white-space:nowrap"><a href="#" onclick="pmSet(\'sel\',\'' + esc(o.id) + '\');return false"><b>' + esc(nm) + '</b></a></td><td>' + esc(o.id) + '</td><td>' + n(o.orders) + '</td><td>' + esc(o.seg) + '</td><td>' + f2(o.target) + '</td><td>' + f2(diff) + '</td><td>' + f2(o.adj) + '</td><td>' + f2(o.base) + '</td><td>' + f2(o.rej) + '</td><td>' + f2(o.wallet) + '</td><td>' + f2(o.incDays) + '</td><td>' + f2(o.adv || 0) + '</td><td>' + f2(o.vio || 0) + '</td><td>' + f2(o.price) + '</td><td>' + f2(o.catDed) + '</td><td class="hl"><b>' + f2(o.net) + '</b></td><td></td><td>' + f2(o.inet) + '</td><td style="text-align:right;min-width:260px;font-size:12px">' + esc(pmNotes(o, P)) + '</td><td>' + n(o.days == null ? '' : o.days) + '</td><td>' + f2(Math.round(o.ratio * 100) / 100) + '</td></tr>';
+  }).join('');
+  var tr = '<tr style="font-weight:800;background:#eef0f2"><td></td><td style="text-align:right">الإجمالي</td><td></td><td>' + n(T.orders) + '</td><td></td><td></td><td>' + f2(T.diff) + '</td><td>' + f2(T.adj) + '</td><td>' + f2(T.base) + '</td><td>' + f2(T.rej) + '</td><td>' + f2(T.wallet) + '</td><td>' + f2(T.incDays) + '</td><td>' + f2(T.adv) + '</td><td>' + f2(T.vio) + '</td><td></td><td>' + f2(T.catDed) + '</td><td class="hl">' + f2(T.net) + '</td><td></td><td>' + f2(T.inet) + '</td><td></td><td></td><td></td></tr>';
+  var s = '<div class="card"><div class="sec" style="margin-top:0">مرتبات المناديب - نوفمبر 2026 (بنفس تخطيط ملف سعيد)</div><div class="cfr"><span>التارجت العام (طلب)</span><b>' + n(set.target) + '</b></div><div class="cfr"><span>المرتب الأساسي - العربي (ريال)</span><b>' + n(set.arab) + '</b></div><div class="cfr"><span>المرتب الأساسي - الآسيوي (ريال)</span><b>' + n(set.asian) + '</b></div><div class="cfr"><span>قيمة فرق التارجت لكل طلب (ريال)</span><b>' + n(set.rate) + '</b></div><div class="cfr"><span>بدل النت لكل مندوب (ريال)</span><b>115</b></div><div class="cfr"><span>حد سعر الفئة (ريال/طلب) - الفرق عنه يُخصم</span><b>2</b></div><div class="cfr"><span>أيام العمل للتناسب</span><b>28</b></div></div>' +
+    '<div style="overflow:auto"><table><tr>' + H.map(function(x){ return '<th>' + x + '</th>'; }).join('') + '</tr>' + body + tr + '</table></div>' +
+    '<div class="sub">الصافي = المرتب الأساسي + بدل النت ± (فرق الطلبات × 5) - المرفوضة - المحفظة - الأيام غير المكتملة - السلف - المخالفات - خصم الفئة | خصم الفئة = (2 ريال - سعر الفئة) × الطلبات لمن سعر فئته أقل من 2 | الفئة = شريحة الفاتورة (A/B/C/D/E/F).</div>' +
+    '<div class="sub">التارجت 500 طلب لكل المناديب. المرتب الأساسي والتارجت يُحسبان بالتناسب للمناديب الجدد (بدأوا في نوفمبر) فقط = أيام العمل الفعلية ÷ 28 (بحد أقصى 1)، وبدل النت كامل. بدل النت 115 ريال لكل مندوب نشط. السلف والمخالفات من تبويب المعاملات المالية عن الفترة 2026-11-01 حتى 2026-12-09 (سلفة الهاتف ضمن السلف). المتوقفون صافيهم صفر. عرض فقط: مفيش كتابة في الشيت.</div>';
+  return s;
+}
 function pmSlip(o){
   var P = pmSt(), f = function(v){ return v ? money(Math.round(v * 100) / 100) : '0'; }, diff = o.orders - o.target, ex = o.adj > 0 ? o.adj : 0, sh = o.adj < 0 ? -o.adj : 0, oth = o.ded || 0, mon = 'نوفمبر 2026';
   $('view').innerHTML = '<div class="row"><button class="btn back noprint" onclick="pmSet(\'sel\',null)">رجوع</button><button class="btn primary noprint" onclick="window.print()">طباعة / حفظ PDF</button></div><div class="paper"><div style="text-align:center"><h2>مسير راتب مندوب</h2><div style="font-size:13px">عن شهر ' + mon + ' · عرض مبدئي</div></div>' +
-    '<table style="margin-top:8px"><tr><th>الاسم</th><td colspan="3">' + esc(o.name) + '</td></tr><tr><th>اليوزر</th><td>' + esc(o.id) + '</td><th>الفئة</th><td>' + esc(o.seg) + '</td></tr><tr><th>الطلبات المكتملة</th><td>' + n(o.orders) + '</td><th>التارجت</th><td>' + money(Math.round(o.target * 100) / 100) + (o.ratio < 1 ? ' (بالتناسب ' + n(Math.round(o.ratio * 100)) + '٪)' : '') + '</td></tr><tr><th>فرق الطلبات</th><td colspan="3">' + (diff >= 0 ? '+' : '−') + money(Math.round(Math.abs(diff) * 100) / 100) + '</td></tr></table>' +
+    '<table style="margin-top:8px"><tr><th>الاسم</th><td colspan="3">' + esc(o.exit ? (o.fname || ('مندوب ' + o.id)) : o.name) + '</td></tr><tr><th>رقم الإقامة</th><td>' + esc(pmIq(o) || '') + '</td><th>اليوزر</th><td>' + esc(o.id) + '</td></tr><tr><th>الفئة</th><td>' + esc(o.seg) + '</td><th>الطلبات المكتملة</th><td>' + n(o.orders) + '</td></tr><tr><th>التارجت</th><td>' + money(Math.round(o.target * 100) / 100) + (o.ratio < 1 ? ' (بالتناسب ' + n(Math.round(o.ratio * 100)) + '٪)' : '') + '</td><th>فرق الطلبات</th><td>' + (diff >= 0 ? '+' : '−') + money(Math.round(Math.abs(diff) * 100) / 100) + '</td></tr></table>' +
     '<h3>المستحقات</h3><table><tr><th>البند</th><th>المبلغ (ر.س)</th></tr><tr><td>المرتب الأساسي' + (o.ratio < 1 ? ' (بالتناسب)' : '') + '</td><td>' + f(o.base) + '</td></tr><tr><td>زيادة التارجت (5 ريال × الطلبات الزائدة)</td><td>' + f(ex) + '</td></tr><tr><td>بدل النت</td><td>' + f(o.inet) + '</td></tr>' + (o.inc ? '<tr><td>الحوافز</td><td>' + f(o.inc) + '</td></tr>' : '') + '<tr><th>إجمالي المستحقات</th><th>' + f(o.gross - o.adj + ex) + '</th></tr></table>' +
     '<h3>الخصومات</h3><table><tr><th>البند</th><th>المبلغ (ر.س)</th></tr><tr><td>نقص التارجت (5 ريال × الطلبات الناقصة)</td><td>' + f(sh) + '</td></tr><tr><td>خصم الطلبات المرفوضة</td><td>' + f(o.rej) + '</td></tr><tr><td>خصم المحفظة</td><td>' + f(o.wallet) + '</td></tr><tr><td>خصم الأيام غير المكتملة</td><td>' + f(o.incDays) + '</td></tr><tr><td>السلف</td><td>' + f(o.adv) + '</td></tr><tr><td>المخالفات</td><td>' + f(o.vio) + '</td></tr><tr><td>خصم الفئة</td><td>' + f(o.catDed) + '</td></tr>' + (oth ? '<tr><td>خصومات أخرى</td><td>' + f(oth) + '</td></tr>' : '') + '<tr><th>إجمالي الخصومات</th><th>' + f(o.dedTot + sh) + '</th></tr></table>' +
     '<table style="margin-top:8px"><tr><td class="' + (o.net < 0 ? 'al' : 'g') + '" style="font-size:16px">صافي المرتب المستحق (ريال) · مبدئي</td><td class="' + (o.net < 0 ? 'al' : 'g') + '" style="font-size:18px">' + (o.net < 0 ? '−' : '') + money(Math.round(Math.abs(o.net) * 100) / 100) + '</td></tr></table>' +
-    '<p style="margin-top:14px;font-size:13px">أقر أنا المذكور أعلاه باستلام صافي مرتبي عن شهر ' + mon + ' كاملاً، وأنه لا مطالبات لي بعد ذلك.</p><div class="sign"><span>توقيع المندوب: ....................</span><span>توقيع الإدارة / الاعتماد: ....................</span></div><div style="margin-top:14px;font-size:13px">التاريخ: ....... / ....... / 2026</div></div>';
+    (o.exit ? '<div style="margin-top:8px;font-weight:700;text-align:center">مندوب متوقف - صافي المرتب صفر</div>' : '') + '<p style="margin-top:14px;font-size:13px">أقر أنا المذكور أعلاه باستلام صافي مرتبي عن شهر ' + mon + ' كاملاً، وأنه لا مطالبات لي بعد ذلك.</p><div class="sign"><span>توقيع المندوب: ....................</span><span>توقيع الإدارة / الاعتماد: ....................</span></div><div style="margin-top:14px;font-size:13px">التاريخ: ....... / ....... / 2026</div></div>';
 }
+function pmR2(v){ return Math.round(v * 100) / 100; }
+function pmV(v){ return typeof v === 'number' ? String(pmR2(v)) : esc(v == null ? '' : String(v)); }
+function pmGrid(rows, opt){
+  opt = opt || {};
+  var w = 0; rows.forEach(function(r){ for (var c = r.length - 1; c >= 0; c--) { if (r[c] !== '' && r[c] != null) { if (c + 1 > w) w = c + 1; break; } } });
+  var h = '', first = true;
+  rows.forEach(function(r, ri){
+    var cells = r.slice(0, w), empty = cells.every(function(x){ return x === '' || x == null; });
+    if (empty) { h += '<tr><td colspan="' + w + '" style="border:0;height:6px"></td></tr>'; return; }
+    var nn = cells.filter(function(x){ return x !== '' && x != null; }).length;
+    if (nn === 1 && cells[0] !== '' && typeof cells[0] === 'string' && w > 2) { h += '<tr><td colspan="' + w + '" style="text-align:right;font-weight:700;background:#f4f6f8;border:0">' + esc(cells[0]) + '</td></tr>'; return; }
+    var isH = opt.hdr && opt.hdr.indexOf(ri) >= 0, tot = String(cells[0] || cells[1] || cells[2] || '').indexOf('إجمالي') >= 0 || String(cells[2] || '').indexOf('إجمالي') >= 0;
+    var pct = opt.pct && String(cells[0]).indexOf(opt.pct) >= 0;
+    h += '<tr' + (tot ? ' style="font-weight:800;background:#eef0f2"' : '') + '>' + cells.map(function(x){ var t = isH ? 'th' : 'td'; return '<' + t + '>' + (pct && typeof x === 'number' ? (Math.round(x * 1000) / 10) + '%' : pmV(x)) + '</' + t + '>'; }).join('') + '</tr>';
+  });
+  return '<div style="overflow:auto"><table>' + h + '</table></div>';
+}
+function pmInvPage(view, rows, P){
+  var inv = P.inv, up = '<div class="card"><div class="sec" style="margin-top:0">ارفع ملف تحليل الفواتير (xlsx) اللي سعيد بعته</div><div class="sub">الصفحة دي بتقرا بيانات الفاتورة (إيراد كل مندوب، الملخص، الأضرار) من الملف وتعرضها بنفس تخطيطه، وبتطابقها مع المرتبات. عرض فقط، مفيش كتابة في الشيت. نفس زرار الرفع فوق (ينفع ترفع الكشوف والملف مع بعض).</div></div>';
+  if (!inv) return up;
+  var ex = '', title = function(t){ return '<div class="card"><div class="sec" style="margin-top:0">' + t + '</div></div>'; };
+  if (view === 'invs') return title('ملخص الفواتير الثلاث - نوفمبر 2026') + pmGrid(inv['ملخص الفواتير'].slice(2), { hdr: [0], pct: 'كنسبة' });
+  if (view === 'car') return title('الأضرار وخصم السيارات - نوفمبر 2026') + pmGrid(inv['السيارات والخصومات'].slice(2), { hdr: [2] });
+  var ir = inv['المناديب'], chk = [], byId = {}; rows.forEach(function(o){ byId[String(o.id)] = o; });
+  if (view === 'inv') {
+    ir.forEach(function(r){ var id = String(r[1]); if (/^\d{7}$/.test(id)) { var o = byId[id]; if (!o) chk.push(id + ': مش موجود في المرتبات'); else { if (Math.round(o.orders) !== Math.round(+r[4])) chk.push(id + ': الطلبات ' + r[4] + ' في الفاتورة و' + o.orders + ' في المرتبات'); if (Math.abs((o.wallet || 0) - (+r[19] || 0)) > 0.011) chk.push(id + ': المحفظة ' + r[19] + ' في الفاتورة و' + o.wallet + ' في المرتبات'); } } });
+    return title('تحليل المناديب - فواتير نوفمبر 2026') + '<div class="sub">مطابقة الفاتورة مع المرتبات (الطلبات والمحفظة لكل مندوب): ' + (chk.length ? '<b style="color:#c0392b">' + chk.length + ' فرق: ' + esc(chk.join(' | ')) + '</b>' : '<b style="color:#1e8449">مفيش فروق</b>') + '</div>' + pmGrid(ir.slice(3), { hdr: [0] });
+  }
+  return pmAn(rows, P, ir);
+}
+function pmAn(rows, P, ir){
+  var A = P.an = P.an || { rent: 1350, vat: 1, fuel: 1350, house: 200, res: 1300, staff: 300 };
+  var set = (P.dues && P.dues.set) || { arab: 2500, asian: 2200, target: 500, rate: 5 }, tg = set.rate, inet = 115;
+  var C10 = A.rent / (1 + 0.15 * A.vat) + (+A.fuel) + (+A.house) + (+A.res) + (+A.staff);
+  var byId = {}; rows.forEach(function(o){ byId[String(o.id)] = o; });
+  var L = []; ir.forEach(function(r){ var id = String(r[1]); if (/^\d{7}$/.test(id) && byId[id]) L.push({ id: id, o: byId[id], rev: +r[16] || 0, ct: String(r[0]) }); });
+  var T = { E: 0, F: 0, H: 0, I: 0, J: 0, K: 0, L: 0, M: 0, N: 0 }, lossB = 0, lossA = 0, prof = 0, loss = 0, baseS = 0, tgS = 0, ct = {};
+  var body = L.map(function(x, i){
+    var o = x.o, E = o.orders, F = x.rev, H = o.base + o.adj + o.inet - o.rej - o.incDays, I = o.catDed, J = H - I;
+    var S = o.exit ? Math.min(1, (o.days || 0) / 30) : (o.isNew && o.start ? Math.max(0, Math.min(1, (+(P.mend || '2026-11-30').slice(8, 10) - (+o.start.slice(8, 10)) + 1) / 30)) : 1);
+    S = Math.round(S * 10000) / 10000; var K = C10 * S, Lc = J + K, M = F - H - K, N = F - Lc, ratio = F ? N / F : 0;
+    var rv = E ? (F + o.rej + o.incDays) / E + I / E : 0, P_ = (E && rv > tg) ? (K + o.base - tg * o.target) / (rv - tg) : null;
+    T.E += E; T.F += F; T.H += H; T.I += I; T.J += J; T.K += K; T.L += Lc; T.M += M; T.N += N; baseS += o.base; tgS += o.target;
+    if (M < 0) lossB++; if (N < 0) { lossA++; loss++; } else prof++;
+    var c = ct[x.ct] = ct[x.ct] || { E: 0, F: 0, J: 0, K: 0, N: 0 }; c.E += E; c.F += F; c.J += J; c.K += K; c.N += N;
+    var nm = o.exit ? (o.fname || ('مندوب ' + o.id)) : o.name;
+    return '<tr><td>' + (i + 1) + '</td><td style="text-align:right">' + esc(nm) + '</td><td>' + x.id + '</td><td>' + esc(o.seg || '') + '</td><td>' + E + '</td><td>' + pmR2(F) + '</td><td>' + pmR2(E ? F / E : 0) + '</td><td>' + pmR2(H) + '</td><td>' + pmR2(I) + '</td><td>' + pmR2(J) + '</td><td>' + pmR2(K) + '</td><td>' + pmR2(Lc) + '</td><td>' + pmR2(M) + '</td><td class="hl"><b>' + pmR2(N) + '</b></td><td>' + (Math.round(ratio * 1000) / 10) + '%</td><td>' + (P_ == null ? 'لا يتحقق' : pmR2(P_)) + '</td><td>' + (P_ == null ? '-' : pmR2(E - P_)) + '</td><td style="color:' + (N >= 0 ? '#1e8449' : '#c0392b') + '">' + (N >= 0 ? 'ربح' : 'خسارة') + '</td><td>' + (Math.round(S * 10000) / 10000) + '</td><td>' + esc(x.ct) + '</td></tr>';
+  }).join('');
+  var H = ['م', 'الاسم', 'اليوزر', 'الفئة', 'الطلبات', 'إيراد الفاتورة (قبل الضريبة)', 'إيراد / طلب', 'الراتب قبل خصم الفئة*', 'خصم الفئة', 'الراتب بعد خصم الفئة', 'التكاليف الثابتة', 'إجمالي التكلفة', 'الصافي قبل خصم الفئة', 'الصافي بعد خصم الفئة (ربح / خسارة)', 'هامش الربح %', 'نقطة التعادل (طلب)', 'الفرق عن التعادل (طلب)', 'الحالة', 'نسبة الشهر للتكاليف الثابتة', 'العقد'];
+  var tot = '<tr style="font-weight:800;background:#eef0f2"><td></td><td style="text-align:right">الإجمالي</td><td></td><td></td><td>' + T.E + '</td><td>' + pmR2(T.F) + '</td><td>' + pmR2(T.F / T.E) + '</td><td>' + pmR2(T.H) + '</td><td>' + pmR2(T.I) + '</td><td>' + pmR2(T.J) + '</td><td>' + pmR2(T.K) + '</td><td>' + pmR2(T.L) + '</td><td>' + pmR2(T.M) + '</td><td class="hl">' + pmR2(T.N) + '</td><td>' + (Math.round(T.N / T.F * 1000) / 10) + '%</td><td></td><td></td><td>' + prof + ' ربح / ' + loss + ' خسارة</td><td></td><td></td></tr>';
+  var inp = function(k, lbl){ return '<div class="cfr"><span>' + lbl + '</span><input type="number" value="' + A[k] + '" style="width:90px" onchange="pmAset(\'' + k + '\',this.value)"></div>'; };
+  var h = '<div class="card"><div class="sec" style="margin-top:0">التحليل الشهري للمشروع - نوفمبر 2026 (ربح / خسارة لكل يوزر بعد خصم الفئة)</div><div class="sub">الإيراد قبل ضريبة القيمة المضافة، وإيجار السيارة بدون الضريبة (1350 ÷ 1.15) لأن الضريبة مستردة. التكاليف الثابتة للمناديب الجدد والمتوقفين بالتناسب مع أيام العمل (÷30). الخانات قابلة للتعديل للعرض فقط.</div>' +
+    inp('rent', 'إيجار السيارة شامل الضريبة (لكل مندوب / شهر)') + inp('vat', 'ضريبة الإيجار قابلة للاسترداد؟ (1 = نعم، 0 = لا)') + inp('fuel', 'البنزين (شهرياً)') + inp('house', 'السكن (شهرياً)') + inp('res', 'الإقامة والسعودة (شهرياً)') + inp('staff', 'مصاريف رواتب الموظفين (شهرياً)') +
+    '<div class="cfr"><span>إجمالي التكاليف الثابتة لكل مندوب (شهر كامل)</span><b>' + pmR2(C10) + '</b></div></div>' +
+    '<div style="overflow:auto"><table><tr>' + H.map(function(x){ return '<th>' + x + '</th>'; }).join('') + '</tr>' + body + tot + '</table></div>' +
+    '<div class="sub">* الراتب = الأساسي ± فرق التارجت + بدل النت - خصم المرفوضة - خصم الأيام غير المكتملة. المحفظة والسلف والمخالفات لا تدخل في التكلفة لأنها تُستردّ من المندوب. خصم الفئة يقلّل تكلفة الراتب.</div>';
+  var cs = Object.keys(ct).map(function(k){ var c = ct[k]; return '<tr><td style="text-align:right">' + esc(k) + '</td><td>' + c.E + '</td><td>' + pmR2(c.F) + '</td><td>' + pmR2(c.J) + '</td><td>' + pmR2(c.K) + '</td><td>' + pmR2(c.N) + '</td></tr>'; }).join('');
+  h += '<div class="card"><div class="sec" style="margin-top:0">الربح حسب العقد (بعد خصم الفئة)</div><div style="overflow:auto"><table><tr><th>العقد</th><th>الطلبات</th><th>الإيراد</th><th>الراتب بعد الخصم</th><th>التكاليف الثابتة</th><th>الصافي</th></tr>' + cs + '</table></div></div>';
+  var tga = 0; try { var cr = P.inv['السيارات والخصومات']; cr.forEach(function(r){ if (String(r[2]).indexOf('مخالفات TGA') >= 0) tga = +r[3] || 0; }); } catch (e) {}
+  var vio = (P.dues && rows.reduce(function(s, o){ return s + (o.vio || 0); }, 0)) || 0, tgaNet = Math.max(tga - vio, 0);
+  var rej = rows.reduce(function(s, o){ return s + o.rej; }, 0), inc = rows.reduce(function(s, o){ return s + o.incDays; }, 0), nR = L.length;
+  var D65 = (T.F + rej + inc) / T.E, D66 = T.I / T.E, D67 = D65 + D66 - tg, D69 = (T.K + baseS + nR * inet - tg * tgS) / nR, D70 = D69 * nR / D67;
+  var cf = function(a, b, cls){ return '<div class="cfr"><span>' + a + '</span><b' + (cls ? ' class="hl"' : '') + '>' + b + '</b></div>'; };
+  h += '<div class="card"><div class="sec" style="margin-top:0">أثر خصم الفئة على المشروع</div>' + cf('صافي الربح قبل خصم الفئة', pmR2(T.M)) + cf('إجمالي خصم الفئة (توفير في تكلفة الرواتب)', pmR2(T.I)) + cf('صافي الربح بعد خصم الفئة', pmR2(T.N)) + cf('هامش الربح بعد الخصم', (Math.round(T.N / T.F * 1000) / 10) + '%') + cf('عدد المناديب الخاسرين قبل الخصم', lossB) + cf('عدد المناديب الخاسرين بعد الخصم', lossA) + '</div>';
+  h += '<div class="card"><div class="sec" style="margin-top:0">بنود على مستوى الفاتورة (غير موزعة على المناديب)</div>' + cf('خصم مخالفات TGA من فواتير نوفمبر', pmR2(tga)) + cf('المخالفات المحمّلة على المناديب (عمود المخالفات)', pmR2(vio)) + cf('مخالفات TGA غير المستردة', pmR2(tgaNet)) + cf('صافي ربح المشروع بعد مخالفات TGA غير المستردة', pmR2(T.N - tgaNet)) + '<div class="sub">ملاحظة: خصم السيارات 12,520 ريال في فاتورة Badr Mohsen (أضرار شهر أكتوبر) غير محسوب هنا ويلزم تحديد مصدره، وتكلفة الإيجار تُحسب كتكلفة ثابتة لكل مندوب.</div></div>';
+  h += '<div class="card"><div class="sec" style="margin-top:0">نقطة التعادل للمشروع (بعد خصم الفئة)</div>' + cf('متوسط إيراد الطلب (بعد استبعاد الخصومات المحمّلة على المناديب)', pmR2(D65)) + cf('متوسط خصم الفئة لكل طلب (ريال)', pmR2(D66)) + cf('هامش الطلب بعد تكلفة المندوب (إيراد + خصم الفئة - فرق التارجت)', pmR2(D67)) + cf('عدد المناديب', nR) + cf('تكلفة ثابتة لكل مندوب (ثابتة بالتناسب + أساسي - فرق×تارجت)', pmR2(D69)) + cf('نقطة التعادل للمشروع (طلب / شهر)', pmR2(D70)) + cf('نقطة التعادل لكل مندوب (طلب / شهر)', pmR2(D70 / nR)) + cf('الطلبات الفعلية للمشروع', T.E) + cf('هامش الأمان (الفعلي ÷ التعادل - 1)', (Math.round((T.E / D70 - 1) * 1000) / 10) + '%') + '</div>';
+  var sens = [200, 300, 400, 450, 500, 550, 600, 650, 700].map(function(q){ var rv = q * D65, sal = set.arab + inet + tg * (q - set.target) - D66 * q; return '<tr><td>' + q + '</td><td>' + pmR2(rv) + '</td><td>' + pmR2(sal) + '</td><td>' + pmR2(C10) + '</td><td>' + pmR2(rv - sal - C10) + '</td></tr>'; }).join('');
+  h += '<div class="card"><div class="sec" style="margin-top:0">حساسية الربح حسب طلبات المندوب (شهر كامل، بمتوسط الإيراد وخصم الفئة الفعليين)</div><div style="overflow:auto"><table><tr><th>طلبات المندوب / شهر</th><th>الإيراد</th><th>الراتب بعد خصم الفئة</th><th>التكاليف الثابتة</th><th>الصافي لكل مندوب</th></tr>' + sens + '</table></div></div>';
+  return h;
+}
+function pmAset(k, v){ pmSt().an[k] = +v; rPm(); }
 function rPm(){
   var P = pmSt();
-  if (P.sel && P.files.length) { var so = pmCalc().filter(function(x){ return x.id === P.sel && !x.exit; })[0]; if (so) return pmSlip(so); }
+  if (P.sel && P.files.length) { var so = pmCalc().filter(function(x){ return x.id === P.sel; })[0]; if (so) return pmSlip(so); }
   $('sub').textContent = 'مرتبات نوفمبر بطريقة سعيد (عرض ومقارنة فقط، مفيش كتابة في الشيت ولا في المرتبات)';
   if (!(window.ME && ME.role === 'owner')) { $('view').innerHTML = '<div class="warn">الشاشة دي للمالك بس.</div>'; return; }
   var h = '<div class="warn">ارفع كشوف هنقر الشهرية (xlsx) لنوفمبر. الصفحة بتحسب الصافي بطريقة ملف مرتبات سعيد: الأساسي + (الطلبات − التارجت) × 5 + بدل نت 115 − خصم الفئة − المحفظة − المرفوضة − الأيام غير المكتملة − السلف وسلفة الهاتف − المخالفات، وتقارنه بصافي كشف المستحقات في الشيت. عرض فقط: مش بتدخل في المرتبات ومفيش كتابة في الشيت. أرقام السلف والمخالفات والجنسية من كشف المستحقات.</div>' +
@@ -2017,6 +2129,9 @@ function rPm(){
   var bad = P.files.filter(function(f){ return !f.ok; });
   if (!P.files.some(function(f){ return f.ok; })) { $('view').innerHTML = h + '<div class="err">' + esc(bad[0].err) + '</div>'; return; }
   var rows = pmCalc(), set = P.dues && P.dues.set;
+  if (P.view === 'an' || P.view === 'inv' || P.view === 'invs' || P.view === 'car') { $('view').innerHTML = pmNav(P.view) + h + pmInvPage(P.view, rows, P); return; }
+  if ((P.view || 'full') === 'full') { $('view').innerHTML = pmNav('full') + h + P.files.map(function(f, i){ return f.ok ? '' : ''; }).join('') + pmFull(rows, P); return; }
+  h = pmNav('short') + h;
   var fm = function(v){ return v == null ? '<span class="miss2">ناقص</span>' : money(Math.round(v * 100) / 100); };
   h += '<div class="card"><div class="sec" style="margin-top:0">إعدادات العرض (للمقارنة لحد ما سعيد يقرر)</div><div class="row">' +
     '<label style="margin:0">التناسب للمندوب الجديد:&nbsp;</label><select onchange="pmSet(\'mode\',this.value)"><option value="none"' + (P.mode === 'none' ? ' selected' : '') + '>بدون تناسب (زي ملف سعيد)</option><option value="28"' + (P.mode === '28' ? ' selected' : '') + '>÷28 (أيام الشغل الفعلية ÷ 28، للي بدأ في الشهر بس)</option></select>' +
@@ -2531,6 +2646,9 @@ function parseStatement(sheets){ // sheets: { name: rows[][] }
   var ln = Object.keys(sheets).filter(function(k){ return /cars.*lease|details\s*rent/i.test(k); })[0], dn = Object.keys(sheets).filter(function(k){ return /cars.*damage|details\s*damage/i.test(k); })[0];
   if (ln) { var lr = sheets[ln]; for (var a1 = 1; a1 < lr.length; a1++) { if (!String(lr[a1][2] || '').trim()) continue; sm.cars++; sm.carsRent += stmtNum(lr[a1][lr[a1].length - 1]) || 0; } }
   if (dn) { var dr = sheets[dn], dh = dr[0] || [], di = -1; for (var a2 = 0; a2 < dh.length; a2++) if (/amount\s*\(incl/i.test(String(dh[a2]))) di = a2; for (var a3 = 1; a3 < dr.length; a3++) { if (!String(dr[a3][2] || '').trim()) continue; sm.dmgN++; sm.dmg += di >= 0 ? (stmtNum(dr[a3][di]) || 0) : 0; } }
+  var qn = Object.keys(sheets).filter(function(k){ return /bonus.*wallet/i.test(k); })[0];
+  if (qn) { var qr = sheets[qn], qh = qr[0] || [], qi = -1, qq = -1; qh.forEach(function(h, j){ if (/rider\s*id/i.test(String(h))) qi = j; if (/total\s*quest/i.test(String(h))) qq = j; });
+    if (qi >= 0 && qq >= 0) { var qm = {}; for (var qk = 1; qk < qr.length; qk++) { var qid = String(qr[qk][qi] == null ? '' : qr[qk][qi]).trim(); if (qid) qm[qid] = (qm[qid] || 0) + (stmtNum(qr[qk][qq]) || 0); } out.riders.forEach(function(x){ if (qm[x.id]) x.quest = qm[x.id]; }); } }
   out.sum = sm; out.balTot = out.riders.reduce(function(t, x){ return t + (x.bal || 0); }, 0);
   out.total = out.riders.reduce(function(s, x){ return s + (x.orders || 0); }, 0);
   return out;
@@ -2701,7 +2819,7 @@ function XD0(){
       else { var dq = S.dq || ''; ds = { title: 'حالة المستندات', sub: 'حتى ' + S.docs.today, cols: dcols, rows: S.docs.docs.filter(function(x){ return ((S.dofilter || 'all') === 'all' ? true : x.key === S.dofilter) && (!dq || x.owner === dq); }).map(dmap) }; }
     } else if (t === 'pay' && S.pay && S.paysel != null) {
       var pd = S.pay, pr = pd.rows[S.paysel], px = pxGet(S.paysel), pc = slipCalc(pr, pd, px), pm = function(v){ return v ? money(v) : '-'; };
-      ds = { title: 'مسير راتب: ' + pr.name, sub: 'عن شهر ' + monthLabel(pd.period) + (payFinalGet(pd.period) ? '' : ' — مبدئي، لم تكتمل الخصومات'), cols: ['البند', 'المبلغ (ر.س)'], noPrint: true, rows: [['الطلبات المكتملة', pr.orders == null ? 'ناقص' : String(pr.orders)], ['المرتب الأساسي', pm(pr.base)], ['زيادة التارجت', pm(pc.excess)], ['الحوافز', pm(pr.inc)], ['إجمالي المستحقات', money(pc.gross)], ['نقص التارجت', pm(pc.short)], ['السلف', pm(pr.adv)], ['المخالفات', pm(pr.vio)], ['سلفة الهاتف', pm(pr.phone)], ['خصومات أخرى', pm(pr.ded)], ['إجمالي الخصومات', money(pc.ded)], ['صافي المرتب المستحق' + (payFinalGet(pd.period) ? '' : ' (مبدئي)'), (pc.net < 0 ? '−' : '') + money(Math.abs(pc.net))]] };
+      ds = { title: 'مسير راتب: ' + pr.name, sub: 'عن شهر ' + monthLabel(pd.period) + (payFinalGet(pd.period) ? '' : ' — مبدئي، لم تكتمل الخصومات'), cols: ['البند', 'المبلغ (ر.س)'], noPrint: true, rows: [['الطلبات المكتملة', pr.orders == null ? 'ناقص' : String(pr.orders)], ['المرتب الأساسي', pm(pr.base)], ['زيادة التارجت', pm(pc.excess)], ['الحوافز', pm(pr.inc)], ['بدل النت', pm(pc.inet > 0 ? pc.inet : 0)], ['إجمالي المستحقات', money(pc.gross)], ['نقص التارجت', pm(pc.short)], ['تحمل النت', pm(pc.inet < 0 ? -pc.inet : 0)], ['السلف', pm(pr.adv)], ['المخالفات', pm(pr.vio)], ['سلفة الهاتف', pm(pr.phone)], ['خصومات أخرى', pm(pr.ded)], ['إجمالي الخصومات', money(pc.ded)], ['صافي المرتب المستحق' + (payFinalGet(pd.period) ? '' : ' (مبدئي)'), (pc.net < 0 ? '−' : '') + money(Math.abs(pc.net))]] };
     } else if (t === 'inv' && S.inv && S.iv && S.iv.view === 'paper' && S.ivf) {
       var vf = S.ivf, vq = Number(vf.qty) || 0, vx = Number(vf.excl) || 0;
       ds = { title: 'فاتورة ضريبية رقم ' + String(vf.no).padStart(6, '0'), sub: 'تاريخ الفاتورة ' + dmy(vf.date), cols: ['البند', 'القيمة'], noPrint: true, rows: [['الوصف', vf.desc || ('عمولة توصيل عن شهر ' + MONTHS_AR[+vf.mon] + ' ' + vf.year)], ['الكمية', String(vq)], ['الإجمالي قبل الضريبة', fx(vx)], ['الضريبة 15%', fx(Number(vf.vat) || 0)], ['الإجمالي بعد الضريبة', fx(Number(vf.total) || 0)], ['المدفوع', fx(Number(vf.paid) || 0)], ['الرصيد المستحق', fx(ivDue(vf))]] };
