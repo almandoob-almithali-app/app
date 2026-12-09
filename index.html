@@ -1960,7 +1960,7 @@ function pmPick(files){
       pmRoute(sh, nf); res();
     }).catch(function(){ nf.push({ ok: false, err: 'مكتبة القراءة ما اشتغلتش' }); res(); }); };
     rd.readAsArrayBuffer(f); }); }); });
-  chain.then(function(){ if (nf.length) { P.files = nf; P.dues = null; } if (P.files.length) pmFinish(); else rPm(); });
+  chain.then(function(){ var mf = P.files.filter(function(x){ return x.manual; })[0]; if (nf.length && mf) nf.push(mf); if (nf.length) { P.files = nf; P.dues = null; P.lastAt = null; if (nf.some(function(x){ return x.ok; })) pmStash(nf); } if (P.files.length) pmFinish(); else rPm(); });
 }
 function pmRoute(sh, nf){
   var P = pmSt();
@@ -1972,10 +1972,10 @@ function pmRoute(sh, nf){
   nf.push(parseStatement(sh));
 }
 function pmFinish(){
-  var P = pmSt(), ids = []; P.files.forEach(function(f){ if (f.ok) f.riders.forEach(function(r){ ids.push(r.id); }); });
-  if (!ids.length) return rPm();
+  var P = pmSt(), ids = []; P.files.forEach(function(f){ if (f.ok && !f.manual) f.riders.forEach(function(r){ ids.push(r.id); }); });
+  if (!ids.length) ids = ['0'];
   srv('matchRiders', [ids], function(m){
-    P.files.forEach(function(f){ if (f.ok) f.riders.forEach(function(r){ r.name = m[r.id] || ''; r.fname = (m.__former && m.__former[r.id]) || ''; }); });
+    P.files.forEach(function(f){ if (f.ok && !f.manual) f.riders.forEach(function(r){ r.name = m[r.id] || ''; r.fname = (m.__former && m.__former[r.id]) || ''; }); });
     var fin2 = function(){ srv('getPayroll', [], function(d){ P.dues = d; rPm(); }, function(){ P.dues = null; P.msg = 'مقدرتش أقرا كشف المستحقات'; rPm(); }); };
     if (S.docs && S.docs.docs) fin2(); else srv('getDocuments', [], function(d){ S.docs = d; fin2(); }, function(){ fin2(); });
   }, function(){ rPm(); });
@@ -1986,7 +1986,7 @@ function pmCalc(){
   P.files.forEach(function(f, fi){ if (!f.ok) return; f.riders.forEach(function(r){ var s = pmDate(r.start); if (s && s.slice(0, 7) > '2000') ends[s.slice(0, 7)] = (ends[s.slice(0, 7)] || 0) + 1; }); });
   var mm = P.mend || '2026-11-30', mY = +mm.slice(0, 4), mM = +mm.slice(5, 7), mD = +mm.slice(8, 10);
   P.files.forEach(function(f, fi){ if (!f.ok) return; f.riders.forEach(function(r){
-    var o = { fi: fi, id: r.id, name: r.name, fname: r.fname, orders: r.orders || 0, f: f };
+    var o = { fi: fi, id: r.id, name: r.name, fname: r.fname, orders: r.orders || 0, f: f, manual: !!r.manual, mnote: r.note || '' };
     var di = r.name ? nmFind(dl, r.name) : -1, dr = di >= 0 ? dl[di] : null; if (dr) used[di] = 1;
     o.dr = dr; o.cat = r.orders ? (r.seg || 0) / r.orders : 0; o.start = pmDate(r.start); o.seg = r.segL || '';
     o.days = r.days; o.quest = r.quest || 0; o.price = Math.round(o.cat * 100) / 100; o.isNew = !!(o.start && o.start.slice(0, 7) === mm.slice(0, 7));
@@ -2004,10 +2004,31 @@ function pmCalc(){
     o.adv = dr ? (dr.adv || 0) + (dr.phone || 0) : null; o.vio = dr ? dr.vio || 0 : null; o.ded = dr ? dr.ded || 0 : 0; o.inc = dr ? dr.inc || 0 : 0;
     o.gross = o.base + o.adj + o.inet + o.inc;
     o.dedTot = o.catDed + o.wallet + o.rej + o.incDays + (o.adv || 0) + (o.vio || 0) + o.ded;
+    if (r.over) { var ov = r.over, ch = false; if (ov.adv != null) { o.adv = ov.adv; ch = 1; } if (ov.vio != null) { o.vio = ov.vio; ch = 1; } if (ov.ded != null) { o.ded = ov.ded; ch = 1; } if (ov.inc != null) { o.inc = ov.inc; ch = 1; } if (ch) { o.gross = o.base + o.adj + o.inet + o.inc; o.dedTot = o.catDed + o.wallet + o.rej + o.incDays + (o.adv || 0) + (o.vio || 0) + o.ded; } }
     o.net = o.gross - o.dedTot; o.sheet = dr ? dr.net : null; o.diff = o.sheet == null ? null : o.net - o.sheet;
     out.push(o); }); });
   out.nomatch = dl.filter(function(x, i){ return !used[i]; });
   return out;
+}
+function pmMan(){ var P = pmSt(), f = P.files.filter(function(x){ return x.manual; })[0]; if (!f) { f = { ok: true, manual: true, riders: [] }; P.files.push(f); } return f; }
+function pmManNum(id){ var v = document.getElementById(id); var x = pmNum(v ? v.value : ''); return x; }
+function pmManAdd(){
+  var P = pmSt(), g = function(id){ var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+  var nm = g('pmm_nm'); if (!nm) { alert('اكتب اسم المندوب'); return; }
+  var num = function(id){ var s = g(id); if (s === '') return null; var x = pmNum(s); return isFinite(x) ? x : null; };
+  var orders = num('pmm_or') || 0, price = num('pmm_pr') || 0;
+  var rd = { id: 'MAN-' + Date.now().toString(36), manual: true, name: nm, orders: orders, seg: price * orders, segL: price ? String(price) : '', basic: 0, dist: 0, days: null, bal: num('pmm_wl') || 0, decl: num('pmm_rj') || 0, missed: num('pmm_md') || 0, active: true, note: g('pmm_nt').slice(0, 200), over: { adv: num('pmm_ad'), vio: num('pmm_vi'), ded: num('pmm_de'), inc: num('pmm_in') } };
+  var di = P.dues ? nmFind(P.dues.rows.filter(function(x){ return !x.excluded; }), nm) : -1;
+  if (P.dues && di < 0 && !confirm('الاسم ده مش موجود في كشف المستحقات (هيتحسب بدون جنسية/سلف من الكشف). تكمل؟')) return;
+  pmMan().riders.push(rd); P.mForm = 0; pmStash(P.files.filter(function(x){ return x.ok; })); if (P.dues) rPm(); else pmFinish();
+}
+function pmManDel(id){ var P = pmSt(), f = pmMan(); if (!confirm('تمسح المندوب ده من الإدخال اليدوي؟')) return; f.riders = f.riders.filter(function(r){ return r.id !== id; }); if (!f.riders.length) P.files = P.files.filter(function(x){ return !x.manual; }); if (P.files.length) pmStash(P.files.filter(function(x){ return x.ok; })); rPm(); }
+function pmManBox(P){
+  var f = P.files.filter(function(x){ return x.manual; })[0], h = '<div class="card noprint"><div class="row"><button class="btn" onclick="pmSet(\'mForm\',' + (P.mForm ? 0 : 1) + ')">إضافة مندوب يدويًا</button></div>';
+  if (P.mForm) { var I = function(id, l, t){ return '<div style="min-width:130px;flex:1"><label>' + l + '</label><input id="' + id + '" ' + (t ? 'type="text"' : 'inputmode="decimal"') + '></div>'; };
+    h += '<div class="row" style="flex-wrap:wrap;gap:8px">' + I('pmm_nm', 'اسم المندوب (زي كشف المستحقات)', 1) + I('pmm_or', 'الطلبات المكتملة') + I('pmm_pr', 'سعر الفئة (ريال/طلب)') + I('pmm_wl', 'خصم المحفظة') + I('pmm_rj', 'خصم المرفوضة') + I('pmm_md', 'خصم الأيام غير المكتملة') + I('pmm_ad', 'السلف (فاضي = من الكشف)') + I('pmm_vi', 'المخالفات (فاضي = من الكشف)') + I('pmm_de', 'خصومات أخرى (فاضي = من الكشف)') + I('pmm_in', 'بدلات / حوافز (فاضي = من الكشف)') + I('pmm_nt', 'ملاحظات', 1) + '</div><div class="row"><button class="btn primary" onclick="pmManAdd()">حفظ الإضافة</button> <button class="btn" onclick="pmSet(\'mForm\',0)">إلغاء</button></div><div class="sub">الصف بيدخل نفس حساب الصافي (الأساسي، التارجت، بدل النت، خصم الفئة). بدل النت 115 بيتحسب تلقائي. بيتحفظ مع آخر رفع ومفيش كتابة في الشيت.</div>'; }
+  if (f && f.riders.length) h += '<div class="sub">المضاف يدويًا: ' + f.riders.map(function(r){ return esc(r.name) + ' <a href="#" onclick="pmManDel(\'' + esc(r.id) + '\');return false">(مسح)</a>'; }).join('، ') + '</div>';
+  return h + '</div>';
 }
 function pmSet(k, v){ pmSt()[k] = v; rPm(); }
 function pmT(id, v){ pmSt().t470[id] = !!v; rPm(); }
@@ -2026,10 +2047,92 @@ function pmNotes(o, P){
   if (o.incDays) a.push('خصم أيام غير مكتملة ' + Math.round(o.incDays) + ' ريال');
   if (o.dr && o.dr.phone) a.push('السلف تشمل سلفة هاتف ' + o.dr.phone);
   if (o.quest) a.push('Quest خارج الفاتورة: ' + o.quest + ' ريال');
+  if (o.manual) a.unshift('إدخال يدوي');
+  if (o.mnote) a.push(o.mnote);
   return a.join(' | ');
 }
+
+/* ---------- الترحيل للشهر القادم (عرض + إدخال يدوي محفوظ في المتصفح فقط، مفيش كتابة في الشيت) ---------- */
+function pmCarryKey(P){ return 'pmCarry|2026-11'; }
+function pmNum(v){ var t = String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, function(d){ return d.charCodeAt(0) - 1632; }).replace(/[\u06F0-\u06F9]/g, function(d){ return d.charCodeAt(0) - 1776; }).replace(/[\u066B\u060C,]/g, '.').replace(/\s/g, ''); if (t === '') return null; if (!/^-?[0-9]*\.?[0-9]+$/.test(t)) return NaN; return parseFloat(t); }
+function pmCarryGet(){ var P = pmSt(); return P.carryMap || {}; }
+function pmCarryLoad(){ var P = pmSt(); if (P.carryMap || P.carryBusy || P.carryErr) return; P.carryBusy = 1; srv('xlCarryGet', ['2026-11'], function(d){ var m = Object.create(null), en = (d && d.entries) || {}; Object.keys(en).forEach(function(k){ m[k] = en[k]; }); P.carryMap = m; P.carryErr = 0; P.carryBusy = 0; rPm(); }, function(){ P.carryErr = 1; P.carryBusy = 0; rPm(); }); }
+function pmCarryRetry(){ var P = pmSt(); P.carryErr = 0; pmCarryLoad(); rPm(); }
+function pmCarrySet(i, k, v){
+  var P = pmSt(), r = P.dues && P.dues.rows ? P.dues.rows[i] : null; if (!r || !P.carryMap) return;
+  var all = P.carryMap, e = Object.assign({}, all[r.name] || {});
+  if (k === 'note') e.note = String(v || '').slice(0, 200);
+  else { var x = pmNum(v); if (x === null) delete e[k]; else if (isNaN(x) || x < 0 || x > 1000000) { alert('رقم غير صالح، اتجاهل التعديل'); rPm(); return; } else e[k] = x; }
+  var empty = !e.ded && e.own == null && !e.note;
+  if (empty) delete all[r.name]; else all[r.name] = e;
+  var payload = empty ? '' : e;
+  P.carryQ = (P.carryQ || Promise.resolve()).then(function(){ return new Promise(function(res){ srv('xlCarrySet', ['2026-11', r.name, payload], function(){ res(); }, function(m){ console.log('carry save failed', m); alert('الحفظ فشل، اعمل تحديث للصفحة وراجع القيم'); res(); }); }); });
+  rPm();
+}
+function pmCarryReset(){ if (confirm('تمسح كل الخصومات اليدوية المسجلة هنا؟ (مش بيأثر على الشيت)')) { var P = pmSt(); P.carryQ = (P.carryQ || Promise.resolve()).then(function(){ return new Promise(function(res){ srv('xlCarrySet', ['2026-11', '*', ''], function(){ P.carryMap = Object.create(null); rPm(); res(); }, function(m){ console.log('carry reset failed', m); alert('المسح فشل'); res(); }); }); }); } }
+function pmCarryRows(P){
+  var rows = (P.dues && P.dues.rows) || [], sv = pmCarryGet(), n2 = function(v){ return Number(v) || 0; };
+  return rows.map(function(r, i){
+    var e = sv[r.name] || {}, auto, adv = n2(r.adv), vio = n2(r.vio), ded = n2(r.ded), ph = n2(r.phone);
+    var noOrd = n2(r.orders) === 0; if (noOrd || r.net == null) auto = adv + vio + ded + ph; else auto = r.net < 0 ? -r.net : 0;
+    var own = e.own != null ? e.own : auto, dd = e.ded || 0, carry = Math.max(0, own - dd);
+    return { noOrd: noOrd, i: i, name: r.name, adv: adv, vio: vio, ded: ded, ph: ph, net: r.net, auto: auto, own: own, ownManual: e.own != null, dd: dd, carry: carry, over: dd > own, note: e.note || '' };
+  });
+}
+function pmCarryPage(P){
+  if (!(P.dues && P.dues.rows)) return '<div class="warn">كشف المستحقات لسه ما اتحملش. ارفع الكشوف الأول.</div>';
+  var L = pmCarryRows(P), f = function(v){ return v ? money(Math.round(v * 100) / 100) : '-'; };
+  var T = { adv: 0, vio: 0, ded: 0, ph: 0, own: 0, dd: 0, carry: 0 };
+  var body = L.map(function(o){
+    ['adv', 'vio', 'ded', 'ph', 'own', 'dd', 'carry'].forEach(function(k){ T[k] += o[k]; });
+    var hot = o.auto > 0 || o.ownManual || o.dd > 0;
+    return '<tr' + (hot ? '' : ' style="opacity:.55"') + '><td style="text-align:right;white-space:nowrap"><b>' + esc(o.name) + '</b>' + (o.noOrd ? '<br><span class="miss2" style="background:none;color:#889">بدون طلبات: بيترحّل كامل</span>' : '') + '</td><td>' + f(o.adv) + '</td><td>' + f(o.vio) + '</td><td>' + f(o.ded) + '</td><td>' + f(o.ph) + '</td><td>' + (o.net == null ? '-' : f(o.net)) + '</td>' +
+      '<td><input type="number" min="0" step="0.01" style="width:90px" value="' + (o.ownManual ? o.own : '') + '" placeholder="' + (Math.round(o.auto * 100) / 100) + '" onchange="pmCarrySet(' + o.i + ',\'own\',this.value)"></td>' +
+      '<td><input type="number" min="0" step="0.01" style="width:90px" value="' + (o.dd || '') + '" placeholder="0" onchange="pmCarrySet(' + o.i + ',\'ded\',this.value)"></td>' +
+      '<td style="font-weight:800;' + (o.carry > 0 ? 'color:#b3261e' : '') + '">' + f(o.carry) + (o.over ? '<br><span class="miss2">الخصم أكبر من المستحق</span>' : '') + '</td>' +
+      '<td><input type="text" style="width:150px" value="' + esc(o.note) + '" onchange="pmCarrySet(' + o.i + ',\'note\',this.value)"></td></tr>';
+  }).join('');
+  var tr = '<tr style="font-weight:800;background:#eef0f2"><td style="text-align:right">الإجمالي</td><td>' + f(T.adv) + '</td><td>' + f(T.vio) + '</td><td>' + f(T.ded) + '</td><td>' + f(T.ph) + '</td><td></td><td>' + f(T.own) + '</td><td>' + f(T.dd) + '</td><td>' + f(T.carry) + '</td><td></td></tr>';
+  return '<div class="warn">الترحيل لديسمبر (أرقام مقترحة تلقائيًا، مش معتمدة ومش بتتخصم من ديسمبر ولا بتتسجل في المرتبات): المستحق على المندوب = الصافي السالب في كشف المستحقات. المندوب اللي مالوش طلبات: كل السلف والمخالفات والخصومات بتترحّل كاملة. اكتب «الخصم اليدوي» في الخانة، والباقي بيترحّل تلقائي للشهر القادم. لو المستحق غير صحيح عدّله في خانة «المستحق». الأرقام هنا محفوظة في المتصفح ده بس ومفيش كتابة في الشيت ولا في المرتبات، وكل شيء عرض لحد ما سعيد يعتمد.</div>' +
+    '<div class="row noprint"><button class="btn" onclick="pmCarryReset()">مسح الإدخالات اليدوية</button></div>' +
+    '<div style="overflow-x:auto"><table style="min-width:1000px"><tr><th>المندوب</th><th>السلف</th><th>المخالفات</th><th>خصومات أخرى</th><th>سلفة الهاتف</th><th>صافي الشيت</th><th>المستحق عليه (مقترح تلقائي، غير معتمد / يدوي)</th><th>الخصم اليدوي</th><th>المرحّل المقترح (غير معتمد)</th><th>ملاحظة</th></tr>' + body + tr + '</table></div>';
+}
+
+/* ---------- المشرفين والإدارة (مجموعة منفصلة، عرض فقط، من «المعاملات المالية»، بدون راتب بالطلبات) ---------- */
+function pmStaffNorm(d){ if (!d || !Array.isArray(d.rows)) return null; var n = function(v){ v = Number(v); return isFinite(v) ? v : 0; }; d.rows = d.rows.map(function(r){ var o = Object.assign({}, r); ['adv', 'ded', 'vio', 'inc', 'phone'].forEach(function(k){ o[k] = n(r[k]); }); o.sal = (r.sal == null || r.sal === '' || !isFinite(Number(r.sal))) ? null : Number(r.sal); o.tx = Array.isArray(r.tx) ? r.tx : []; return o; }); return d; }
+function pmStaffLoad(){
+  var P = pmSt(); if (P.staff !== undefined || P.staffBusy) return; P.staffBusy = 1;
+  srv('xlStaffGet', [], function(d){ P.staff = pmStaffNorm(d); P.staffBusy = 0; if (pmSt().view === 'staff') rPm(); }, function(e){ P.staff = null; P.staffErr = String(e || ''); P.staffBusy = 0; if (pmSt().view === 'staff') rPm(); });
+}
+function pmStash(nf){ try { srv('xlPayStash', [JSON.stringify(nf)], function(){}, function(){}); } catch (e) {} }
+function pmStaffChoice(){ try { var o = JSON.parse(localStorage.getItem('pmStaffCh|2026-11') || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+function pmStaffSet(i, v){ var P = pmSt(), r = P.staff && P.staff.rows ? P.staff.rows[i] : null; if (!r) return; var c = pmStaffChoice(); if (v === 'carry' || v === 'ded') c[r.name] = v; else delete c[r.name]; try { localStorage.setItem('pmStaffCh|2026-11', JSON.stringify(c)); } catch (e) {} rPm(); }
+function pmStaffPage(P){
+  if (P.staff === undefined) return '<div class="warn">بيتحمّل بيانات المشرفين والإدارة...</div>';
+  if (!P.staff || !P.staff.rows) return '<div class="warn">بيانات المشرفين والإدارة لسه مش متاحة من السيرفر (محتاجة تحديث الباك إند).</div>';
+  var f = function(v){ return v ? money(Math.round(v * 100) / 100) : '-'; }, m2 = function(v){ return money(Math.round(v * 100) / 100); }, ch = pmStaffChoice();
+  var T = { sal: 0, adv: 0, ded: 0, vio: 0, inc: 0, phone: 0, pre: 0, post: 0, carry: 0 }, pend = 0, undec = 0;
+  var body = P.staff.rows.map(function(r, i){
+    var oth = (r.ded || 0) + (r.vio || 0) + (r.phone || 0), hasSal = r.sal != null && r.sal !== '';
+    var pre = hasSal ? r.sal - oth + (r.inc || 0) : null, post = hasSal ? pre - (r.adv || 0) : null, c = ch[r.name] || '';
+    ['adv', 'ded', 'vio', 'inc', 'phone'].forEach(function(k){ T[k] += r[k] || 0; });
+    if (hasSal) { T.sal += r.sal; T.pre += pre; } else pend++;
+    var fin, carry = 0;
+    if (!hasSal) fin = '<span class="miss2">معلّق</span>';
+    else if (r.adv <= 0) { fin = m2(pre); T.post += pre; }
+    else if (c === 'carry') { fin = m2(pre); carry = r.adv; T.post += pre; T.carry += carry; }
+    else if (c === 'ded') { fin = m2(post); T.post += post; }
+    else { fin = '<span class="miss2">لسه</span>'; undec++; }
+    var sel = r.adv > 0 ? '<select class="noprint" style="min-width:140px" onchange="pmStaffSet(' + i + ',this.value)"><option value="">لسه ما اتقررش</option><option value="carry"' + (c === 'carry' ? ' selected' : '') + '>ترحيل</option><option value="ded"' + (c === 'ded' ? ' selected' : '') + '>خصم من المرتب</option></select>' : '-';
+    var det = (r.tx || []).map(function(x){ return esc(x.d) + ': ' + esc(x.k) + ' ' + f(x.v); }).join(' · ');
+    return '<tr><td style="text-align:right;white-space:nowrap"><b>' + esc(r.name) + '</b></td><td>' + esc(r.role) + '</td><td>' + (hasSal ? f(r.sal) : '<span class="miss2">معلّق</span>') + '</td><td>' + f(r.adv) + '</td><td>' + f(r.ded) + '</td><td>' + f(r.vio) + '</td><td>' + f(r.inc) + '</td><td>' + f(r.phone) + '</td><td>' + (hasSal ? m2(pre) : '<span class="miss2">معلّق</span>') + '</td><td>' + (hasSal && r.adv > 0 ? m2(post) : '-') + '</td><td>' + sel + '</td><td style="font-weight:800">' + fin + '</td><td>' + f(carry) + '</td><td style="text-align:right;font-size:12px">' + (det || '<span class="miss2">مفيش حركات</span>') + '</td></tr>';
+  }).join('');
+  var tr = '<tr style="font-weight:800;background:#eef0f2"><td style="text-align:right">الإجمالي</td><td></td><td>' + f(T.sal) + '</td><td>' + f(T.adv) + '</td><td>' + f(T.ded) + '</td><td>' + f(T.vio) + '</td><td>' + f(T.inc) + '</td><td>' + f(T.phone) + '</td><td>' + m2(T.pre) + '</td><td></td><td></td><td>' + m2(T.post) + (undec ? ' <span class="miss2">(من غير ' + undec + ' لسه)</span>' : '') + '</td><td>' + f(T.carry) + '</td><td></td></tr>';
+  return '<div class="warn">المشرفين والإدارة: مجموعة منفصلة عن المناديب، المرتب ثابت للشهر (مش بالطلبات ومن غير تناسب). الصافي قبل السلف = المرتب − الخصم − المخالفات − سلفة الهاتف + الحوافز. السلفة إما تترحّل أو تتخصم، والقرار لسعيد يوم الصرف: لحد ما يتقرر بيظهر الصافي في الحالتين وبند «لسه». اختيارك هنا للعرض بس على الجهاز ده، ومفيش كتابة في الشيت.' + (pend ? ' (' + pend + ' من غير مرتب محدد.)' : '') + '</div>' +
+    '<div style="overflow-x:auto"><table style="min-width:1100px"><tr><th>الاسم</th><th>الوظيفة</th><th>المرتب</th><th>السلف</th><th>الخصم</th><th>المخالفات</th><th>الحوافز</th><th>سلفة الهاتف</th><th>الصافي قبل السلف</th><th>الصافي لو اتخصمت السلف</th><th>قرار السلفة</th><th>الصافي المعتمد</th><th>المرحّل للشهر القادم</th><th>الحركات</th></tr>' + body + tr + '</table></div>';
+}
 function pmNav(v){
-  var tabs = [['full', 'جدول المرتبات الكامل'], ['an', 'التحليل الشهري'], ['inv', 'تفاصيل الفواتير'], ['invs', 'ملخص الفواتير'], ['car', 'السيارات والخصومات'], ['short', 'مقارنة بالشيت']];
+  var tabs = [['full', 'جدول المرتبات الكامل'], ['an', 'التحليل الشهري'], ['inv', 'تفاصيل الفواتير'], ['invs', 'ملخص الفواتير'], ['car', 'السيارات والخصومات'], ['short', 'مقارنة بالشيت'], ['carry', 'الترحيل للشهر القادم'], ['staff', 'المشرفين والإدارة']];
   return '<div class="row noprint">' + tabs.map(function(t){ return '<button class="btn' + (v === t[0] ? ' primary' : '') + '" onclick="pmSet(\'view\',\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>';
 }
 function pmFull(rows, P){
@@ -2136,12 +2239,16 @@ function rPm(){
   if (!(window.ME && ME.role === 'owner')) { $('view').innerHTML = '<div class="warn">الشاشة دي للمالك بس.</div>'; return; }
   var h = '<div class="warn">ارفع كشوف هنقر الشهرية (xlsx) لنوفمبر. الصفحة بتحسب الصافي بطريقة ملف المرتبات: الأساسي + (الطلبات − التارجت) × 5 + بدل نت 115 − خصم الفئة − المحفظة − المرفوضة − الأيام غير المكتملة − السلف وسلفة الهاتف − المخالفات، وتقارنه بصافي كشف المستحقات في الشيت. عرض فقط: مش بتدخل في المرتبات ومفيش كتابة في الشيت. أرقام السلف والمخالفات والجنسية من كشف المستحقات.</div>' +
     '<div class="row"><input type="file" id="pmf" accept=".xlsx" multiple onchange="pmPick(this.files)"></div>';
-  if (!P.files.length) { $('view').innerHTML = h; return; }
+  if (P.view === 'staff') { pmStaffLoad(); $('view').innerHTML = pmNav('staff') + pmStaffPage(P); return; }
+  if (P.lastAt) h += '<div class="sub">البيانات من آخر رفع محفوظ (' + esc(String(P.lastAt).slice(0, 16).replace('T', ' ')) + '). ارفع كشوف جديدة لو عايز تحدّثها.</div>';
+  if (!P.files.length && !P.lastTried) { P.lastTried = 1; $('view').innerHTML = h + '<div class="warn">بيتحمّل آخر رفع محفوظ...</div>'; srv('xlPayLoad', [], function(d){ if (d && d.files && d.files.length && !P.files.length) { P.files = d.files; P.dues = null; P.lastAt = d.at || ''; pmFinish(); } else rPm(); }, function(){ rPm(); }); return; }
+  if (!P.files.length) { $('view').innerHTML = pmNav('full') + h + pmManBox(P); return; }
   var bad = P.files.filter(function(f){ return !f.ok; });
   if (!P.files.some(function(f){ return f.ok; })) { $('view').innerHTML = h + '<div class="err">' + esc(bad[0].err) + '</div>'; return; }
   var rows = pmCalc(), set = P.dues && P.dues.set;
   if (P.view === 'an' || P.view === 'inv' || P.view === 'invs' || P.view === 'car') { $('view').innerHTML = pmNav(P.view) + h + pmInvPage(P.view, rows, P); return; }
-  if ((P.view || 'full') === 'full') { $('view').innerHTML = pmNav('full') + h + P.files.map(function(f, i){ return f.ok ? '' : ''; }).join('') + pmFull(rows, P); return; }
+  if (P.view === 'carry') { pmCarryLoad(); $('view').innerHTML = pmNav('carry') + (P.carryMap ? pmCarryPage(P) : (P.carryErr ? '<div class="err">تعذر تحميل الخصومات اليدوية المحفوظة. مفيش حساب بيتعرض لحد ما التحميل ينجح. <button class="btn" onclick="pmCarryRetry()">إعادة المحاولة</button></div>' : '<div class="warn">بيتحمّل الخصومات اليدوية...</div>')); return; }
+  if ((P.view || 'full') === 'full') { $('view').innerHTML = pmNav('full') + h + pmManBox(P) + P.files.map(function(f, i){ return f.ok ? '' : ''; }).join('') + pmFull(rows, P); return; }
   h = pmNav('short') + h;
   var fm = function(v){ return v == null ? '<span class="miss2">ناقص</span>' : money(Math.round(v * 100) / 100); };
   h += '<div class="card"><div class="sec" style="margin-top:0">إعدادات العرض (للمقارنة لحد ما المالك يقرر)</div><div class="row">' +
