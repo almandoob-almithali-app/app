@@ -1969,6 +1969,15 @@ function pmRoute(sh, nf){
   }
   nf.push(parseStatement(sh));
 }
+function pmFinish(){
+  var P = pmSt(), ids = []; P.files.forEach(function(f){ if (f.ok) f.riders.forEach(function(r){ ids.push(r.id); }); });
+  if (!ids.length) return rPm();
+  srv('matchRiders', [ids], function(m){
+    P.files.forEach(function(f){ if (f.ok) f.riders.forEach(function(r){ r.name = m[r.id] || ''; r.fname = (m.__former && m.__former[r.id]) || ''; }); });
+    var fin2 = function(){ srv('getPayroll', [], function(d){ P.dues = d; rPm(); }, function(){ P.dues = null; P.msg = 'مقدرتش أقرا كشف المستحقات'; rPm(); }); };
+    if (S.docs && S.docs.docs) fin2(); else srv('getDocuments', [], function(d){ S.docs = d; fin2(); }, function(){ fin2(); });
+  }, function(){ rPm(); });
+}
 function pmCalc(){
   var P = pmSt(), d = P.dues, set = (d && d.set) || { arab: 2500, asian: 2200, target: 500, rate: 5 }, out = [], ends = {};
   var dl = d ? d.rows.filter(function(x){ return !x.excluded; }) : [], used = {};
