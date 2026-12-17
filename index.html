@@ -1787,18 +1787,24 @@ function dIdx(){ var d = S.drep, g = S.pg; if (!d || !g || !g.dates) return -1; 
 
 function dayReportRows(g, j, date, payload){
   var rows = uBuild(g, [j]);
-  if (!window.ME || ME.role !== 'owner' || !payload || payload.date !== date || date !== '2026-12-15' || !Array.isArray(payload.statuses)) return rows;
+  if (!dayOwnerTarget({date:date}) || !payload || payload.date !== date || !Array.isArray(payload.statuses)) return rows;
+  var dec16 = date === '2026-12-16';
+  if (dec16 && payload.statuses.length !== 4) return rows;
   var status = Object.create(null), seen = Object.create(null), ids = Object.create(null);
   var idOf = function(c){ var v = String(c.id == null ? '' : c.id).trim(); return /^\d{6,}$/.test(v) ? v : ''; };
   g.cs.forEach(function(c){ var id = idOf(c); if (id) ids[id] = (ids[id] || 0) + 1; });
   payload.statuses.forEach(function(e){ if (!e) return; var id = idOf(e); if (!id) return; seen[id] = (seen[id] || 0) + 1; status[id] = e.code; });
   var labels = { incident:'حادث', sick:'إجازة مرضية', leave:'إجازة', suspended:'إيقاف', absent:'غياب' };
-  return rows.map(function(u){
+  var rendered = rows.map(function(u){
     var id = idOf(u.c), code = status[id];
+    if (dec16 && code !== 'suspended' && code !== 'incident') return u;
     if (!id || ids[id] !== 1 || seen[id] !== 1 || u.wd || u.o !== 0 || u.h !== 0 || !Object.prototype.hasOwnProperty.call(labels, code)) return u;
     return Object.assign({}, u, {name:u.name + ' (' + labels[code] + ')', ab:code === 'absent' ? 1 : 0,
       lv:code === 'sick' || code === 'leave' || code === 'suspended' ? 1 : 0, dayIncident:code === 'incident', dayStatus:1});
   });
+  if (dec16 && (rendered.filter(function(u){ return u.dayStatus; }).length !== 4 ||
+      rendered.filter(function(u){ return u.dayIncident; }).length !== 3)) return rows;
+  return rendered;
 }
 function dayReportSubtitle(d, rows){
   var sub = 'يوم ' + d.label;
@@ -1806,7 +1812,7 @@ function dayReportSubtitle(d, rows){
   var incident = rows.filter(function(u){ return u.dayIncident; }).length;
   return sub + ' · تصنيف التقرير فقط' + (incident ? ' · حوادث: ' + n(incident) : '');
 }
-function dayOwnerTarget(d){ return !!(window.ME && ME.role === 'owner' && d && d.date === '2026-12-15'); }
+function dayOwnerTarget(d){ return !!(window.ME && ME.role === 'owner' && d && (d.date === '2026-12-15' || d.date === '2026-12-16')); }
 function dayReportWarning(d, rows){
   if (!dayOwnerTarget(d)) return '';
   var s = S.dayReportState;
