@@ -1724,6 +1724,17 @@ function loadDay(date){
     drepAll(function(){
       if (!current()) return;
       if (!dayOwnerTarget(d)) return showDay();
+      if (!dayOwnerLegacy(d.date)) {
+        return srv('dailyReportStatusV2', [d.date], function(p){
+          if (!current() || !dayOwnerTarget(d)) return;
+          S.dayReportState = {token:tok,date:d.date,data:p && p.date === d.date && Array.isArray(p.statuses) ? p : null};
+          showDay();
+        }, function(){
+          if (!current() || !dayOwnerTarget(d)) return;
+          S.dayReportState = {token:tok,date:d.date,data:null};
+          showDay();
+        });
+      }
       if (dIdx() < 0) { S.dayReportState = {token:tok, date:d.date, data:null}; return showDay(); }
       var finish = function(p){
         if (!current() || !dayOwnerTarget(d)) return;
@@ -1787,7 +1798,8 @@ function dIdx(){ var d = S.drep, g = S.pg; if (!d || !g || !g.dates) return -1; 
 
 function dayReportRows(g, j, date, payload){
   var rows = uBuild(g, [j]);
-  if (!dayOwnerTarget({date:date}) || !payload || payload.date !== date || !Array.isArray(payload.statuses)) return rows;
+  if (!window.ME || ME.role !== 'owner' || !payload || payload.date !== date || !Array.isArray(payload.statuses)) return rows;
+  if (!dayOwnerLegacy(date)) return dayReportRowsV2(g,j,rows,payload);
   var dec16 = date === '2026-12-16';
   if (dec16 && payload.statuses.length !== 4) return rows;
   var status = Object.create(null), seen = Object.create(null), ids = Object.create(null);
@@ -1812,18 +1824,48 @@ function dayReportSubtitle(d, rows){
   var incident = rows.filter(function(u){ return u.dayIncident; }).length;
   return sub + ' · تصنيف التقرير فقط' + (incident ? ' · حوادث: ' + n(incident) : '');
 }
-function dayOwnerTarget(d){ return !!(window.ME && ME.role === 'owner' && d && (d.date === '2026-12-15' || d.date === '2026-12-16')); }
+function dayOwnerLegacy(date){ return date === '2026-12-15' || date === '2026-12-16'; }
+function dayOwnerTarget(d){ return !!(window.ME && ME.role === 'owner' && d && (dayOwnerLegacy(d.date) || d.dayStatusV2 === true)); }
+function dayReportRowsV2(g,j,rows,payload){
+  if (!payload || payload.state !== 'verified' || !payload.statuses.length) return rows;
+  if (!g.dates || !g.dates[j] || g.dates[j].iso !== payload.date) return rows;
+  var ix = Object.create(null), counts = Object.create(null), matched = 0, valid = true;
+  var idOf = function(r){ var id = String(r && r.id != null ? r.id : '').trim(); return /^\d{6,}$/.test(id) ? id : ''; };
+  g.cs.forEach(function(c){ var id=idOf(c); if(id) counts[id]=(counts[id]||0)+1; });
+  payload.statuses.forEach(function(s){
+    var id=idOf(s);
+    if (!id || Object.prototype.hasOwnProperty.call(ix,id) || counts[id]!==1 || (s.code !== 'incident' && s.code !== 'suspended')) valid=false;
+    else ix[id]=s.code;
+  });
+  if (!valid) return rows;
+  var out=rows.map(function(r){
+    var code=ix[idOf(r.c)];
+    if (!code) return r;
+    // The authenticated matrix resolver already verified the status in the orders cell
+    // and numeric zero hours, and ruled out conflicting raw work. A report workday
+    // or any nonzero aggregate (including corrections) still blocks this overlay.
+    if (r.wd !== 0 || r.o !== 0 || r.h !== 0 || !r.c.h || r.c.h[j] !== 0) return r;
+    matched++;
+    var incident=code==='incident';
+    return Object.assign({},r,{name:r.name+' ('+(incident?'حادث':'إيقاف')+')',ab:0,lv:incident?0:1,dayIncident:incident,dayStatus:1});
+  });
+  return matched === payload.statuses.length ? out : rows;
+}
 function dayReportWarning(d, rows){
   if (!dayOwnerTarget(d)) return '';
   var s = S.dayReportState;
   var pending = !s || s.token !== AUTHTOK || s.date !== d.date;
   var shown = rows.filter(function(u){ return u.dayStatus; }).length;
-  if (!pending && s.data && shown && shown === s.data.statuses.length) return '';
+  if (!pending && s.data) {
+    if (dayOwnerLegacy(d.date) && shown && shown === s.data.statuses.length) return '';
+    if (!dayOwnerLegacy(d.date) && (s.data.state === 'outside-scope' ||
+        (s.data.state === 'verified' && shown === s.data.statuses.length))) return '';
+  }
   return '<div class="warn day-status-warning" style="width:auto;height:auto;min-height:0;margin:0 0 8px;padding:8px">' + (pending ? 'جارٍ تحميل حالات الشيت. التصدير غير متاح حتى يكتمل التحقق.' : 'لم يمكن التحقق من كل حالات الشيت. المعروض للمراجعة فقط؛ التصدير غير متاح.') + '</div>';
 }
 function dayExportGate(){
-  var token = AUTHTOK, seq = S.dayLoadSeq;
-  return function(){ return token === AUTHTOK && seq === S.dayLoadSeq && S.tab === 'report' && (S.rmode || 'day') === 'day' && dayOwnerTarget(S.drep); };
+  var token = AUTHTOK, seq = S.dayLoadSeq, date = S.drep && S.drep.date;
+  return function(){ return token === AUTHTOK && seq === S.dayLoadSeq && S.tab === 'report' && (S.rmode || 'day') === 'day' && dayOwnerTarget(S.drep) && date === S.drep.date; };
 }
 
 function rDayRep(){
@@ -2913,7 +2955,7 @@ function fullAll(){ var a = S.ids && S.ids.__alias, v = $('view'); if (!a || !v)
 function xv(v){ return v == null || v === '' ? 'ناقص' : v; }
 function xToday(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function xid(nm){ var i = S.ids && S.ids[String(nm || '').trim()]; return i || 'ناقص'; }
-function XD(){ if (S.tab === 'report' && (S.rmode || 'day') === 'day' && dayOwnerTarget(S.drep) && (dIdx() < 0 || dayReportWarning(S.drep, dayReportFor(S.drep, dIdx())))) return null; var d0 = XD0(); return d0 || xdFallback(); }
+function XD(){ if (S.tab === 'report' && (S.rmode || 'day') === 'day' && dayOwnerTarget(S.drep)) { var j=dIdx(); if ((j<0 && dayOwnerLegacy(S.drep.date)) || dayReportWarning(S.drep, j<0 ? [] : dayReportFor(S.drep,j))) return null; } var d0 = XD0(); return d0 || xdFallback(); }
 
 var XD_SKIP = { vault: 1, perms: 1, asst: 1, live: 1, upload: 1, nday: 1, msgs: 1, cacc: 1, creq: 1, hs_photos: 1 };
 function xdFallback(){
