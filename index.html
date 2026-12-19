@@ -1764,7 +1764,18 @@ function loadDay(date){
 }
 function dayReportFor(d, j){
   var s = S.dayReportState;
-  return dayReportRows(S.pg, j, d.date, s && s.token === AUTHTOK && s.date === d.date ? s.data : null);
+  var rows = dayReportRows(S.pg, j, d.date, s && s.token === AUTHTOK && s.date === d.date ? s.data : null);
+  return dayApplyBaselineSick(d, S.pg, j, rows);
+}
+function dayApplyBaselineSick(d,g,j,rows){
+  var id = d && d.dayBaselineSickId;
+  if (!window.ME || ME.role !== 'owner' || !/^\d{6,}$/.test(String(id || '')) || !g.dates[j] || g.dates[j].iso !== d.date) return rows;
+  var idMatch = function(c){ return String(c && c.id != null ? c.id : '').trim() === String(id); };
+  if (g.cs.filter(idMatch).length !== 1) return rows;
+  return rows.map(function(r){
+    if (!idMatch(r.c) || r.dayStatus || r.wd !== 0 || r.o !== 0 || r.h !== 0 || !r.c.h || r.c.h[j] !== 0 || (r.c.o[j] !== null && r.c.o[j] !== 0)) return r;
+    return Object.assign({},r,{name:r.name+' (إجازة مرضية)',ab:0,lv:1});
+  });
 }
 function nrmN(s){ return String(s == null ? '' : s).replace(/[\s\u064B-\u0652\u0640]+/g, '').replace(/[\u0623\u0625\u0622]/g, '\u0627').replace(/\u0649/g, '\u064a').replace(/\u0629/g, '\u0647'); }
 function drepAll(cb){ if (S.pg && S.pg.cs) { drepMerge(); cb(); } else srv('getPerfGrid', [], function(g){ S.pg = g; drepMerge(); cb(); }, function(){ cb(); }); }
