@@ -1810,12 +1810,17 @@ function dayReportFor(d, j){
   return dayApplyBaselineSick(d, S.pg, j, rows);
 }
 function dayApplyBaselineSick(d,g,j,rows){
-  var id = d && d.dayBaselineSickId;
-  if (!window.ME || ME.role !== 'owner' || !/^\d{6,}$/.test(String(id || '')) || !g.dates[j] || g.dates[j].iso !== d.date) return rows;
-  var idMatch = function(c){ return String(c && c.id != null ? c.id : '').trim() === String(id); };
-  if (g.cs.filter(idMatch).length !== 1) return rows;
+  if(!window.ME||ME.role!=='owner'||!d||!g.dates[j]||g.dates[j].iso!==d.date)return rows;
+  var ids=Array.isArray(d.dayBaselineSickIds)?d.dayBaselineSickIds:(d.dayBaselineSickId?[d.dayBaselineSickId]:[]);
+  if(!ids.length)return rows;
+  var counts=Object.create(null), allowed=Object.create(null), valid=true;
+  function idOf(x){var a=String(x==null?'':x).trim().replace(/[٠-٩۰-۹]/g,function(y){return String(y.charCodeAt(0)%16);});return /^\d{6,}$/.test(a)?a.replace(/^0+(?=\d)/,''):'';}
+  g.cs.forEach(function(c){var id=idOf(c.id);if(id)counts[id]=(counts[id]||0)+1;});
+  ids.forEach(function(raw){var id=idOf(raw);if(!id||allowed[id])valid=false;else allowed[id]=true;});
+  if(!valid)return rows;
   return rows.map(function(r){
-    if (!idMatch(r.c) || r.dayStatus || r.wd !== 0 || r.o !== 0 || r.h !== 0 || !r.c.h || r.c.h[j] !== 0 || (r.c.o[j] !== null && r.c.o[j] !== 0)) return r;
+    var id=idOf(r.c.id);
+    if(!allowed[id]||counts[id]!==1||r.dayStatus||r.wd!==0||r.o!==0||r.h!==0||!r.c.h||r.c.h[j]!==0||!r.c.o||(r.c.o[j]!==null&&r.c.o[j]!==0))return r;
     return Object.assign({},r,{name:r.name+' (إجازة مرضية)',ab:0,lv:1});
   });
 }
@@ -3455,7 +3460,7 @@ function form(setup, canSignup, signup){
   g('lgP').onkeydown = function(e){ if (e.key === 'Enter') g('lgB').click(); };
 }
 window.pendRecheck = function(){ call('authMe', [AUTHTOK], function(x){ if (x.role === 'pending' || x.role === 'rejected') pendScreen(x); }, function(){ window.authShow(); }); };
-window.authShow = function(){ hrDocsClose(); S.hrPreview=null; if(S.tab==='hrdocs')$('view').textContent=''; if (dayOwnerTarget(S.drep)) { S.dayReportState = null; S.drep = null; if (S.tab === 'report' && (S.rmode || 'day') === 'day') $('view').innerHTML = ''; } setTok(''); window.ME = ME = null; try { scClear(); S.ccsync = 0; S.ccpay = undefined; localStorage.removeItem('ccSet'); S.hcfgsync = 0; HCFG = { excl: [], seniors: [], seniorTarget: 470 }; localStorage.removeItem('hcfg'); } catch (e0) {} g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup, s.signup, false); }, msg); };
+window.authShow = function(){ hrDocsClose(); S.hrPreview=null; if(S.tab==='hrdocs')$('view').textContent=''; if(dayOwnerTarget(S.drep)||(S.drep&&(S.drep.dayBaselineSickIds||S.drep.dayBaselineSickId))) { S.dayReportState = null; S.drep = null; if (S.tab === 'report' && (S.rmode || 'day') === 'day') $('view').innerHTML = ''; } setTok(''); window.ME = ME = null; try { scClear(); S.ccsync = 0; S.ccpay = undefined; localStorage.removeItem('ccSet'); S.hcfgsync = 0; HCFG = { excl: [], seniors: [], seniorTarget: 470 }; localStorage.removeItem('hcfg'); } catch (e0) {} g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup, s.signup, false); }, msg); };
 function bar(){
   var t = document.querySelector('.topbar'); if (!t || document.querySelector('.abar')) return;
   var d = document.createElement('div'); d.className = 'abar';
