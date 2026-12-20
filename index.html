@@ -314,7 +314,7 @@ var SUP_HIDE_ = {}; ['creq','xl','ppv','noon','segq','fu','srep','fleet','report
 function isSup(){ return !!(window.ME && ME.role === 'supervisor'); }
 var NAV = [['الرئيسية',[['home','لوحة المالك'],['dash','الرئيسية'],['glance','اليوم في نظرة'],['asst','اطلب من المساعد'],['talerts','تنبيهات اليوم']]],
   ['التشغيل',[['fu','المتابعة (يومي/أسبوعي/شهري)'],['srep','تقارير الشيت (مخالفات وتأخير)'],['goal','هدف 500 طلب'],['cperf','أداء المناديب'],['abs','غياب بخصم'],['report','التقارير'],['upload','رفع الملفات'],['att','الحضور والانصراف'],['msgs','رسائل اليوم'],['live','تتبع المناديب (مباشر)'],['sups','رسائل المشرفين'],['entryhub','إدخال البيانات (تشغيل موازي)'],['nday','إدخال: تسجيل اليوم (كل المناديب)'],['ndaily','إدخال: سجل الأداء اليومي'],['nadv','إدخال: السلف'],['nded','إدخال: الخصومات'],['nvio','إدخال: المخالفات'],['ninc','إدخال: الحوافز'],['nphone','إدخال: خصم الجوال'],['ncmp','إدخال: مقارنة بالشيت']]],
-  ['المناديب',[['couriers','ملف المندوب'],['fleet','الأسطول'],['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['subs','المندوب البديل والعمولة'],['cocour','مناديب الشركات'],['cacc','حسابات المناديب والسلف'],['creq','طلبات المناديب وشرائح الحوافز'],['hrrec','سجلات الموارد البشرية'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['docs','المستندات'],['qual','الجودة']]],
+  ['المناديب',[['couriers','ملف المندوب'],['fleet','الأسطول'],['cars','السيارات المؤجرة'],['carasg','المندوب الشغال على السيارة'],['rent','إيجار السيارات الشهري'],['subs','المندوب البديل والعمولة'],['cocour','مناديب الشركات'],['cacc','حسابات المناديب والسلف'],['creq','طلبات المناديب وشرائح الحوافز'],['hrrec','سجلات الموارد البشرية'],['vault','خزنة المستندات (هويات وعقود وأوراق)'],['hrdocs','الموارد البشرية · المستندات'],['docs','المستندات'],['qual','الجودة']]],
   ['المالية',[['pay','المرتبات'],['pm','مرتبات نوفمبر - الجدول الكامل'],['courierfl','السجل المالي للموظفين'],['ppv','معاينة الأساس المتناسب'],['dedfc','توقع الخصم'],['fin','معاملات مالية'],['xl','السلف والديون والغرامات'],['inv','فاتورة ضريبية'],['invlog','سجل الفواتير'],['invarc','أرشيف الفواتير الصادرة'],['noon','فواتير نون'],['month','قفل الشهر'],['ccost','تكلفة المندوب ونقطة التعادل'],['empcost','تكلفة الموظفين'],['vexp','مصروفات المركبات'],['costctr','مراكز التكلفة'],['assets','الأصول الثابتة'],['sand','تسويات وأرقام سند']]],
   ['المنصات',[['hs','ملخص المنصة'],['stmt','كشف المنصة (معاينة)'],['recon','تسوية المنصة مع الشيت'],['keeta','كيتا'],['ximp','استيراد جاهز / تو يو'],['segq','شرائح الجودة'],['xord','بيانات المنصات المستوردة'],['hs_all','نظرة عامة'],['hs_wallet','المحفظة'],['hs_quality','جودة التوصيل'],['hs_actions','الإجراءات المطلوبة'],['hs_distance','المسافة'],['hs_absence','الحضور والغياب'],['hs_newriders','مناديب جدد'],['hs_blockers','عوائق التفعيل'],['hs_equipment','المعدات'],['hs_invoices','الفواتير'],['hs_daily','الأداء اليومي'],['hs_photos','صور التحقق'],['hs_riders','أداء المناديب']]],
   ['الإعدادات',[['perms','صلاحيات الأقسام']]]];
@@ -330,7 +330,7 @@ function tabs(){ var sb = document.getElementById('sbtn'); if (sb) sb.style.disp
   var H = hidGet(), ed = !!S.navEdit, nh = Object.keys(H).length; S.navOpen = S.navOpen || {}; if (S.navInit == null) { S.navInit = 1; S.navOpen['الرئيسية'] = true; }
   var curG = ''; NAV.forEach(function(g){ g[1].forEach(function(t){ if (t[0] === cur) curG = g[0]; }); });
   var ENTRYK = { nday: 1, ndaily: 1, nadv: 1, nded: 1, nvio: 1, ninc: 1, nphone: 1, ncmp: 1 };
-  function itm(t, g){ if (t[0] === 'courierfl' && !(window.ME && ME.role === 'owner')) return ''; if (t[0] === 'dash' && cur !== 'dash' && window.ME && (ME.role === 'owner' || ME.role === 'manager')) return ''; if (ENTRYK[t[0]] && !ENTRYK[cur]) return ''; if (t[0].indexOf('hs_') === 0 && !(window.ME && ME.role === 'owner')) return ''; if (t[0] === 'home' && !(window.ME && (ME.role === 'owner' || ME.role === 'manager'))) return ''; if (isSup() && (t[0] === 'hs' || t[0].indexOf('hs_') === 0)) return ''; if (isSup() && SUP_HIDE_[t[0]]) return ''; if (t[0] === cur) lab = t[1]; var hid = H[t[0]] && t[0] !== cur; if (hid && !ed) return '';
+  function itm(t, g){ if(t[0]==='hrdocs'&&!hrDocsAllowed())return ''; if (t[0] === 'courierfl' && !(window.ME && ME.role === 'owner')) return ''; if (t[0] === 'dash' && cur !== 'dash' && window.ME && (ME.role === 'owner' || ME.role === 'manager')) return ''; if (ENTRYK[t[0]] && !ENTRYK[cur]) return ''; if (t[0].indexOf('hs_') === 0 && !(window.ME && ME.role === 'owner')) return ''; if (t[0] === 'home' && !(window.ME && (ME.role === 'owner' || ME.role === 'manager'))) return ''; if (isSup() && (t[0] === 'hs' || t[0].indexOf('hs_') === 0)) return ''; if (isSup() && SUP_HIDE_[t[0]]) return ''; if (t[0] === cur) lab = t[1]; var hid = H[t[0]] && t[0] !== cur; if (hid && !ed) return '';
     var can = t[0] !== 'dash' && t[0] !== cur;
     return '<div style="display:flex;align-items:center;gap:4px' + (hid ? ';opacity:.5' : '') + '"><button class="nitem' + (t[0] === cur ? ' on' : '') + '" style="flex:1' + (g ? ';padding-right:26px;font-size:.93em' : '') + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</button>' + (ed && can ? '<button class="btn" style="padding:4px 8px;min-width:58px" onclick="hidTog(\'' + t[0] + '\')">' + (hid ? 'إظهار' : 'إخفاء') + '</button>' : '') + '</div>'; }
   $('side').innerHTML = '<div class="brandlg"><img src="' + LOGO + '" alt=""><div><div class="brand" style="padding:0;font-size:16px">مؤسسة المندوب المثالي</div></div></div><div class="brand-s">إدارة التشغيل · متابعة المناديب والمرتبات</div>' + NAV.filter(function(g){ return g[0] !== 'تقارير هنقرستيشن' || (window.ME && ME.role === 'owner'); }).map(function(g){
@@ -341,8 +341,9 @@ function tabs(){ var sb = document.getElementById('sbtn'); if (sb) sb.style.disp
   }).join('') + '<div style="padding:10px 8px"><button class="btn" style="width:100%" onclick="S.navEdit=!S.navEdit;tabs()">' + (ed ? 'تم' : 'تعديل القايمة (إخفاء/إظهار)' + (nh ? ' · مخفي ' + nh : '')) + '</button></div>';
   $('ttl').textContent = lab || 'مؤسسة المندوب المثالي';
 }
-function go(t){ if (t === 'track') t = 'live'; if (t === 'home' && !(window.ME && (ME.role === 'owner' || ME.role === 'manager'))) t = 'dash'; if (isSup() && (t === 'hs' || String(t).indexOf('hs_') === 0)) t = 'dash'; if (isSup() && SUP_HIDE_[t]) t = 'dash'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; S.stmtName = null; S.stmtDs = null; S.cExpDs = null; S.cExpName = null; S.perfRep = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
+function go(t){ if(t!=='hrdocs'){hrDocsClose();S.hrPreview=null;} if(t==='hrdocs'&&!hrDocsAllowed())t='dash'; if (t === 'track') t = 'live'; if (t === 'home' && !(window.ME && (ME.role === 'owner' || ME.role === 'manager'))) t = 'dash'; if (isSup() && (t === 'hs' || String(t).indexOf('hs_') === 0)) t = 'dash'; if (isSup() && SUP_HIDE_[t]) t = 'dash'; S.invlog = t === 'invlog'; S.tab = t === 'invlog' ? 'inv' : t; S.cdetail = null; S.psel = null; S.stmtName = null; S.stmtDs = null; S.cExpDs = null; S.cExpName = null; S.perfRep = null; nav(false); tabs(); show(); window.scrollTo(0, 0); if (S.invlog) setTimeout(function(){ var e = $('invlogsec'); if (e) e.scrollIntoView(); }, 50); }
 function show(){
+  if(S.tab==='hrdocs')return hrDocsPage();
   if (coBlocked()) return;
   if (S.tab === 'vault') return rVault();
   if (S.tab === 'nday') return rNday();
@@ -3406,7 +3407,7 @@ var ROLES = { owner: 'مالك', manager: 'مدير', supervisor: 'مشرف', in
 function g(i){ return document.getElementById(i); }
 function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function call(fn, args, ok, bad){ var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){ bad(String((e && e.message) || e).replace(/^Error:\s*/, '')); }); r[fn].apply(r, args); }
-function setTok(t){ AUTHTOK = t; try { localStorage.setItem('mtk', t); } catch (e) {} }
+function setTok(t){ if(t!==AUTHTOK){hrDocsClose();S.hrPreview=null;if(S.tab==='hrdocs')$('view').textContent='';} AUTHTOK = t; try { localStorage.setItem('mtk', t); } catch (e) {} }
 function msg(t){ g('lgM').textContent = t || ''; }
 function pendScreen(u){ window.ME = ME = u; var b = document.querySelector('.abar'); if (b) b.remove(); g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = ''; var rj = u.role === 'rejected'; g('lgM').innerHTML = ''; var f = g('lgF'); f.style.display = 'block'; f.innerHTML = '<div style="font-size:16px;font-weight:800;margin:8px 0">' + E(u.name) + '</div><div style="font-size:15px;line-height:1.8;margin-bottom:10px">' + (rj ? 'تم رفض طلبك. تواصل مع الإدارة لو محتاج مراجعة.' : 'تم استلام طلبك. مفيش وصول للنظام لحد ما المالك يوافق ويحدد صلاحيتك. افتح التطبيق تاني بعد الموافقة.') + '</div><button class="p" id="pgR">تحديث الحالة</button><button id="pgO" style="margin-top:8px;width:100%;padding:10px">خروج</button>'; g('pgO').onclick = function(){ window.authShow(); }; g('pgR').onclick = function(){ call('authMe', [AUTHTOK], function(x){ if (x.role === 'pending' || x.role === 'rejected') { pendScreen(x); g('lgM').style.color = '#0e6b5c'; g('lgM').textContent = 'لسه ' + (x.role === 'rejected' ? 'مرفوض' : 'في الانتظار'); } else { done({ token: AUTHTOK, user: x }); } }, function(){ window.authShow(); }); }; }
 function done(r){ setTok(r.token); if (r.user.role === 'pending' || r.user.role === 'rejected') return pendScreen(r.user); window.ME = ME = r.user; try { tabs(); } catch (e) {} g('lg').style.display = 'none'; bar(); try { S.dash = null; S.docs = null; if (r.user.role === 'owner' && S.tab === 'dash' && !S.landed) { S.landed = 1; S.tab = 'home'; tabs(); } show(); loadIds(); } catch (e) {} }
@@ -3454,7 +3455,7 @@ function form(setup, canSignup, signup){
   g('lgP').onkeydown = function(e){ if (e.key === 'Enter') g('lgB').click(); };
 }
 window.pendRecheck = function(){ call('authMe', [AUTHTOK], function(x){ if (x.role === 'pending' || x.role === 'rejected') pendScreen(x); }, function(){ window.authShow(); }); };
-window.authShow = function(){ if (dayOwnerTarget(S.drep)) { S.dayReportState = null; S.drep = null; if (S.tab === 'report' && (S.rmode || 'day') === 'day') $('view').innerHTML = ''; } setTok(''); window.ME = ME = null; try { scClear(); S.ccsync = 0; S.ccpay = undefined; localStorage.removeItem('ccSet'); S.hcfgsync = 0; HCFG = { excl: [], seniors: [], seniorTarget: 470 }; localStorage.removeItem('hcfg'); } catch (e0) {} g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup, s.signup, false); }, msg); };
+window.authShow = function(){ hrDocsClose(); S.hrPreview=null; if(S.tab==='hrdocs')$('view').textContent=''; if (dayOwnerTarget(S.drep)) { S.dayReportState = null; S.drep = null; if (S.tab === 'report' && (S.rmode || 'day') === 'day') $('view').innerHTML = ''; } setTok(''); window.ME = ME = null; try { scClear(); S.ccsync = 0; S.ccpay = undefined; localStorage.removeItem('ccSet'); S.hcfgsync = 0; HCFG = { excl: [], seniors: [], seniorTarget: 470 }; localStorage.removeItem('hcfg'); } catch (e0) {} g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = 'جارٍ التحميل...'; var b = document.querySelector('.abar'); if (b) b.remove(); call('authState', [], function(s){ form(s.setup, s.signup, false); }, msg); };
 function bar(){
   var t = document.querySelector('.topbar'); if (!t || document.querySelector('.abar')) return;
   var d = document.createElement('div'); d.className = 'abar';
@@ -3484,10 +3485,16 @@ function draw(list){
   if (rq.length) { h += '<h3 style="color:#c0392b">طلبات إعادة تعيين كلمة السر (' + rq.length + ')</h3>'; rq.forEach(function(q){ h += '<div class="u" style="display:block"><b>' + E(q.name) + '</b> <small dir="ltr">' + E(q.phone) + '</small> <small>' + E(ROLES[q.role] || q.role) + '</small><div style="margin-top:6px"><button class="rsi" data-k="' + E(q.key) + '">' + (q.issued ? 'إصدار كود جديد' : 'إصدار كود مؤقت') + '</button> <button class="rsc" data-k="' + E(q.key) + '">إلغاء الطلب</button></div></div>'; }); h += '<div class="sub">الكود صالح ساعة ولمرة واحدة. ابعته للمشرف بنفسك، وهو هيختار كلمة سر جديدة.</div>'; }
   if (pn.length) { h += '<h3 style="color:#c0392b">طلبات في انتظار الموافقة (' + pn.length + ')</h3>'; pn.forEach(function(u){ h += '<div class="u" style="display:block"><div style="display:flex;gap:10px;align-items:center">' + (u.pic ? '<img src="' + E(u.pic) + '" style="width:44px;height:44px;border-radius:50%">' : '') + '<span><b>' + E(u.name) + '</b><br><small dir="ltr">' + E(u.phone) + '</small></span></div><div style="margin-top:6px"><select class="asr" data-k="' + E(u.email) + '" style="width:auto;direction:rtl;text-align:right;margin:0"><option value="supervisor">مشرف</option><option value="manager">مدير</option><option value="owner">مالك</option></select> <button class="asb p" data-k="' + E(u.email) + '">موافقة بالصلاحية دي</button> <button class="rjb dl" data-k="' + E(u.email) + '">رفض</button></div></div>'; }); }
   list = list.filter(function(u){ return u.role !== 'pending'; });
-  list.forEach(function(u){ h += '<div class="u"><span><b>' + E(u.name) + '</b><br><small dir="ltr">' + E(u.phone || u.email) + '</small></span><span>' + (ROLES[u.role] || u.role) + '</span><span>' + (u.phone ? ('<select class="asr2" data-k="' + E(u.email) + '" style="width:auto;margin:0;direction:rtl;text-align:right"><option value="">تغيير الصلاحية</option><option value="supervisor">مشرف</option><option value="manager">مدير</option><option value="owner">مالك</option><option value="pending">إيقاف (انتظار)</option></select> ') : ('<button data-e="' + E(u.email) + '" data-n="' + E(u.name) + '" data-r="' + u.role + '" class="ed">تعديل</button> ')) + '<button data-d="' + E(u.email) + '" class="dl">حذف</button></span></div>'; });
+  list.forEach(function(u){ h += '<div class="u"><span><b>' + E(u.name) + '</b><br><small dir="ltr">' + E(u.phone || u.email) + '</small></span><span>' + (ROLES[u.role] || u.role) + '</span><span>' + (u.phone ? ('<select class="asr2" data-k="' + E(u.email) + '" style="width:auto;margin:0;direction:rtl;text-align:right"><option value="">تغيير الصلاحية</option><option value="supervisor">مشرف</option><option value="manager">مدير</option><option value="owner">مالك</option><option value="pending">إيقاف (انتظار)</option></select> ') : ('<button data-e="' + E(u.email) + '" data-n="' + E(u.name) + '" data-r="' + u.role + '" class="ed">تعديل</button> ')) + (u.phone && u.role === 'supervisor' ? '<button type="button" class="hrgrant" data-k="' + E(u.email) + '" data-name="' + E(u.name) + '" data-scope="' + (u.hrDocScope==='all'?'all':'') + '">' + (u.hrDocScope==='all'?'إيقاف عرض الإقامات وأجير':'تفعيل عرض الإقامات وأجير') + '</button> ' + (u.hrDocScope==='all'?'<button type="button" class="hrpreview" data-k="'+E(u.email)+'">معاينة العرض</button> ':'') : '') + '<button data-d="' + E(u.email) + '" class="dl">حذف</button></span></div>'; });
   h += '<h3 id="uT">إضافة مستخدم</h3><label>الاسم</label><input id="uN" style="direction:rtl;text-align:right"><label>الإيميل (للدخول)</label><input id="uE" type="email"><label>الدور</label><select id="uR"><option value="supervisor">مشرف</option><option value="manager">مدير</option><option value="owner">مالك</option><option value="ingest">سحب بيانات (آلي، إرسال فقط)</option></select><label>كلمة السر (8 أحرف على الأقل). عند التعديل اتركها فاضية لو مش هتغيّرها</label><input id="uP" type="text" autocomplete="off"><div id="uM" style="color:#a23b2f;font-weight:700;min-height:18px"></div><button class="p" id="uS">حفظ</button><button style="margin-top:8px;width:100%" id="uC">إغلاق</button>';
   g('umB').innerHTML = h;
   g('uC').onclick = close;
+  Array.prototype.forEach.call(document.querySelectorAll('#um .hrpreview'),function(b){b.onclick=function(){close();S.hrPreview=b.dataset.k;go('hrdocs');};});
+  Array.prototype.forEach.call(document.querySelectorAll('#um .hrgrant'),function(b){b.onclick=function(){
+    var on=b.dataset.scope!=='all', next=on?'all':'';
+    if(!confirm((on?'تفعيل عرض إقامات وعقود أجير كل المناديب فقط للحساب: ':'إيقاف عرض الإقامات وأجير للحساب: ')+b.dataset.name))return;
+    b.disabled=true;srv('hrDocGrant',[b.dataset.k,next],function(x){if(x&&x.scope===next)users();else{b.disabled=false;alert('لم يتم تأكيد حفظ الصلاحية');}},function(e){b.disabled=false;alert(String((e&&e.message)||e));});
+  };});
   Array.prototype.forEach.call(document.querySelectorAll('#um .rsi'), function(b){ b.onclick = function(){ if (!confirm('إصدار كود مؤقت لهذا الحساب؟')) return; call('authResetIssue', [AUTHTOK, b.dataset.k], function(r){ alert('كود ' + r.name + ': ' + r.code + '\nصالح ' + r.expMin + ' دقيقة ولمرة واحدة. ابعته له بنفسك.'); users(); }, function(m){ alert(m); }); }; });
   Array.prototype.forEach.call(document.querySelectorAll('#um .rsc'), function(b){ b.onclick = function(){ if (!confirm('إلغاء طلب إعادة التعيين؟')) return; call('authResetCancel', [AUTHTOK, b.dataset.k], function(){ users(); }, function(m){ alert(m); }); }; });
   Array.prototype.forEach.call(document.querySelectorAll('#um .asb'), function(b){ b.onclick = function(){ var sel = document.querySelector('#um .asr[data-k="' + b.dataset.k.replace(/"/g, '') + '"]'); if (!confirm('تأكيد الموافقة بصلاحية: ' + sel.options[sel.selectedIndex].text + '؟')) return; call('authAssign', [AUTHTOK, b.dataset.k, sel.value], draw, function(m){ alert(m); }); }; });
@@ -3962,6 +3969,58 @@ function nnGen(){
   if (S.inv) return go(); srv('getInvoiceContext', [], function(d){ S.inv = d; go(); }, function(e){ bad(String((e && e.message) || e)); });
 }
 function nnDl(id){ srv('erpVaultGet', [id], function(d){ var bin = atob(d.b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); var u = URL.createObjectURL(new Blob([a], { type: d.mime })), l = document.createElement('a'); l.href = u; l.download = d.fname || 'noon.xlsx'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); }, function(e){ alert(String((e && e.message) || e)); }); }
+
+
+function hrDocsSearchKey(s){return String(s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().trim();}
+function hrDocsPreviewKey(){return window.ME&&ME.role==='owner'&&(/^p:\d{9}$/).test(String(S.hrPreview||''))?S.hrPreview:'';}
+function hrDocsAllowed(){return !!(window.ME&&((ME.role==='supervisor'&&ME.hrDocScope==='all')||hrDocsPreviewKey()));}
+function hrDocsClose(){var e=$('hrdoc-overlay');if(e&&e.hrClose)e.hrClose();}
+function hrDocsPage(){
+  if(!hrDocsAllowed()){ $('view').innerHTML='<div class="empty">غير متاح لدورك</div>';return; }
+  var token=AUTHTOK, preview=hrDocsPreviewKey(); $('sub').textContent=(preview?'معاينة المالك · ':'')+'الإقامات وعقود أجير · عرض فقط'; loading();
+  srv(preview?'hrDocPreview':'hrDocList',preview?[preview]:[],function(d){
+    if(token!==AUTHTOK||S.tab!=='hrdocs'||!hrDocsAllowed()||preview!==hrDocsPreviewKey())return;
+    var items=Array.isArray(d&&d.items)?d.items:[], labels={expired:'منتهي',alert:'قرب ينتهي',ok:'ساري',suspended:'التنبيه مؤجل للإيقاف',unknown:'تاريخ غير مسجل',superseded:'يوجد سجل أحدث'};
+    var body=$('view'), expired=items.filter(function(x){return x.status==='expired';}).length, soon=items.filter(function(x){return x.status==='alert';}).length;
+    var statusNotes='';
+    if(d.suspensionChecked===false)statusNotes+='<div class="warn" role="status">تعذر التحقق من إيقافات اليوم. التنبيهات المعروضة مبدئية.</div>';
+    if(Number(d.unmatched)>0)statusNotes+='<div class="warn" role="status">بعض السجلات لم تتطابق مع بيانات المناديب: '+n(Number(d.unmatched))+'</div>';
+    if(d.sourceEmpty===true)statusNotes+='<div class="warn" role="status">سجل المستندات لا يحتوي على سجلات بعد.</div>';
+    body.innerHTML=statusNotes+'<div class="card"><div class="name">تنبيهات انتهاء الإقامات وعقود أجير</div><p class="sub">عرض فقط · حتى '+esc(d.today||'')+' · إقامة: ١٥ يوم · أجير: ٥ أيام</p><div class="filters"><button id="hrdoc-expired" type="button">منتهي: '+n(expired)+'</button><button id="hrdoc-alert" type="button">قرب ينتهي: '+n(soon)+'</button><button id="hrdoc-all" type="button" class="on">الكل</button></div><label for="hrdoc-q">بحث باسم المندوب</label><input id="hrdoc-q" type="search" placeholder="بحث"><button class="btn" id="hrdoc-reload">تحديث</button></div><div id="hrdoc-results"></div>';
+    var statusFilter='all';
+    function paint(){
+      var q=hrDocsSearchKey($('hrdoc-q').value), out=$('hrdoc-results');
+      out.innerHTML=items.filter(function(o){return (statusFilter==='all'||o.status===statusFilter)&&(!q||hrDocsSearchKey(o.owner).indexOf(q)>=0);}).map(function(o){
+        var kind=Object.prototype.hasOwnProperty.call(labels,o.status)?o.status:'unknown';
+        return '<div class="card"><div class="dock '+kind+'"><div class="t"><span class="name">'+esc(o.owner)+' · '+esc(o.type)+'</span><span class="tag '+kind+'">'+labels[kind]+'</span></div><div class="d">تاريخ الانتهاء: '+esc(o.expiry||'غير مسجل')+(Number.isFinite(o.days)&&kind!=='superseded'?(o.days<0?' · منتهي من '+n(-o.days)+' يوم':o.days===0?' · ينتهي اليوم':' · باقي '+n(o.days)+' يوم'):'')+'</div>'+(/^[a-f0-9]{64}$/.test(o.ref)?'<button class="btn hr-open" type="button" data-ref="'+o.ref+'">عرض الملف</button>':'<span class="sub">لا يوجد ملف قابل للعرض</span>')+'</div></div>';
+      }).join('')||'<div class="empty">لا توجد مستندات في هذا العرض</div>';
+      out.querySelectorAll('.hr-open').forEach(function(b){b.onclick=function(){hrDocsOpen(b.dataset.ref);};});
+    }
+    ['expired','alert','all'].forEach(function(k){$('hrdoc-'+k).onclick=function(){statusFilter=k;['expired','alert','all'].forEach(function(a){$('hrdoc-'+a).classList.toggle('on',a===k);});paint();};});
+    $('hrdoc-q').oninput=paint;$('hrdoc-reload').onclick=hrDocsPage;paint();
+  },function(e){if(token===AUTHTOK&&S.tab==='hrdocs')$('view').innerHTML=err(e);});
+}
+function hrDocsOpen(ref){
+  if(!hrDocsAllowed()||S.tab!=='hrdocs'||!(/^[a-f0-9]{64}$/).test(ref))return;
+  hrDocsClose();var token=AUTHTOK, preview=hrDocsPreviewKey(), dlg=document.createElement('dialog'), btn=document.createElement('button'), body=document.createElement('div'), url='';
+  dlg.id='hrdoc-overlay';dlg.setAttribute('aria-label','عرض المستند');dlg.style.cssText='max-width:min(940px,95vw);width:95vw;max-height:94vh;';
+  btn.className='btn primary';btn.textContent='إغلاق';btn.type='button';body.textContent='جاري فتح المستند...';
+  dlg.append(btn,body);document.body.appendChild(dlg);
+  dlg.hrClose=function(){if(url)URL.revokeObjectURL(url);dlg.remove();};
+  btn.onclick=dlg.hrClose;dlg.addEventListener('cancel',function(e){e.preventDefault();dlg.hrClose();});dlg.showModal();
+  srv(preview?'hrDocPreviewFile':'hrDocFile',preview?[preview,ref]:[ref],function(d){
+    if(!dlg.isConnected||token!==AUTHTOK||S.tab!=='hrdocs'||!hrDocsAllowed()||preview!==hrDocsPreviewKey())return dlg.hrClose();
+    try{
+      if(!d||['application/pdf','image/jpeg','image/png'].indexOf(d.mime)<0)throw new Error('نوع ملف غير متاح');
+      var bytes=Uint8Array.from(atob(d.b64),function(c){return c.charCodeAt(0);});
+      url=URL.createObjectURL(new Blob([bytes],{type:d.mime}));
+      var el=document.createElement(d.mime==='application/pdf'?'iframe':'img');
+      if(el.tagName==='IFRAME'){el.title='معاينة المستند';el.style.cssText='width:100%;height:76vh;border:0';}
+      else{el.alt='معاينة المستند';el.style.cssText='max-width:100%;max-height:76vh;object-fit:contain';}
+      el.src=url;body.replaceChildren(el);
+    }catch(e){body.textContent='تعذر عرض الملف.';}
+  },function(){if(dlg.isConnected)body.textContent='المستند غير متاح للعرض.';});
+}
 
 var VT = ['هوية / إقامة','رخصة قيادة','عقد مندوب','كارت تشغيل','كارت سائق','استمارة سيارة','تأمين','سجل تجاري','شهادة ضريبية','عقد إيجار','أخرى'];
 function rVault(){
