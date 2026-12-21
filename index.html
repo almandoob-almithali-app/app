@@ -221,6 +221,13 @@ body.nav-open .side{visibility:visible;transition:transform .22s}
  .card .btn{margin:3px 0}
 }
 </style>
+<style>.op-mprint{color:#132d36;font-family:Arial,Tahoma,sans-serif;font-size:10pt;direction:rtl}.op-mpage+.op-mpage{break-before:page;page-break-before:always}.op-mhead{display:flex;align-items:center;gap:12px;border-bottom:2px solid #f78610;padding:7px 0;margin-bottom:7px}.op-mhead img{height:44px;width:44px;object-fit:contain}.op-mhead h2,.op-mhead p{margin:0 0 3px}.op-mhead h2{font-size:19pt;color:#174b59}.op-mhead small{font-size:10pt}.op-mnote{font-size:9pt;line-height:1.4;margin:7px 0}.op-mtable{width:100%;table-layout:fixed;direction:rtl;border-collapse:collapse;font-size:9pt}.op-mtable th,.op-mtable td{border:1px solid #59747c;padding:3px 2px;text-align:center;vertical-align:middle;line-height:1.22;overflow-wrap:anywhere}.op-mtable th{color:white;background:#206475;font-weight:800}.op-mtable td:nth-child(2){text-align:right;padding-inline:4px;font-weight:700}.op-mtable tr:nth-child(even) td{background:#f1f7f7}.op-mtable .op-mtotal td{font-weight:800;background:#dcecee}.op-mtable td.op-mpos{color:#156347;font-weight:800}.op-mtable td.op-mneg{color:#9f201a;font-weight:800}.op-mtable thead{display:table-header-group}.op-mtable tr{break-inside:avoid;page-break-inside:avoid}.op-mprint,.op-mprint *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.op-month-report{max-width:none;padding:12px}.op-mgrid{overflow:auto}.op-month-report .op-mtable{min-width:1050px}.op-month-report .op-mtable th,.op-month-report .op-mtable td{padding:7px 3px}.op-month-report .op-mhead img{height:58px;width:58px}.op-month-report .op-mhead h2{font-size:22px}.op-month-report .op-mnote{font-size:14px;line-height:1.6;color:#315964}
+@media screen and (max-width:720px){.op-month-report .op-mtable{min-width:0;display:block}.op-month-report .op-mtable colgroup{display:none}.op-month-report .op-mtable thead{position:absolute;inline-size:1px;block-size:1px;clip-path:inset(50%);overflow:hidden}.op-month-report .op-mtable tbody{display:grid;gap:9px}.op-month-report .op-mtable tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#f5fafb;border:1px solid #c6dbe1;border-radius:9px;padding:8px}.op-month-report .op-mtable td{display:flex;flex-direction:column;align-items:flex-start;background:none!important;border:0;padding:7px;text-align:start;gap:2px;min-width:0;font-size:14px}.op-month-report .op-mtable td::before{content:attr(data-label);font-size:11px;color:#47636d;font-weight:700}.op-month-report .op-mtable td:nth-child(2){grid-column:span 2;grid-row:1;padding-inline:7px;font-size:16px}.op-month-report .op-mtable td:nth-child(2)::before,.op-month-report .op-mtable td:first-child{display:none}.op-month-report .op-mhead{align-items:flex-start}.op-month-report .op-mhead h2{font-size:19px}.op-month-report .op-mnote{font-size:12px}}
+.op-month-direct-print{display:none}
+@media print{@page op-month-land{size:A4 landscape;margin:10mm}#view>.paper.op-month-direct-print,#view>.paper.op-month-explicit-print{page:op-month-land;width:auto;max-width:none;min-height:0;height:auto;padding:0;margin:0;box-shadow:none;overflow:visible}body:has(#view>.op-month-report) #view>.op-month-report{display:none!important}body:has(#view>.op-month-report):not(:has(#view>.op-month-explicit-print)) #view>.op-month-direct-print{display:block!important}body:has(#view>.op-month-explicit-print) #view>.op-month-direct-print{display:none!important}}
+@media print{#view .op-mprint .op-mtable th{background:#206475!important;color:#fff!important;text-shadow:none!important;border-color:#59747c}#view .op-mprint .op-mtable td{background:#fff!important;border-color:#59747c}#view .op-mprint .op-mtable tr:nth-child(even) td{background:#f1f7f7!important}#view .op-mprint .op-mtable .op-mtotal td{background:#dcecee!important}#view .op-mprint .op-mtable td.op-mpos{color:#156347!important}#view .op-mprint .op-mtable td.op-mneg{color:#9f201a!important}}
+</style>
 </head>
 <body>
 <div id="lg"><div class="bx"><h2 id="lgT">مؤسسة المندوب المثالي</h2><div class="sub" id="lgS">جارٍ التحميل...</div><div id="lgF" style="display:none"></div><div class="m" id="lgM"></div></div></div>
@@ -1650,7 +1657,7 @@ function rDocUp(){
 }
 
 /* ---------- تقرير اليوم (A4) ---------- */
-function loadRep(){ loading(); var go2 = function(){ srv('getReport', [], function(d){ S.rep = d; rMonthRep(); }); }; pgNeed(go2); }
+function loadMonthAnalysis(){ loading(); var go2 = function(){ srv('getReport', [], function(d){ S.rep = d; if(S.tab==='report'&&S.rmode==='month'&&S.mview==='an'&&S.pg&&S.pg.dates.length)rMonthAnalysisLegacy(); }); }; if(S.pg&&!S.pg.dates.length){$('view').innerHTML=repTabs()+'<div class="warn">لا سجلات كافية للتحليل.</div>';return;} pgNeed(go2); }
 function pct1(x){ return x == null ? '-' : n(x * 100, 0) + '٪'; }
 var PLB = { off: 'غياب كتير', hrs: 'ساعات شغل قليلة', oph: 'إنتاجية الساعة أقل', late: 'تأخير في التسليم', down: 'أداء نازل', tgt: 'متأخر عن التارجت', none: 'مفيش شغل مسجل' }, PTP = { off: 'جدول ورديات ثابت ويوم راحة محدد وسؤال عن سبب الغياب.', hrs: 'حد أدنى لساعات الوردية في الذروة (الغداء والعشاء).', oph: 'التوجه لمناطق وأوقات الطلب العالي ومراجعة الموتوسيكل والنت والموبايل.', late: 'مراجعة الطلبات المتأخرة مع كل مندوب والوصول المبكر للمطعم.', down: 'سؤال المندوب عن السبب فوراً قبل ما الأرقام تقع أكتر.', tgt: 'رقم يومي واضح للتارجت ومتابعته صباحاً ومساءً.', none: 'التأكد من حالة المندوب وبياناته.' };
 function mData(){
@@ -1667,9 +1674,111 @@ function mData(){
   var counts = {}; rows.forEach(function(r){ r.a.P.forEach(function(p){ if (p.code !== 'ok') (counts[p.code] = counts[p.code] || []).push(r.c.name); }); });
   return { g: g, d: dash, rows: rows, tw: tw, W: W, counts: counts, onT: onT, lateN: lateN, ot: ot.length ? ot.reduce(function(s, x){ return s + x; }, 0) / ot.length : null, mon: monthLabel(g.dates[g.dates.length - 1].iso), ix: gMonth(g).ix };
 }
+var OP_MONTH_PRINT_CSS=".op-mprint{color:#132d36;font-family:Arial,Tahoma,sans-serif;font-size:10pt;direction:rtl}.op-mpage+.op-mpage{break-before:page;page-break-before:always}.op-mhead{display:flex;align-items:center;gap:12px;border-bottom:2px solid #f78610;padding:7px 0;margin-bottom:7px}.op-mhead img{height:44px;width:44px;object-fit:contain}.op-mhead h2,.op-mhead p{margin:0 0 3px}.op-mhead h2{font-size:19pt;color:#174b59}.op-mhead small{font-size:10pt}.op-mnote{font-size:9pt;line-height:1.4;margin:7px 0}.op-mtable{width:100%;table-layout:fixed;direction:rtl;border-collapse:collapse;font-size:9pt}.op-mtable th,.op-mtable td{border:1px solid #59747c;padding:3px 2px;text-align:center;vertical-align:middle;line-height:1.22;overflow-wrap:anywhere}.op-mtable th{color:white;background:#206475;font-weight:800}.op-mtable td:nth-child(2){text-align:right;padding-inline:4px;font-weight:700}.op-mtable tr:nth-child(even) td{background:#f1f7f7}.op-mtable .op-mtotal td{font-weight:800;background:#dcecee}.op-mtable td.op-mpos{color:#156347;font-weight:800}.op-mtable td.op-mneg{color:#9f201a;font-weight:800}.op-mtable thead{display:table-header-group}.op-mtable tr{break-inside:avoid;page-break-inside:avoid}.op-mprint,.op-mprint *{print-color-adjust:exact;-webkit-print-color-adjust:exact}\n";
+/* Monthly report: one data model for screen, print, PDF, images and Excel. */
+function opMonthlyModel(g, month, asOf, baseTarget, eligible, displayName){
+  var valid=function(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;};
+  var numeric=function(x){if(typeof x!=='number'||!isFinite(x)||x<0)return null;return x;};
+  var result={state:'empty',rows:[],cutoff:null,month:month,days:0,base:null,statusOK:false};
+  if(!g||!Array.isArray(g.cs)||!Array.isArray(g.dates)||!valid(month+'-01')||!valid(asOf)){result.state='unavailable';return result;}
+  var mDay=new Date(month+'-01T00:00:00Z');mDay.setUTCMonth(mDay.getUTCMonth()+1);mDay.setUTCDate(0);result.days=mDay.getUTCDate();
+  result.base=Number.isSafeInteger(baseTarget)&&baseTarget>0?baseTarget:null;
+  var people=g.cs.filter(function(c){return c&&eligible(c)&&Array.isArray(c.o)&&Array.isArray(c.h);});
+  var seen=Object.create(null),ix=[],worked=Object.create(null),cutoff=null;
+  var attest=new Set(Array.isArray(g.recordedDays)?g.recordedDays:[]);
+  g.dates.forEach(function(d,i){var date=d&&d.iso;if(!valid(date)||date.slice(0,7)!==month||date>asOf)return;
+    if(seen[date])result.state='unavailable';seen[date]=true;ix.push({i:i,date:date});
+    worked[date]=people.some(function(c){return (numeric(c.o[i])||0)>0||(numeric(c.h[i])||0)>0;});
+    if(attest.has(date)&&(!cutoff||date>cutoff))cutoff=date;
+  });
+  if(result.state==='unavailable'||!cutoff)return result;
+  ix=ix.filter(function(d){return d.date<=cutoff;}).sort(function(a,b){return a.date.localeCompare(b.date);});
+  result.cutoff=cutoff;result.state='ready';
+  var cut=+cutoff.slice(-2),dim=result.days,base=result.base;
+  result.statusOK=g.monthlyStatusesVersion===1&&people.every(function(c){return Array.isArray(c.monthlyStatusV1)&&c.monthlyStatusV1.length===g.dates.length;});
+  people.forEach(function(c){
+    var first=null,orders=0,hours=0,days=0,partial=false,counts={absent:0,leaveStop:0,sick:0,incident:0,unclassified:0};
+    ix.forEach(function(d){var i=d.i,o=numeric(c.o[i]),h=numeric(c.h[i]),hasWork=(o||0)>0||(h||0)>0;
+      if(hasWork){if(!first)first=+d.date.slice(-2);days++;if(o==null)partial=true;}
+      if(o!=null)orders+=o;if(h!=null)hours+=h;
+      if(!first||hasWork||!result.statusOK)return;
+      var status=c.monthlyStatusV1[i];
+      if(status==='absent'||status==='leaveStop'||status==='sick'||status==='incident'||status==='unclassified')counts[status]++;
+      else if(worked[d.date]&&o==null&&h==null)counts.unclassified++;
+    });
+    if(!first)return;
+    var targetCut=base==null?null:Math.round(base*(cut-first+1)/dim), targetMonth=base==null?null:Math.round(base*(dim-first+1)/dim);
+    result.rows.push({name:displayName(c.name),orders:orders,hours:Math.round(hours*100)/100,days:days,category:c.st&&c.st.cat||'غير متاح',first:first,partial:partial,
+      pace:targetCut, gap:partial||targetCut==null?null:orders-targetCut, target:targetMonth,left:partial||targetMonth==null?null:Math.max(0,targetMonth-orders),
+      absent:result.statusOK?counts.absent:null,leaveStop:result.statusOK?counts.leaveStop:null,sick:result.statusOK?counts.sick:null,incident:result.statusOK?counts.incident:null,unclassified:result.statusOK?counts.unclassified:null,
+      req:Math.round(28*(dim-first+1)/dim*10)/10});
+  });
+  result.rows.sort(function(a,b){return b.orders-a.orders||b.hours-a.hours||a.name.localeCompare(b.name,'ar');});
+  return result;
+}
+function opMonthlyNow(){return new Date(Date.now()+3*3600000).toISOString().slice(0,10);}
+function opMonthlyAuthorized(){return !!window.ME&&(ME.role==='owner'||ME.role==='manager');}
+function opMonthlyMake(){
+  var s=S.monthlyOp,m=monMonthYM();
+  if(!opMonthlyAuthorized()||!s||s.token!==AUTHTOK||s.month!==m||!s.data||s.data.version!==1||s.data.month!==m||s.data.asOf!==opMonthlyNow())return {state:'unavailable'};
+  var target=s.data.target;
+  return opMonthlyModel(s.data,m,s.data.asOf,target,gOK,fullNm);
+}
+function opMonthlyCurrentDS(){
+  var ds=opMonthlyAuthorized()?opMonthlyDS(opMonthlyMake()):null;
+  if(ds){var token=AUTHTOK,month=monMonthYM(),snapshot=S.monthlyOp;
+    ds.dayExportAllowed=function(){return token===AUTHTOK&&month===monMonthYM()&&snapshot===S.monthlyOp&&opMonthlyAuthorized()&&S.tab==='report'&&S.rmode==='month'&&(S.mview||'sum')==='sum';};}
+  return ds;
+}
+function loadMonthlyOperations(){
+  if(!opMonthlyAuthorized()){ $('view').innerHTML=repTabs()+'<div class="warn">التقرير الشهري متاح للمالك والمدير فقط.</div>';return;}
+  var token=AUTHTOK,m=monMonthYM(), seq=S.monthlyOpSeq=(S.monthlyOpSeq||0)+1;S.monthlyOp=null;loading();
+  function current(){return token===AUTHTOK&&m===monMonthYM()&&seq===S.monthlyOpSeq&&S.tab==='report'&&S.rmode==='month'&&(S.mview||'sum')==='sum';}
+  srv('monthlyOperationsReadV1',[m],function(d){if(!current())return;S.monthlyOp={token:token,month:m,data:d};rMonthRep();},function(){if(!current())return;S.monthlyOp={token:token,month:m,data:null};rMonthRep();});
+}
 function rMonthRep(){
+  if(!opMonthlyAuthorized()){ $('view').innerHTML=repTabs()+'<div class="warn">التقرير الشهري متاح للمالك والمدير فقط.</div>';return;}
+  if((S.mview||'sum')==='an')return S.rep&&S.pg&&S.pg.dates.length?rMonthAnalysisLegacy():loadMonthAnalysis();
+  var M=opMonthlyMake(),ds=opMonthlyDS(M);
+  $('sub').textContent=M.cutoff?'تقرير شهري · '+M.cutoff:'التقرير الشهري للتشغيل';
+  var controls=repTabs()+'<div class="row noprint"><button class="btn primary" onclick="S.mview=\'sum\';rMonthRep()">ملخص كل المناديب</button><button class="btn" onclick="S.mview=\'an\';rMonthRep()">تحليل المناديب والحلول</button><button class="btn" onclick="loadMonthlyOperations()">تحديث</button></div>';
+  var problem=M.state==='empty'?'لا يوجد يوم مؤكد بسجلات تشغيل في الشهر.':M.state==='ready'?'آخر يوم مسجل '+M.cutoff+'، ولا يوجد مناديب بأداء مسجل في الفترة.':'تعذّر التحقق من بيانات التقرير الشهري. حدّث الصفحة أو أعد المحاولة.';
+  $('view').innerHTML=controls+(ds?opMonthlyScreen(ds)+'<div class="paper op-month-direct-print">'+opMonthlyPrintTable(ds)+'</div>':'<div class="warn">'+esc(problem)+'</div>');
+}
+function opMonthlySigned(v){return v==null?'غير متاح':v===0?'٠':(v>0?'+':'−')+n(Math.abs(v));}
+function opMonthlyDS(M){
+  if(M.state!=='ready'||!M.rows.length)return null;
+  var day=n(+M.cutoff.slice(-2)),pending='غير متاح';
+  var cols=['م','المندوب','الطلبات','الساعات','أيام العمل','الفئة','أول يوم عمل','هدف حتى يوم '+day,'الفرق حتى يوم '+day,'هدف الشهر','المتبقي لهدف الشهر','غياب موثق','إجازة / إيقاف','مرضي','حادث','بلا حالة','الأيام المطلوبة'];
+  var rows=M.rows.map(function(r,i){return [i+1,r.name,r.orders,r.hours,r.days,r.category,r.first,r.pace==null?pending:r.pace,r.gap==null?pending:r.gap,r.target==null?pending:r.target,r.left==null?pending:r.left,r.absent==null?pending:r.absent,r.leaveStop==null?pending:r.leaveStop,r.sick==null?pending:r.sick,r.incident==null?pending:r.incident,r.unclassified==null?pending:r.unclassified,r.req];});
+  var total=function(k){return M.rows.reduce(function(acc,r){return acc+r[k];},0);};
+  rows.push(['','الإجمالي ('+n(M.rows.length)+' مندوب)',total('orders'),Math.round(total('hours')*100)/100,total('days'),'','','','','','',M.statusOK?total('absent'):pending,M.statusOK?total('leaveStop'):pending,M.statusOK?total('sick'):pending,M.statusOK?total('incident'):pending,M.statusOK?total('unclassified'):pending,'']);
+  var note='الفرق = الطلبات الفعلية ناقص الهدف حتى آخر يوم تشغيل مثبت في المصدر. المتبقي = هدف الشهر ناقص الفعلي، بحد أدنى صفر. الهدفان بالتناسب من أول يوم عمل مسجل، ويُقرّب كل هدف قبل حساب الفرق.';
+  var foot='الفئة من آخر تصنيف متاح في لوحة المتابعة، وليست محسوبة حتى تاريخ التقرير. الأيام المطلوبة = ٢٨ بنفس نسبة أيام الشهر، للمتابعة فقط. الحالات لا تشمل غيابًا مفترضًا؛ بلا حالة منفصلة. لا توقعات لنهاية الشهر ولا خصومات.';
+  if(!M.statusOK)note+=' تفاصيل الحالات غير متاحة من مصدر البيانات الحالي.';
+  if(M.base==null)note+=' التارجت الأساسي غير متاح أو المصادر مختلفة.';
+  if(M.rows.some(function(r){return r.partial;}))note+=' الفرق والمتبقي غير متاحين لسجل ساعات بلا عدد طلبات.';
+  return {title:'التقرير الشهري للتشغيل',sub:'من '+M.month+'-01 حتى '+M.cutoff+' شاملًا',cols:cols,rows:rows,nameCol:1,a4:true,W:2050,weights:[0.5,3.9,1,1,0.9,0.7,1.05,1.15,1.2,1,1.3,0.9,1,0.8,0.8,0.85,1.05],note:note,foot:[foot],opMonthly:M,fs:9,pad:3};
+}
+function opMonthlyCells(ds,row,headers){
+  return row.map(function(v,i){var delta=i===8&&typeof v==='number', value=delta?opMonthlySigned(v):typeof v==='number'?n(v,2):v;
+    return '<td'+(headers?' data-label="'+esc(ds.cols[i])+'"':'')+(delta?' class="'+(v<0?'op-mneg':v>0?'op-mpos':'')+'"':'')+'><bdi>'+esc(value)+'</bdi></td>';}).join('');
+}
+function opMonthlyTable(ds,values,forScreen){
+  return '<table class="op-mtable"><colgroup>'+ds.weights.map(function(v){return '<col style="width:'+v/ds.weights.reduce(function(a,b){return a+b;},0)*100+'%">';}).join('')+'</colgroup><thead><tr>'+ds.cols.map(function(v){return '<th scope="col">'+esc(v)+'</th>';}).join('')+'</tr></thead><tbody>'+values.map(function(r){return '<tr'+(r[0]===''?' class="op-mtotal"':'')+'>'+opMonthlyCells(ds,r,forScreen)+'</tr>';}).join('')+'</tbody></table>';
+}
+function opMonthlyScreen(ds){
+  return '<div class="rp op-month-report"><div class="op-mhead"><img src="'+LOGO+'" alt=""><div><h2>'+esc(ds.title)+'</h2><p><bdi>'+esc(ds.sub)+'</bdi></p><small>'+esc(ORG)+'</small></div></div><p class="op-mnote">'+esc(ds.note)+'</p><div class="op-mgrid">'+opMonthlyTable(ds,ds.rows,true)+'</div><p class="op-mnote">'+esc(ds.foot[0])+'</p></div>';
+}
+function opMonthlyPrintTable(ds){
+  var rows=ds.rows.slice(0,-1),total=ds.rows[ds.rows.length-1],pageCount=Math.ceil(rows.length/14),pages=[];
+  for(var i=0;i<pageCount;i++){var part=rows.slice(i*14,(i+1)*14),last=i===pageCount-1;part.push(total);
+    pages.push('<section class="op-mpage"><div class="op-mhead"><img src="'+LOGO+'" alt=""><div><h2>'+esc(ds.title)+'</h2><p><bdi>'+esc(ds.sub)+'</bdi> · صفحة '+n(i+1)+' / '+n(pageCount)+'</p><small>'+esc(ORG)+'</small></div></div><p class="op-mnote">'+esc(ds.note)+'</p>'+opMonthlyTable(ds,part,false)+'<p class="op-mnote">'+esc(ds.foot[0])+'</p>'+'</section>');}
+  return '<style>'+OP_MONTH_PRINT_CSS+'</style><div class="op-mprint" dir="rtl">'+pages.join('')+'</div>';
+}
+function rMonthAnalysisLegacy(){
   var M = mData(), g = M.g, d = M.d, view = S.mview || 'sum', dc = S.rep.docs;
-  $('sub').textContent = 'تقرير شهري · ' + M.mon + ' · حتى ' + d.last;
+  $('sub').textContent = 'تحليل شهري منفصل · ' + M.mon;
   var dl = dc.docs.filter(function(x){ return x.key === 'expired' || x.key === 'alert' || x.key === 'soon'; });
   var ks = Object.keys(M.counts).sort(function(a, b){ return M.counts[b].length - M.counts[a].length; });
   var head = '<div class="sec">الأولويات للاجتماع</div>' + (ks.length ? ks.map(function(c){ return '<div class="card"><div class="top"><span class="name">' + PLB[c] + '</span><span class="tag">' + n(M.counts[c].length) + ' مندوب</span></div><div class="sub">' + esc(M.counts[c].map(fullNm).join('، ')) + '</div><div class="sol">✓ ' + PTP[c] + '</div></div>'; }).join('') : '<div class="empty">مفيش مشاكل واضحة في الأرقام</div>');
@@ -1677,28 +1786,20 @@ function rMonthRep(){
   var topH = '<div class="sec">الأعلى في الشهر</div><div class="card"><div class="meta">' + top.map(function(r, i){ return '<span>' + n(i + 1) + '. ' + esc(fullNm(r.c.name)) + ': ' + n(r.to) + ' طلب</span>'; }).join('') + '</div></div>';
   var wt = '<div class="sec">الشهر أسبوع بأسبوع</div><div class="gridw"><table class="pgrid"><thead><tr><th>الأسبوع</th><th>أيام بيانات</th><th>الطلبات</th><th>الساعات</th><th>طلب/يوم</th></tr></thead><tbody>' + M.W.map(function(w){ return '<tr><td>' + esc(w.label) + '</td><td>' + n(w.days) + '</td><td><b>' + n(w.o) + '</b></td><td>' + n(w.h, 1) + '</td><td>' + (w.days ? n(w.o / w.days, 1) : 'ناقص') + '</td></tr>'; }).join('') + '</tbody></table></div>';
   var body;
-  if (view === 'sum') {
-    var UM = uBuild(g, M.ix), byN = {}; M.rows.forEach(function(r){ byN[r.c.name] = r; });
-    var exm = '<h3>التارجت المتناسب (من أول يوم شغل)</h3><div class="sub">التارجت المتناسب = ' + n(d.target) + ' × الأيام من أول يوم شغل ÷ ' + n(gDim(M)) + '، والأيام المطلوبة = 28 بنفس النسبة. الفرق = المتوقع آخر الشهر − التارجت المتناسب. أيام العمل الفعلية تظهر زي ما هي.</div><table class="rpt ex"><colgroup>' + [38, 12, 14, 18, 18].map(function(x){ return '<col style="width:' + x + '%">'; }).join('') + '</colgroup><thead><tr><th class="nm">المندوب</th><th>بداية الشغل</th><th>الأيام المطلوبة</th><th>التارجت المتناسب</th><th>الفرق</th></tr></thead><tbody>' +
-      UM.map(function(u){ var r = byN[u.c.name] || {}, gp = r.pgap; return '<tr><td class="nm">' + esc(u.name) + '</td><td>' + (r.sd == null ? '-' : n(r.sd)) + '</td><td>' + (r.req == null ? '-' : n(r.req, 1)) + '</td><td>' + (r.ptgt == null ? '-' : n(r.ptgt)) + '</td><td class="' + (gp == null ? '' : gp >= 0 ? 'g' : 'r') + '"><b>' + (gp == null ? 'ناقص' : (gp >= 0 ? '+' : '−') + n(Math.abs(gp))) + '</b></td></tr>'; }).join('') + '</tbody></table>';
-    body = uHtml('التقرير الشهري للتشغيل', M.mon + ' · بيانات حتى ' + d.last, '', UM, exm);
-  } else {
     body = '<div class="sec">تحليل كل مندوب ومشاكله وحلها</div>' + M.rows.map(function(r){ return '<div class="card"><div class="top"><span class="name">' + esc(fullNm(r.c.name)) + '</span>' + idTag(r.c.name) + (r.st.tstat ? '<span class="tag ' + tone(r.st.tstat) + '">' + esc(r.st.tstat) + '</span>' : '') + '</div><div class="meta"><span>أيام الشغل ' + n(r.wd) + ' من ' + n(r.N) + '</span><span>الطلبات ' + n(r.to) + '</span><span>الإنجاز ' + (r.st.pct == null ? 'ناقص' : n(r.st.pct) + '٪') + '</span><span>الساعات ' + n(r.th, 1) + '</span><span>طلب/يوم ' + (r.avg == null ? 'ناقص' : n(r.avg, 1)) + '</span><span>طلب/ساعة ' + (r.oph == null ? 'ناقص' : n(r.oph, 2)) + '</span><span>في الوقت ' + (r.st.ontime == null ? 'ناقص' : pct1(r.st.ontime)) + '</span></div><div class="prob">• ' + esc(r.prob || 'ناقص') + '</div><div class="sol">✓ ' + esc(r.sol || 'ناقص') + '</div></div>'; }).join('');
-  }
   var dt = dl.length ? '<div class="sec">مستندات تحتاج متابعة (منتهية أو قريبة)</div><div class="gridw"><table class="pgrid"><thead><tr><th>صاحب المستند</th><th>النوع</th><th>الانتهاء</th><th>الحالة</th></tr></thead><tbody>' + dl.slice(0, 10).map(function(x){ return '<tr><td>' + esc(dnm(x)) + '</td><td>' + esc(x.type) + '</td><td>' + esc(x.expiry) + '</td><td class="r al">' + (x.days < 0 ? 'منتهي من ' + n(-x.days) + ' يوم' : 'باقي ' + n(x.days) + ' يوم') + '</td></tr>'; }).join('') + '</tbody></table></div>' + (dl.length > 10 ? '<div class="sub">+ ' + n(dl.length - 10) + ' مستند آخر في تاب المستندات</div>' : '') : '';
-  $('view').innerHTML = repTabs() + '<div class="row noprint"><button class="btn ' + (view === 'sum' ? 'primary' : '') + '" onclick="S.mview=\'sum\';rMonthRep()">ملخص كل المناديب</button><button class="btn ' + (view === 'an' ? 'primary' : '') + '" onclick="S.mview=\'an\';rMonthRep()">تحليل المناديب والحلول</button><button class="btn" onclick="S.rep=null;S.pg=null;show()">تحديث</button></div>' +
+  $('view').innerHTML = repTabs() + '<div class="row noprint"><button class="btn ' + (view === 'sum' ? 'primary' : '') + '" onclick="S.mview=\'sum\';rReports()">ملخص كل المناديب</button><button class="btn ' + (view === 'an' ? 'primary' : '') + '" onclick="S.mview=\'an\';rMonthRep()">تحليل المناديب والحلول</button><button class="btn" onclick="S.rep=null;S.pg=null;show()">تحديث</button></div>' +
     '<div class="kpis">' + k('إجمالي الطلبات', n(g.gO)) + k('إنجاز الأسطول من التارجت', fleetAch(g) != null ? n(fleetAch(g)) + '٪' : n(d.fleetPct) + '٪') + k('ساعات العمل', n(g.gH, 1)) + k('متوسط الطلبات يومياً للمندوب', M.tw ? n(g.gO / M.tw, 1) : 'ناقص') + k('طلب/ساعة', g.gH ? n(g.gO / g.gH, 2) : 'ناقص') + k('التسليم في الوقت (متوسط)', pct1(M.ot)) + k('التارجت الشهري للمندوب', n(d.target)) + k('على المسار', n(M.onT)) + k('متأخر عن التارجت', n(M.lateN)) + k('متبقي في الشهر (يوم)', n(d.daysLeft)) + '</div>' +
-    '<div class="warn">' + esc(wkQNote({ g: g, w: { V: [], ix: [g.dates.length - 1] }, qEnd: wkQEnd(g) })) + '. الأرقام من شيت متابعة الشهر حتى ' + esc(d.last) + '. الحد الأدنى اليومي ' + n((g.lim && g.lim.o) || 18) + ' طلب / ' + n((g.lim && g.lim.h) || 11) + ' ساعة. الأيام الناقصة بتتعلّم «ناقص» ومش بتتخمّن.</div>' +
+    '<div class="warn">' + esc(wkQNote({ g: g, w: { V: [], ix: [g.dates.length - 1] }, qEnd: wkQEnd(g) })) + '. ده تحليل منفصل عن ملخص التشغيل والتصدير المطابق له. الحد الأدنى اليومي ' + n((g.lim && g.lim.o) || 18) + ' طلب / ' + n((g.lim && g.lim.h) || 11) + ' ساعة. الأيام الناقصة بتتعلّم «ناقص» ومش بتتخمّن.</div>' +
     head + topH + wt + stSec(g) + body + dt;
 }
 function gDim(M){ return M.g ? new Date(Date.UTC(M.g.dates.length ? +M.g.dates[M.g.dates.length - 1].iso.slice(0, 4) : 2026, M.g.dates.length ? +M.g.dates[M.g.dates.length - 1].iso.slice(5, 7) : 11, 0)).getUTCDate() : 30; }
 function mDS(){
+  if(!opMonthlyAuthorized())return null;
+  if((S.mview||'sum')==='sum')return opMonthlyCurrentDS();
+  if(!S.rep||!S.pg||!S.pg.dates.length)return null;
   var M = mData(), g = M.g, d = M.d, view = S.mview || 'sum', fm = function(r){ return fullNm(r.c.name); };
-  if (view === 'sum') {
-    var UM = uBuild(g, M.ix), byN = {}; M.rows.forEach(function(r){ byN[r.c.name] = r; });
-    return uDS('التقرير الشهري للتشغيل', M.mon + ' · بيانات حتى ' + d.last + ' · التارجت المتناسب = ' + n(d.target) + ' × الأيام من بداية الشغل ÷ ' + n(gDim(M)) + ' · الأيام المطلوبة = 28 بنفس النسبة · الفرق = المتوقع − التارجت المتناسب', UM, { cols: ['بداية الشغل (يوم)', 'الأيام المطلوبة', 'التارجت المتناسب', 'الفرق عن التارجت'], w: [1.1, 1.2, 1.3, 1.3], row: function(u){ var r = byN[u.c.name] || {}, gp = r.pgap; return [r.sd == null ? '' : r.sd, r.req == null ? '' : r.req, r.ptgt == null ? '' : r.ptgt, gp == null ? 'ناقص' : (gp >= 0 ? '+' : '−') + Math.abs(gp)]; } });
-  }
-  return { title: 'التقرير الشهري: تحليل المناديب وحلول المشاكل', sub: M.mon + ' · بيانات حتى ' + d.last, cols: ['المندوب', 'الطلبات', 'الإنجاز ٪', 'طلب/يوم', 'طلب/ساعة', 'المشكلة', 'الحل'], nameCol: 0, wide: false, a4: true, weights: [2.2, 0.9, 0.9, 0.9, 0.9, 3.4, 3.4],
+  return { title: 'التقرير الشهري: تحليل المناديب وحلول المشاكل', sub: M.mon + ' · تحليل منفصل عن ملخص التشغيل', cols: ['المندوب', 'الطلبات', 'الإنجاز ٪', 'طلب/يوم', 'طلب/ساعة', 'المشكلة', 'الحل'], nameCol: 0, wide: false, a4: true, weights: [2.2, 0.9, 0.9, 0.9, 0.9, 3.4, 3.4],
     rows: M.rows.map(function(r){ return [fm(r), r.to, r.st.pct == null ? 'ناقص' : r.st.pct, r.avg == null ? 'ناقص' : Math.round(r.avg * 10) / 10, r.oph == null ? 'ناقص' : Math.round(r.oph * 100) / 100, r.prob || 'ناقص', r.sol || 'ناقص']; }) };
 }
 
@@ -1917,7 +2018,7 @@ function rReports(){
   monHeader();
   var m = S.rmode || 'day';
   if (m === 'week') return S.pg ? rWeek() : loadWeek();
-  if (m === 'month') return S.rep ? rMonthRep() : loadRep();
+  if (m === 'month') return (S.mview||'sum')==='an'||S.monthlyOp&&S.monthlyOp.month===monMonthYM()&&S.monthlyOp.token===AUTHTOK ? rMonthRep() : loadMonthlyOperations();
   if (!S.drep){var target=MON_PENDING_DAY;MON_PENDING_DAY='';return loadDay(target||null);}
   rDayRep();
 }
@@ -3197,7 +3298,7 @@ function fullAll(){ var a = S.ids && S.ids.__alias, v = $('view'); if (!a || !v)
 function xv(v){ return v == null || v === '' ? 'ناقص' : v; }
 function xToday(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function xid(nm){ var i = S.ids && S.ids[String(nm || '').trim()]; return i || 'ناقص'; }
-function XD(){ if (S.tab === 'courierfl' || (S.tab === 'pm' && (pmSt().view || 'full') === 'full')) return null; if (S.tab === 'report' && (S.rmode || 'day') === 'day' && dayOwnerTarget(S.drep)) { var j=dIdx(); if ((j<0 && dayOwnerLegacy(S.drep.date)) || dayReportWarning(S.drep, j<0 ? [] : dayReportFor(S.drep,j))) return null; } var d0 = XD0(); return d0 || xdFallback(); }
+function XD(){ if(S.tab==='report'&&S.rmode==='month'&&(S.mview||'sum')==='sum')return opMonthlyCurrentDS(); if (S.tab === 'courierfl' || (S.tab === 'pm' && (pmSt().view || 'full') === 'full')) return null; if (S.tab === 'report' && (S.rmode || 'day') === 'day' && dayOwnerTarget(S.drep)) { var j=dIdx(); if ((j<0 && dayOwnerLegacy(S.drep.date)) || dayReportWarning(S.drep, j<0 ? [] : dayReportFor(S.drep,j))) return null; } var d0 = XD0(); return d0 || xdFallback(); }
 
 var XD_SKIP = { vault: 1, perms: 1, asst: 1, live: 1, upload: 1, nday: 1, msgs: 1, cacc: 1, creq: 1, hs_photos: 1 };
 function xdFallback(){
@@ -3304,6 +3405,7 @@ function XD0(){
   return ds;
 }
 function xTable(ds, pdf){
+  if(ds.opMonthly)return opMonthlyPrintTable(ds);
   var n2 = ds.rows.length, fs = ds.fs ? ds.fs : ds.wide ? 13 : n2 <= 14 ? 17 : n2 <= 26 ? 14.5 : n2 <= 36 ? 12.5 : 10.5, pad = ds.pad ? ds.pad : n2 <= 14 ? 7 : n2 <= 26 ? 5 : 4;
   var lh = '';
   if (pdf && ds.onePage && !ds.fs) { var cand = [[12.5, 4], [11.5, 3.5], [10.5, 3], [9.5, 2.5], [8.8, 2], [8, 1.5]], budget = 780 - (ds.note ? 50 : 0) - (ds.legend ? 30 : 0), pick = cand[cand.length - 1]; for (var ci = 0; ci < cand.length; ci++) { var rh = cand[ci][0] * 1.2 + 2 * cand[ci][1] + 2; if ((n2 + 1) * rh <= budget) { pick = cand[ci]; break; } } fs = pick[0]; pad = pick[1]; lh = ';line-height:1.2'; }
@@ -3351,12 +3453,12 @@ function xPrint(){
     window.addEventListener('afterprint', dn); xMsg('');
     var im = p.firstChild; var go1 = function(){ if (ds.dayExportAllowed && !ds.dayExportAllowed()) { dn(); return; } window.print(); setTimeout(dn, 60000); }; if (im.complete) setTimeout(go1, 100); else im.onload = function(){ setTimeout(go1, 100); };
   }); return; }
-  var p = document.createElement('div'); p.className = 'paper xp'; p.innerHTML = xTable(ds);
-  var stL = null; if (ds.cols.length > 8) { stL = document.createElement('style'); stL.textContent = '@page{size:A4 landscape;margin:0}'; document.head.appendChild(stL); }
+  var p = document.createElement('div'); p.className = 'paper xp'+(ds.opMonthly?' op-month-explicit-print':''); p.innerHTML = xTable(ds);
+  var stL = null; if (ds.cols.length > 8 && !ds.opMonthly) { stL = document.createElement('style'); stL.textContent = '@page{size:A4 landscape;margin:0}'; document.head.appendChild(stL); }
   $('view').appendChild(p);
   var done = function(){ if (p.parentNode) p.parentNode.removeChild(p); if (stL && stL.parentNode) stL.parentNode.removeChild(stL); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
-  setTimeout(function(){ window.print(); setTimeout(done, 60000); }, 100);
+  setTimeout(function(){ if(ds.opMonthly&&ds.dayExportAllowed&&!ds.dayExportAllowed()){done();return;} window.print(); setTimeout(done, 60000); }, 100);
 }
 function xAnchor(blob, name){
   var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click();
@@ -3384,7 +3486,7 @@ function xDl(kind, share){
   var html = '<html dir="rtl"><head><meta charset="utf-8"><style>@page{size:A4' + (ds.cols.length > 8 ? ' landscape' : '') + ';margin:10mm}body{margin:0;font-family:Arial,sans-serif}</style></head><body>' + xTable(ds, true) + '</body></html>';
   srv('exportPdf', [html], function(b64){
     var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    xSave(new Blob([u], { type: 'application/pdf' }), xFname(ds, 'pdf'), share); xMsg('اتحفظ الملف');
+    if(ds.opMonthly&&ds.dayExportAllowed&&!ds.dayExportAllowed())return; xSave(new Blob([u], { type: 'application/pdf' }), xFname(ds, 'pdf'), share, ds.opMonthly?ds.dayExportAllowed:null); xMsg('اتحفظ الملف');
   }, function(e){ xMsg('معرفتش أجهز الـPDF، جرّب Excel أو الطباعة'); });
 }
 
@@ -3499,6 +3601,7 @@ function xDlImg(ds, share){
       xCanvases(o, function(bl){ all = all.concat(bl); nx(); }); })(); return; }
   var wide = !!ds.wide, o = { title: ds.title, sub: (ds.sub ? ds.sub + ' · ' : '') + 'تاريخ التصدير ' + xToday(), cols: ds.cols, rows: ds.rows };
   if (ds.nameCol != null) o.nm = ds.nameCol;
+  if(ds.opMonthly)o.rows=ds.rows.map(function(r){return r.map(function(v,i){return i===8&&typeof v==='number'?opMonthlySigned(v):v;});});
   if (ds.cols.length > 8) { o.W = 1500; o.a4 = true; o.land = true; }
   if (ds.imgIdx) { var ix = ds.imgIdx, pk = function(a){ return ix.map(function(i){ return a[i]; }); }; o.cols = pk(ds.cols); o.rows = ds.rows.map(pk); if (ds.weights) o.weights = pk(ds.weights); } else if (ds.weights) o.weights = ds.weights;
   if (ds.foot) o.foot = ds.foot; if (ds.W) o.W = ds.W; if (ds.a4) o.a4 = true; if (ds.onePage) o.one = true;
@@ -3552,7 +3655,44 @@ function hrXlsxBrand(files,H){
   files.push(['xl/drawings/_rels/drawing1.xml.rels',H+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/image" Target="../media/hrbrand.png"/></Relationships>']);
   files.push(['xl/media/hrbrand.png',Uint8Array.from(atob(LOGO.split(',')[1]),function(x){return x.charCodeAt(0);})]);
 }
+function opMonthlyXlsx(ds){
+  // Export only monthly data with the four editable calculations and cached
+  // numeric results. Never construct formulas from names or arbitrary cells.
+  var H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', ns='http://schemas.openxmlformats.org/', sheet=ns+'spreadsheetml/2006/main', rel=ns+'officeDocument/2006/relationships', pkg=ns+'package/2006/relationships', M=ds.opMonthly;
+  var add=function(ref,value,style,formula){
+    if(typeof value==='number'&&isFinite(value))return '<c r="'+ref+'" s="'+style+'">'+(formula?'<f>'+xxml(formula)+'</f>':'')+'<v>'+value+'</v></c>';
+    return '<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xxml(value==null?'':value)+'</t></is></c>';
+  };
+  var xml=add('C1',ds.title,1),rows='<row r="1" ht="25" customHeight="1">'+xml+'</row><row r="2" ht="23" customHeight="1">'+add('C2',ds.sub+' · '+ORG,0)+'</row><row r="3" ht="31" customHeight="1">'+add('A3',ds.note,2)+'</row>';
+  rows+='<row r="4" ht="31" customHeight="1">'+ds.cols.map(function(c,i){return add(xcol(i)+'4',c,1);}).join('')+'</row>';
+  ds.rows.forEach(function(row,i){var k=i+5,last=i===ds.rows.length-1;
+    rows+='<row r="'+k+'" ht="22" customHeight="1">'+row.map(function(v,j){var formula=null;
+      if(!last&&M.base!=null){if(j===7)formula='ROUND('+M.base+'*('+(+M.cutoff.slice(-2)+1)+'-G'+k+')/'+M.days+',0)';if(j===8)formula='C'+k+'-H'+k;if(j===9)formula='ROUND('+M.base+'*('+(M.days+1)+'-G'+k+')/'+M.days+',0)';if(j===10)formula='MAX(0,J'+k+'-C'+k+')';}
+      return add(xcol(j)+k,v,last?4:j===8?3:j===5?5:2,formula);
+    }).join('')+'</row>';
+  });
+  var footer=ds.rows.length+5;rows+='<row r="'+footer+'" ht="42" customHeight="1">'+add('A'+footer,ds.foot[0],2)+'</row>';
+  var width=[5,34,11,11,11,9,12,14,14,12,16,11,12,10,10,11,13];
+  var cols=width.map(function(v,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+v+'" customWidth="1"/>';}).join('');
+  var style='<styleSheet xmlns="'+sheet+'"><numFmts count="1"><numFmt numFmtId="164" formatCode="+0;-0;0"/></numFmts><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF206475"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCECEE"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFA4BAC0"/></left><right style="thin"><color rgb="FFA4BAC0"/></right><top style="thin"><color rgb="FFA4BAC0"/></top><bottom style="thin"><color rgb="FFA4BAC0"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  var files=[
+    ['[Content_Types].xml',H+'<Types xmlns="'+pkg.replace('/relationships','/content-types')+'"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels',H+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml',H+'<workbook xmlns="'+sheet+'" xmlns:r="'+rel+'"><sheets><sheet name="'+xxml(ds.title.slice(0,28))+'" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\''+xxml(ds.title.slice(0,28))+'\'!$4:$4</definedName></definedNames></workbook>'],
+    ['xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+rel+'/styles" Target="styles.xml"/></Relationships>'],['xl/styles.xml',H+style],
+    ['xl/worksheets/sheet1.xml',H+'<worksheet xmlns="'+sheet+'" xmlns:r="'+rel+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane xSplit="2" ySplit="4" topLeftCell="C5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>'+cols+'</cols><sheetData>'+rows+'</sheetData><mergeCells count="5"><mergeCell ref="A1:B2"/><mergeCell ref="C1:Q1"/><mergeCell ref="C2:Q2"/><mergeCell ref="A3:Q3"/><mergeCell ref="A'+footer+':Q'+footer+'"/></mergeCells><pageMargins left="0.3" right="0.3" top="0.35" bottom="0.35" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/></worksheet>']
+  ];
+  var draw=ns+'drawingml/2006/spreadsheetDrawing', main=ns+'drawingml/2006/main';
+  files[0][1]=files[0][1].replace('</Types>','<Default Extension="png" ContentType="image/png"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');
+  files.push(['xl/worksheets/_rels/sheet1.xml.rels',H+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/drawing" Target="../drawings/drawing1.xml"/></Relationships>']);
+  files.push(['xl/drawings/drawing1.xml',H+'<xdr:wsDr xmlns:xdr="'+draw+'" xmlns:a="'+main+'" xmlns:r="'+rel+'"><xdr:oneCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>23000</xdr:rowOff></xdr:from><xdr:ext cx="571500" cy="571500"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Company logo"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>']);
+  files.push(['xl/drawings/_rels/drawing1.xml.rels',H+'<Relationships xmlns="'+pkg+'"><Relationship Id="rId1" Type="'+rel+'/image" Target="../media/operation-brand.png"/></Relationships>']);
+  files.push(['xl/media/operation-brand.png',Uint8Array.from(atob(LOGO.split(',')[1]),function(ch){return ch.charCodeAt(0);})]);
+  return xzip(files);
+}
+
 function xlsx(ds){
+  if(ds.opMonthly)return opMonthlyXlsx(ds);
   var rows = '<row r="1">' + ds.cols.map(function(c, i){ return '<c r="' + xcol(i) + '1" t="inlineStr" s="1"><is><t>' + xxml(c) + '</t></is></c>'; }).join('') + '</row>';
   ds.rows.forEach(function(r, ri){ rows += '<row r="' + (ri + 2) + '">' + r.map(function(v, i){ var ref = xcol(i) + (ri + 2); var sx = ds.cellFill ? 2 + 0 : 2; if (ds.cellFill) { var fl = ds.cellFill(ri, i), bx = ds.flag && ds.flag(ri, i) ? 1 : 0; sx = fl || bx ? 3 + Math.max(fl - 3, 0) * 2 + bx + (fl ? 0 : 8) : 2; } return typeof v === 'number' && isFinite(v) ? '<c r="' + ref + '" s="' + sx + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" t="inlineStr" s="' + sx + '"><is><t xml:space="preserve">' + xxml(v == null ? '' : v) + '</t></is></c>'; }).join('') + '</row>'; });
   var cols = '<cols>' + ds.cols.map(function(c, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + (ds.wide && i === ds.cols.length - 1 ? 90 : (i === 0 ? 44 : 20)) + '" customWidth="1"/>'; }).join('') + '</cols>';
@@ -3580,7 +3720,7 @@ var ROLES = { owner: 'مالك', manager: 'مدير', supervisor: 'مشرف', in
 function g(i){ return document.getElementById(i); }
 function E(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function call(fn, args, ok, bad){ var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function(e){ bad(String((e && e.message) || e).replace(/^Error:\s*/, '')); }); r[fn].apply(r, args); }
-function setTok(t){ if(t!==AUTHTOK){hrDocsClose();S.hrPreview=null;hrBellReset();if(S.tab==='hrdocs')$('view').textContent='';} AUTHTOK = t; try { localStorage.setItem('mtk', t); } catch (e) {} }
+function setTok(t){ if(t!==AUTHTOK){S.monthlyOp=null;S.monthlyOpSeq=(S.monthlyOpSeq||0)+1;hrDocsClose();S.hrPreview=null;hrBellReset();if(S.tab==='hrdocs')$('view').textContent='';} AUTHTOK = t; try { localStorage.setItem('mtk', t); } catch (e) {} }
 function msg(t){ g('lgM').textContent = t || ''; }
 function pendScreen(u){ window.ME = ME = u; hrBellReset(); bellUpd(); var b = document.querySelector('.abar'); if (b) b.remove(); g('lg').style.display = 'flex'; g('lgF').style.display = 'none'; g('lgS').textContent = ''; var rj = u.role === 'rejected'; g('lgM').innerHTML = ''; var f = g('lgF'); f.style.display = 'block'; f.innerHTML = '<div style="font-size:16px;font-weight:800;margin:8px 0">' + E(u.name) + '</div><div style="font-size:15px;line-height:1.8;margin-bottom:10px">' + (rj ? 'تم رفض طلبك. تواصل مع الإدارة لو محتاج مراجعة.' : 'تم استلام طلبك. مفيش وصول للنظام لحد ما المالك يوافق ويحدد صلاحيتك. افتح التطبيق تاني بعد الموافقة.') + '</div><button class="p" id="pgR">تحديث الحالة</button><button id="pgO" style="margin-top:8px;width:100%;padding:10px">خروج</button>'; g('pgO').onclick = function(){ window.authShow(); }; g('pgR').onclick = function(){ call('authMe', [AUTHTOK], function(x){ if (x.role === 'pending' || x.role === 'rejected') { pendScreen(x); g('lgM').style.color = '#0e6b5c'; g('lgM').textContent = 'لسه ' + (x.role === 'rejected' ? 'مرفوض' : 'في الانتظار'); } else { done({ token: AUTHTOK, user: x }); } }, function(){ window.authShow(); }); }; }
 function done(r){ setTok(r.token); if (r.user.role === 'pending' || r.user.role === 'rejected') return pendScreen(r.user); window.ME = ME = r.user; try { tabs(); } catch (e) {} g('lg').style.display = 'none'; bar(); try { S.dash = null; S.docs = null; if (r.user.role === 'owner' && S.tab === 'dash' && !S.landed) { S.landed = 1; S.tab = 'home'; tabs(); } show(); loadIds(); bellInit(); } catch (e) {} }
