@@ -228,6 +228,13 @@ body.nav-open .side{visibility:visible;transition:transform .22s}
 @media print{@page op-month-land{size:A4 landscape;margin:10mm}#view>.paper.op-month-direct-print,#view>.paper.op-month-explicit-print{page:op-month-land;width:auto;max-width:none;min-height:0;height:auto;padding:0;margin:0;box-shadow:none;overflow:visible}body:has(#view>.op-month-report) #view>.op-month-report{display:none!important}body:has(#view>.op-month-report):not(:has(#view>.op-month-explicit-print)) #view>.op-month-direct-print{display:block!important}body:has(#view>.op-month-explicit-print) #view>.op-month-direct-print{display:none!important}}
 @media print{#view .op-mprint .op-mtable th{background:#206475!important;color:#fff!important;text-shadow:none!important;border-color:#59747c}#view .op-mprint .op-mtable td{background:#fff!important;border-color:#59747c}#view .op-mprint .op-mtable tr:nth-child(even) td{background:#f1f7f7!important}#view .op-mprint .op-mtable .op-mtotal td{background:#dcecee!important}#view .op-mprint .op-mtable td.op-mpos{color:#156347!important}#view .op-mprint .op-mtable td.op-mneg{color:#9f201a!important}}
 </style>
+<style>.sheet-picked-export{color:#173f4a}.export-picker-bar{display:flex;flex-wrap:wrap;gap:.5rem;margin:.65rem 0}.export-picker-bar button,.export-picker-dialog button{min-height:44px;border:1px solid #428377;border-radius:8px;background:#155748;color:white;padding:.4rem .7rem;font:inherit;cursor:pointer}.export-picker-dialog button:disabled{background:#e7eeed;color:#657a77;border-color:#c4d0ce;cursor:default}.export-picker-dialog{box-sizing:border-box;width:min(42rem,calc(100vw - 26px));max-height:calc(100dvh - 26px);padding:1rem;border:1px solid #9ab1ba;border-radius:14px;background:#fff;color:#173f4a;overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 45px #12313f55}.export-picker-dialog[open]{display:flex;flex-direction:column}.export-picker-dialog::backdrop{background:#0d243180}.export-picker-head{display:flex;align-items:center;justify-content:space-between;gap:.65rem}.export-picker-head h2{margin:0;font-size:clamp(1.15rem,3.8vw,1.55rem);line-height:1.35}.export-picker-head,.export-picker-footer,.export-picker-dialog>p{flex:none}.export-picker-options{list-style:none;padding:.2rem;margin:.6rem 0;display:grid;gap:.5rem;overflow:auto;min-height:0;scrollbar-gutter:stable}.export-picker-dialog label.export-picker-row{display:grid;grid-template-columns:1.1rem minmax(0,1fr);align-items:center;gap:.65rem;min-height:48px;padding:.5rem .65rem;border:1px solid #bed0d6;border-radius:8px;background:#f6fafb;cursor:pointer}.export-picker-row input{width:1.1rem;height:1.1rem;margin:0;accent-color:#15615c}.export-picker-row span{min-width:0;display:grid;overflow-wrap:anywhere}.export-picker-row small{color:#46606b}.export-picker-footer{margin-top:.6rem;border-top:1px solid #dbe5e7;padding-top:.4rem}.export-picker-footer p{margin:.35rem 0}.export-picker-footer .alert-file-actions{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.35rem}.selected-dataset-print-sheet{display:none}
+@media print{.export-picker-dialog,.sheet-picked-export{display:none!important}body[data-selected-dataset-printing]>:not(.selected-dataset-print-sheet){display:none!important}body[data-selected-dataset-printing]>.selected-dataset-print-sheet{display:block!important;padding:1cm}body[data-selected-dataset-printing] .selected-dataset-print-sheet table{width:100%;border-collapse:collapse}body[data-selected-dataset-printing] .selected-dataset-print-sheet th,body[data-selected-dataset-printing] .selected-dataset-print-sheet td{padding:6px;border:1px solid #b2c5cd;text-align:start}}
+.export-picker-row strong{font-size:1rem;color:#173f4a}.export-picker-row small{font-size:.85rem}
+@media print{body[data-selected-dataset-printing] .selected-dataset-print-sheet th:first-child,body[data-selected-dataset-printing] .selected-dataset-print-sheet td:first-child{min-width:35mm}body[data-selected-dataset-printing] .selected-dataset-print-sheet td:first-child{overflow-wrap:anywhere}body[data-selected-dataset-printing] .selected-dataset-print-sheet td:nth-child(2){min-width:20mm}}
+@media print{[data-sheet-picker-print] td{word-break:normal;overflow-wrap:normal}[data-sheet-picker-print=sheet-today-alerts] td:nth-child(2){direction:ltr;unicode-bidi:isolate;white-space:nowrap}}
+
+.sheet-rider-daily{margin-top:12px}.sheet-rider-daily summary{cursor:pointer;font-weight:700}.sheet-rider-daily .sheet-rider-confirm{display:flex;align-items:center;gap:.6rem}.sheet-rider-daily .sheet-rider-confirm input{width:1.15em;height:1.15em;flex:none}.sheet-rider-results ul{padding-inline-start:1.5rem;margin-block:.5rem}.sheet-rider-results li{margin-block:.4rem;overflow-wrap:anywhere}</style><script type="module" src="./sheet-export-picker.js"></script><script type="module" src="./sheet-rider-daily.js"></script>
 </head>
 <body>
 <div id="lg"><div class="bx"><h2 id="lgT">مؤسسة المندوب المثالي</h2><div class="sub" id="lgS">جارٍ التحميل...</div><div id="lgF" style="display:none"></div><div class="m" id="lgM"></div></div></div>
@@ -1383,10 +1390,12 @@ function dayCommit(){
 var OF = [['all','الكل'],['expired','منتهي'],['alert','وقت التنبيه'],['soon','قريب'],['ok','ساري'],['suspended','التنبيه مؤجل للإيقاف'],['superseded','تم تجديده']];
 function loadDocs(){ loading(); srv('getDocuments', [], function(d){ S.docs = d; rDocs(); bellUpd(); }); }
 var QT = null, QS = 0;
-function qIn(v){ clearTimeout(QT); v = (v || '').trim(); if (v.length < 2) { $('qres').innerHTML = ''; return; }
-  var id = ++QS; QT = setTimeout(function(){ srv('searchApp', [v], function(r){ if (id === QS) qShow(r, v); }); }, 250); }
+function qIn(v){ clearTimeout(QT); var id=++QS, login=AUTHTOK, principal=window.ME; v = (v || '').trim(); $('qres').replaceChildren();
+  if (v.length < 2 || !login || !principal) return;
+  var current=function(){ return id===QS && AUTHTOK===login && window.ME===principal && $('q').value.trim()===v && $('qbox').style.display!=='none'; };
+  QT = setTimeout(function(){ if (!current()) return; $('qres').textContent='جاري البحث…'; srv('searchApp', [v], function(r){ if (current()) { if(r && Array.isArray(r.couriers) && Array.isArray(r.docs)) qShow(r, v); else $('qres').textContent='تعذر قراءة نتائج البحث.'; } }, function(){ if(current()) $('qres').textContent='تعذر البحث الآن. جرّب مرة ثانية.'; }); }, 250); }
 function qOpen(){ var b = $('qbox'); var on = b.style.display === 'none'; b.style.display = on ? 'block' : 'none'; if (on) $('q').focus(); else qClose(); window.scrollTo(0, 0); }
-function qClose(){ $('qres').innerHTML = ''; $('q').value = ''; $('qbox').style.display = 'none'; }
+function qClose(){ ++QS; clearTimeout(QT); $('qres').innerHTML = ''; $('q').value = ''; $('qbox').style.display = 'none'; }
 function qShow(r, v){
   var h = '<div class="card" style="margin-top:6px;max-height:60vh;overflow:auto">';
   if (!r.couriers.length && !r.docs.length) h += '<div class="sub">مفيش نتائج لـ «' + esc(v) + '».</div>';
@@ -1395,7 +1404,7 @@ function qShow(r, v){
   $('qres').innerHTML = h + '<button class="btn" style="margin-top:6px" onclick="qClose()">إغلاق البحث</button></div>';
 }
 function qCour(name){
-  var open = function(){ var i = S.cour.couriers.findIndex(function(c){ return c.name === name; }); qClose(); S.tab = 'couriers'; nav(false); tabs(); S.cdetail = i >= 0 ? i : null; rCour(); window.scrollTo(0, 0); };
+  var open = function(){ var hits = S.cour.couriers.map(function(c,i){return {c:c,i:i};}).filter(function(x){return nmN(canonNm(x.c.name))===nmN(canonNm(name));}); if(!hits.length) hits=S.cour.couriers.map(function(c,i){return {c:c,i:i};}).filter(function(x){return nmEq(x.c.name,name);}); var i=hits.length===1?hits[0].i:-1; if(i<0){$('qres').textContent='تعذّر تحديد نتيجة واحدة للمندوب.';return;} qClose(); S.tab = 'couriers'; nav(false); tabs(); S.cdetail = i >= 0 ? i : null; rCour(); window.scrollTo(0, 0); };
   if (S.cour) open(); else srv('getCouriers', [], function(d){ S.cour = d; open(); });
 }
 function qDoc(owner){ qClose(); S.dq = owner; S.dofilter = 'all'; go('docs'); }
@@ -1448,7 +1457,7 @@ function bellUpd(){
   b.style.display=(hr||ordinary)?'':'none';
   var label=hr?'تنبيهات الإقامات وعقود أجير':'التنبيهات';
   var q=S.docs,k=hr?HR_BELL.count:ordinary?((q&&q.docs?q.docs.filter(function(r){return r.key==='expired'||r.key==='alert';}).length:0)+(S.pg?abs8List().length:0)):0;
-  b.setAttribute('aria-label',label+(hr?(k===null?' (قيد التحقق)':k?' ('+n(k)+')':''):''));
+  b.setAttribute('aria-label',label+(hr&&k===null?' (قيد التحقق)':k?' ('+n(k)+')':''));
   c.style.display=k||hr&&k===null?'block':'none';c.textContent=hr&&k===null?'·':k>99?'99+':k?n(k):'';
 }
 // Riyadh uses UTC+03 year round. Keep already-open document/alert surfaces current at midnight.
@@ -3176,8 +3185,8 @@ function rTA(){
   d.rows.forEach(function(r, i){ var c = S.mcards[i]; r.msg = [c.greet, c.head].concat(c.lines.map(function(l){ return l.t; }), c.tips, [c.close]).join('\n'); });
   $('sub').textContent = 'مناديب تحت الحد الأدنى · آخر يوم ' + dayX(d.date);
   $('view').innerHTML = absBanner() + abs8Banner() + '<div class="warn">الحد الأدنى (طلبات / ساعات): ' + esc(d.limit) + '. القايمة بتتحدث من تبويب «تنبيهات اليوم» في الشيت. الرسالة جاهزة، وزر «مشاركة كصورة» بيجهز صورة بلوجو المؤسسة ويفتح قائمة المشاركة (اختار واتساب والمندوب). لو الجهاز مش بيدعم ده، الصورة بتتنزل ومحادثة واتساب المندوب بتفتح تضيفها. زر واتساب بيفتح المحادثة بس. الرسالة كلها جوه الصورة (الأقل من المطلوب فقط). مفيش حاجة بتتبعت من التطبيق.</div>' +
-    '<div class="row"><button class="btn" onclick="S.ta=null;S.mf=null;S.tsel=null;show()">تحديث</button></div>' + (d.rows.length ? selBar('t') : '') +
-    (d.rows.length ? d.rows.map(function(r, i){ return '<div class="card"><label class="noprint" style="display:flex;gap:6px;align-items:center;font-size:14px;margin-bottom:4px"><input type="checkbox" ' + (tSel(r) ? 'checked ' : '') + 'onchange="tTog(' + i + ',this.checked)">يدخل في التصدير</label><div class="top"><span class="name">' + esc(r.name) + '</span><span class="tag bad">' + esc(r.why) + '</span></div><div class="meta">' + idTag(r.name) + '<span>الطلبات ' + (r.orders == null ? 'ناقص' : n(r.orders)) + '</span><span>نقص الطلبات ' + (r.shortO == null ? '-' : n(r.shortO)) + '</span><span>نقص الساعات ' + (r.shortH == null ? '-' : n(r.shortH, 1)) + '</span></div>' +
+    '<div class="row"><button class="btn" onclick="S.ta=null;S.mf=null;S.tsel=null;show()">تحديث</button></div>' + (d.rows.length ? '<div data-parity-alert-picker-mount></div>' : '') +
+    (d.rows.length ? d.rows.map(function(r, i){ return '<div class="card"><div class="top"><span class="name">' + esc(r.name) + '</span><span class="tag bad">' + esc(r.why) + '</span></div><div class="meta">' + idTag(r.name) + '<span>الطلبات ' + (r.orders == null ? 'ناقص' : n(r.orders)) + '</span><span>نقص الطلبات ' + (r.shortO == null ? '-' : n(r.shortO)) + '</span><span>نقص الساعات ' + (r.shortH == null ? '-' : n(r.shortH, 1)) + '</span></div>' +
       '<div class="sub"><span class="tag ' + (r.nat === 'ناقص' ? 'mid' : 'ok') + '">' + (r.nat === 'ناقص' ? 'الجنسية ناقصة (الرسالة عربي)' : (r.lang === 'EN' ? 'آسيوي: رسالة إنجليزي' : 'عربي: رسالة عربي')) + '</span></div><div class="sub" id="ta_m' + i + '" ' + (r.lang === 'EN' ? 'dir="ltr" style="text-align:left" ' : '') + '>' + esc(r.msg) + '</div><div class="row">' + (r.wa ? '<a class="btn link" target="_blank" rel="noopener" href="' + esc(String(r.wa).replace(/\?.*$/, '')) + '">واتساب</a>' : '<span class="miss2">ناقص رقم الهاتف</span>') + '<button class="btn primary" onclick="mShare(\'c\',' + i + ',true)">مشاركة كصورة</button><button class="btn" onclick="mShare(\'c\',' + i + ',false)">تنزيل الصورة</button></div></div>'; }).join('') : '<div class="empty">مفيش مناديب تحت الحد في آخر يوم</div>');
 }
 function rSups(){
@@ -3416,7 +3425,7 @@ function xTable(ds, pdf){
   return h;
 }
 function xBar(){
-  var v = $('view'); if (!v) return; var ds = XD(), old = v.querySelector('.xbar');
+  var v = $('view'); if (!v) return; if (typeof window.handleSheetExportPicker === 'function' && window.handleSheetExportPicker(v)) { var prev = v.querySelector('.xbar'); if (prev) prev.remove(); return; } var ds = XD(), old = v.querySelector('.xbar');
   if (!ds) { if (old) old.remove(); return; }
   if (old) return;
   var d = document.createElement('div'); d.className = 'row noprint xbar'; d.style.cssText = 'margin:0 0 8px';
@@ -4726,7 +4735,9 @@ function ndPaint(){
   var names = courNames();
   $('view').innerHTML = NWARN + '<label>التاريخ</label><input type="date" value="' + esc(day) + '" onchange="S.ndDay=this.value;ndPaint()"><div class="sub">' + esc(dstr(day)) + ' · الصف الفاضي مش بيتسجل. الأرقام المسجلة قبل كده بتتحدّث.</div>' +
     '<div style="overflow:auto"><table class="pgrid"><thead><tr><th>المندوب</th><th>الطلبات</th><th>الساعات</th></tr></thead><tbody>' + names.map(function(nm, i){ var o = ex[nm] || {}; return '<tr><td style="text-align:right">' + esc(nm) + '</td><td><input id="no' + i + '" type="number" inputmode="numeric" min="0" max="400" value="' + (o.orders == null ? '' : o.orders) + '" style="width:72px"></td><td><input id="nh' + i + '" type="number" inputmode="decimal" step="any" min="0" max="24" value="' + (o.hours == null ? '' : o.hours) + '" style="width:72px"></td></tr>'; }).join('') + '</tbody></table></div>' +
-    (wr ? '<div class="row"><button class="btn primary" id="ndS" onclick="ndSave()">حفظ في التطبيق</button></div>' : '<div class="warn">للقراءة بس.</div>') + '<div id="ndM" class="sub"></div>';
+    (wr ? '<div class="row"><button class="btn primary" id="ndS" onclick="ndSave()">حفظ في التطبيق</button></div>' : '<div class="warn">للقراءة بس.</div>') + '<div id="ndM" class="sub"></div>' + (wr ? '<div id="sheetRiderDaily" class="noprint"></div>' : '');
+  var mount = $('sheetRiderDaily'), co = coCur(), login = AUTHTOK, scopeUser = window.ME;
+  if (mount && login && scopeUser && typeof window.mountSheetDaily === 'function') window.mountSheetDaily(mount, {day:day, account:co, accountLabel:coName(co), current:function(){ return mount.isConnected && AUTHTOK===login && window.ME===scopeUser && coCur()===co && (S.ndDay||tIso())===day && S.erpLv==='write'; }, readCurrentIds:function(){ return new Promise(function(ok, no){ srv('getCourierIds', [], ok, no); }); }, existing:S.erp.ndaily || [], canon:canonNm});
 }
 function ndSave(){
   var day = S.ndDay || tIso(), names = courNames(), items = [];
